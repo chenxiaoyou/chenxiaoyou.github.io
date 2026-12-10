@@ -20,6 +20,8 @@ const nextConfig = readRequired("next.config.mjs");
 const workflow = readRequired(".github/workflows/deploy.yml");
 const layout = readRequired("app/layout.tsx");
 const page = readRequired("app/page.tsx");
+const archivePage = readRequired("app/archive/page.tsx");
+const landing = readRequired("components/Landing.tsx");
 const i18n = readRequired("lib/i18n.tsx");
 const tokens = readRequired("public/tokens.css");
 const base = readRequired("public/base.css");
@@ -27,100 +29,85 @@ const pageCss = readRequired("app/globals.css");
 const siteNav = readRequired("components/SiteNav.tsx");
 const hero = readRequired("components/Hero.tsx");
 const resume = readRequired("components/Resume.tsx");
+const resumeData = readRequired("lib/resume.ts");
 const footer = readRequired("components/SiteFooter.tsx");
 const readme = readRequired("README.md");
 const outHome = readRequired("out/index.html");
+const outArchive = readRequired("out/archive/index.html");
 
+// Framework & static export invariants
 expect(pkg.includes("\"next\""), "package.json should depend on Next.js");
 expect(pkg.includes("next build"), "package.json should expose the Next.js static build");
 expect(pkg.includes("NEXT_TELEMETRY_DISABLED=1"), "project scripts should disable Next.js telemetry");
 expect(pkg.includes("tsc --noEmit"), "package.json should expose TypeScript validation");
-
 expect(nextConfig.includes("output: \"export\""), "Next.js should generate static export output");
-
+expect(nextConfig.includes("trailingSlash: true"), "static archive should export a directory index for direct visits");
 expect(workflow.includes("branches: [main]"), "deploy workflow should trigger on pushes to main");
 expect(workflow.includes("node-version: 22"), "deploy workflow should pin Node 22 for Next.js");
 expect(workflow.includes("publish_dir: ./out"), "deploy workflow should publish the static export output");
 expect(workflow.includes("peaceiris/actions-gh-pages"), "deploy workflow should publish the static export to gh-pages");
 
-// Hallmark 定制：stamp、tokens、base
-expect(pageCss.includes("/* Hallmark · v2.2.0"), "page CSS should start with the Hallmark stamp (v2.2.0 route A)");
-expect(pageCss.includes("redesign: restyle"), "page CSS should declare the restyle depth");
-expect(pageCss.includes("idea:"), "stamp should carry the idea line");
-expect(pageCss.includes("posture:"), "stamp should declare the colour posture");
-expect(pageCss.includes("@import url(\"tokens.css\")"), "page CSS should import the tokens");
-expect(pageCss.includes("@import url(\"base.css\")"), "page CSS should import the base rules");
-expect(tokens.includes("--color-paper: oklch(97.5% 0.004 250)"), "tokens should carry the light cool paper");
-expect(tokens.includes("--color-accent: oklch(42% 0.12 255)"), "tokens should carry the pine accent");
-expect(tokens.includes("--font-display: \"Piazzolla\""), "tokens should set Piazzolla as the display face");
-expect(tokens.includes("--font-body: \"Onest\""), "tokens should set Onest as the body face");
+// Design system & typography invariants (gemini-frontend-design)
+expect(pageCss.includes("@import url(\"tokens.css\")"), "page CSS should import tokens.css");
+expect(pageCss.includes("@import url(\"base.css\")"), "page CSS should import base.css");
+expect(tokens.includes("--bg: #f4f5f2"), "tokens should define the architectural limestone light background");
+expect(tokens.includes("--accent: #1447e6"), "tokens should define the signal cobalt accent");
 expect(tokens.includes('[data-theme="dark"]'), "tokens should define the dark theme");
 expect(tokens.includes("color-scheme: dark"), "dark theme should declare color-scheme");
-expect(layout.includes("site-theme"), "layout should bootstrap the theme before first paint");
-expect(tokens.includes("--bg: var(--color-paper)"), "tokens should alias the moment tokens");
+expect(tokens.includes("Space Grotesk") && tokens.includes("Plus Jakarta Sans"), "tokens should use the 2-font system");
+expect(!tokens.includes("IBM Plex Mono"), "tokens should not introduce a 3rd monospace font");
+expect(layout.includes("family=Plus+Jakarta+Sans") && layout.includes("family=Space+Grotesk"), "layout should load Space Grotesk and Plus Jakarta Sans");
+expect(layout.includes("site-theme"), "layout should bootstrap theme before first paint");
 expect(base.includes("overflow-x: clip"), "base should keep overflow-x clip");
-expect(base.includes(":focus-visible"), "base should keep the focus ring");
-expect(base.includes("prefers-reduced-motion"), "base should keep the reduced-motion collapse");
-expect(layout.includes("tokens.css") && layout.includes("base.css"), "layout should load the token sheets");
-expect(layout.includes("family=Piazzolla") && layout.includes("family=Onest"), "layout should load Piazzolla and Onest");
-expect(layout.includes("site-kind"), "layout should declare meta site-kind");
-expect(layout.includes("page-type"), "layout should declare meta page-type");
+expect(base.includes(":focus-visible"), "base should keep focus-visible styling");
+expect(base.includes("prefers-reduced-motion"), "base should honor prefers-reduced-motion");
+expect(!pageCss.includes("transition: all"), "page CSS should never use transition: all");
 
-// 组件与结构
+// Copy hygiene (no em-dashes or spaced en-dashes)
+expect(!i18n.includes("——") && !i18n.includes("—") && !i18n.includes(" – "), "i18n copy should contain zero em-dashes or spaced en-dashes");
+
+// Components & content integrity
+expect(page.includes("Landing"), "homepage should compose the resume");
 for (const section of ["Hero", "Resume", "SiteFooter"]) {
-  expect(page.includes(section), `homepage should compose the ${section} section`);
+  expect(archivePage.includes(section), `archive should compose the ${section} section`);
 }
-expect(siteNav.includes("nav__toggle"), "navigation should keep the phone menu toggle");
-expect(siteNav.includes("nav__theme"), "navigation should offer the theme toggle");
-expect(siteNav.includes("nav__cta--fill") && siteNav.includes("nav__cta--ghost"), "navigation should carry the mail and resume CTAs top-right");
-expect(siteNav.includes("skip-link"), "navigation should keep the skip link");
-expect(hero.includes("hero__headline"), "hero should carry the one-line positioning headline");
-expect(hero.includes("hero__tags"), "hero should list focus tags instead of the report criteria rail");
-expect(hero.includes("hero__actions"), "hero should expose primary CTAs");
-expect(hero.includes("/assets/profile.png"), "hero should show the client's own avatar as the specimen");
-// v1.7.2：CTA 只保留右上角导航一处（icon + 文案，窄屏纯 icon）
-expect(siteNav.includes("mailto:chenxiaoyou19@gmail.com"), "nav primary action should be the real email");
-expect(siteNav.includes("/assets/resume.pdf"), "nav should offer the resume download");
-expect(siteNav.includes("nav__cta-icon"), "nav CTAs should render with icons");
-expect(!hero.includes("hero__kicker"), "hero should not carry an eyebrow");
+expect(siteNav.includes("nav__toggle"), "navigation should keep mobile menu toggle");
+expect(siteNav.includes("toggleTheme"), "navigation should offer theme toggle");
+expect(siteNav.includes("/assets/resume.pdf"), "navigation should link the resume PDF");
+expect(siteNav.includes("skip-link"), "navigation should keep skip link");
+expect(landing.includes("/assets/profile.png"), "landing should show the avatar");
+expect(landing.includes("mailto:chenxiaoyou19@gmail.com"), "landing should expose the email contact");
+expect(hero.includes("gate-stage"), "opening section should render the interactive quality-gate blueprint");
+expect(!hero.includes("hero__eyebrow"), "opening section should not perch an eyebrow above h1");
 
-// v2.2.0：路线 A 四块（首屏 + 背景 + 代表作 + 页脚）
 for (const sectionId of ["experience", "works"]) {
   expect(resume.includes(`id="${sectionId}"`), `resume should carry the ${sectionId} section`);
 }
-expect(resume.includes("work-cards"), "resume should render selected work as cards");
-expect(resume.includes("api_auto_test"), "resume should include api_auto_test");
-expect(resume.includes("github.com/chenxiaoyou/api_auto_test"), "api_auto_test card should link its repository");
-expect(resume.includes('ToolIcon id="python"') || resume.includes("icon: \"python\""), "resume chips should use real colour tool logos");
-expect(resume.includes("workEvalStatus"), "resume should include the AI evaluation practice");
+expect(resume.includes("segmented"), "selected work should use a connected segmented filter");
+expect(resume.includes("ArchitectureBlueprint"), "selected work should render the live architecture blueprint stage");
+expect(resumeData.includes("api_auto_test"), "resume should include api_auto_test");
+expect(resumeData.includes("github.com/chenxiaoyou/api_auto_test"), "api_auto_test should link its repository");
+expect(resumeData.includes("workEvalStatus"), "resume should include AI evaluation practice");
 expect(!resume.includes("/blogs/"), "resume should not link to removed blog routes");
-expect(resume.includes("rows__name") && resume.includes("rows__value"), "resume should render background as ruled rows");
-expect(!resume.includes("skillsTbd") && !resume.includes("evalBody"), "resume should not expose placeholder blocks");
 
-expect(i18n.includes("五年多，只做一件事"), "i18n should keep the real experience fact");
-expect(i18n.includes("Five years, one job"), "i18n should keep the English experience fact");
-expect(!i18n.includes("dockBlogs"), "i18n should not carry removed blog keys");
+expect(i18n.includes("五年多专注一件事"), "i18n should keep real Chinese experience summary");
+expect(i18n.includes("Five years on one craft"), "i18n should keep real English experience summary");
+expect(i18n.includes("事缓则圆 人缓则安｜Talk is cheap. Show me the code"), "i18n should preserve the user's motto verbatim");
 
-
-
-expect(footer.includes("footer__mail"), "footer should carry the plain email contact");
-expect(footer.includes("mailto:chenxiaoyou19@gmail.com"), "footer should expose the real email");
-expect(footer.includes("footer__mail"), "footer should carry the plain email contact");
+expect(footer.includes("footer__mail"), "footer should carry the email contact");
+expect(footer.includes("chenxiaoyou19@gmail.com"), "footer should expose the real email");
+expect(footer.includes("footer__copy"), "footer should provide copy-to-clipboard button");
 expect(footer.includes("footer__legal"), "footer should render the legal row");
-expect(footer.includes("socials"), "footer should keep the GitHub mark");
 
-expect(pageCss.includes(".work-chip"), "page CSS should style the work chips");
-expect(pageCss.includes(".work-card"), "page CSS should style the work cards");
-expect(pageCss.includes(".footer__mail"), "page CSS should style the plain email contact");
-
-// 静态产物
+// Static assets
 for (const asset of [
   "public/tokens.css",
   "public/base.css",
   "public/assets/profile.png",
   "public/assets/resume.pdf",
   "public/assets/icons/python.svg",
-  "public/assets/icons/grafana.svg",
+  "public/assets/icons/jenkins.svg",
+  "public/assets/icons/langfuse.svg",
   "public/share.jpg",
 ]) {
   expect(existsSync(join(root, asset)), `${asset} should remain available`);
@@ -128,16 +115,35 @@ for (const asset of [
 const resumePath = join(root, "public/assets/resume.pdf");
 if (existsSync(resumePath)) {
   expect(statSync(resumePath).size > 100, "public resume PDF should not be empty");
+  expect(!readFileSync(resumePath).includes("placeholder resume"), "public resume PDF should contain the resume");
 }
 
-expect(outHome.includes("<h1 id=\"hero-h\">辰小右</h1>"), "built homepage should carry the name as the hero headline");
-expect(outHome.includes("rel=\"canonical\" href=\"https://chenxiaoyou.github.io\""), "homepage should have canonical metadata");
-expect(outHome.includes("api_auto_test"), "built homepage should render the projects");
-expect(outHome.includes("/assets/icons/python.svg"), "built homepage should load real icons");
+// Built static output
+expect(/<h1\b[^>]*>辰小右<\/h1>/.test(outHome), "built homepage should render the name as h1");
+expect(outHome.includes("<title>辰小右：测试开发工程师，把质量风险拦在发布之前</title>"), "built homepage should render its title");
+expect(outHome.includes('rel="canonical" href="https://chenxiaoyou.github.io/"'), "homepage should have canonical metadata");
+expect(outHome.includes('href="/archive/"'), "built homepage should link to the archive");
 expect(outHome.includes("mailto:chenxiaoyou19@gmail.com"), "built homepage should link the email");
-expect(!outHome.includes("/blogs/"), "built homepage should not expose removed blog routes");
+expect(outHome.includes('href="/assets/resume.pdf"'), "built homepage should link the PDF resume");
+for (const sectionId of ["contact", "profile", "experience", "education", "skills", "works"]) {
+  expect(outHome.includes(`id="${sectionId}"`), `built homepage should render the ${sectionId} section`);
+}
+for (const item of ["字节跳动", "北京邮电大学", "南京邮电大学", "api_auto_test", "AI 评测实践", "mewcode", "mewhelp"]) {
+  expect(outHome.includes(item), `built homepage should render ${item}`);
+}
+expect(!outHome.includes('class="gate-schematic__pulse"'), "the animation should play on the archive route");
+expect(outArchive.includes('href="/"'), "built archive should link back to the homepage");
+expect(outArchive.includes("<title>工程档案 | 辰小右</title>"), "built archive should render its title");
+expect(outArchive.includes('rel="canonical" href="https://chenxiaoyou.github.io/archive/"'), "archive should have its own canonical metadata");
+expect(outArchive.includes('class="gate-schematic__pulse"'), "built archive should render the animated quality blueprint");
+expect(outArchive.includes("api_auto_test"), "built archive should render the projects");
+expect(outArchive.includes("/assets/icons/python.svg"), "built archive should reference real tool icons");
+for (const sectionId of ["experience", "works", "contact"]) {
+  expect(outArchive.includes(`id="${sectionId}"`), `built archive should expose the ${sectionId} anchor`);
+}
+expect(!outHome.includes("/blogs/") && !outArchive.includes("/blogs/"), "built pages should not expose removed blog routes");
 
-for (const word of ["GitHub Pages", "chenxiaoyou.github.io", "Next.js", "design-taste-frontend", "hallmark", "npm run build"]) {
+for (const word of ["GitHub Pages", "chenxiaoyou.github.io", "Next.js", "gemini-frontend-design", "npm run build"]) {
   expect(readme.includes(word), `README.md should document ${word}`);
 }
 
@@ -147,4 +153,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log("Hallmark acceptance-report site check passed.");
+console.log("Site check passed.");

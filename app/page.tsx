@@ -1,15 +1,13 @@
-import Hero from "@/components/Hero";
-import Resume from "@/components/Resume";
-import SiteFooter from "@/components/SiteFooter";
+import Landing from "@/components/Landing";
+import SiteNav from "@/components/SiteNav";
+import { SiteTitle } from "@/lib/i18n";
 
 export default function HomePage() {
   return (
     <>
-      <main id="top">
-        <Hero />
-        <Resume />
-      </main>
-      <SiteFooter />
+      <SiteTitle page="home" />
+      <SiteNav home />
+      <Landing />
     </>
   );
 }
