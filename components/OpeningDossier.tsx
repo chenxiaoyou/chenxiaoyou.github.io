@@ -258,6 +258,7 @@ export default function OpeningDossier() {
               alt={t("avatarAlt")}
               width="88"
               height="88"
+              decoding="async"
               fetchPriority="high"
             />
             <div className="masthead__titles">

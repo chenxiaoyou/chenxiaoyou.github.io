@@ -416,6 +416,7 @@ export default function LifeCoordinates() {
                     alt=""
                     width="1440"
                     height="810"
+                    decoding="async"
                     aria-hidden="true"
                   />
                 ) : null}
@@ -426,6 +427,7 @@ export default function LifeCoordinates() {
                   alt={t(activeLandmark.altKey)}
                   width="1440"
                   height="810"
+                  decoding="async"
                   fetchPriority="high"
                 />
                 <span className="landmark-feature__expand" aria-hidden="true">
@@ -463,11 +465,15 @@ export default function LifeCoordinates() {
                     >
                       <span className="landmark-row__thumb">
                         <img
-                          src={landmark.image}
+                          src={landmark.image.replace(
+                            "/assets/coordinates/",
+                            "/assets/coordinates/thumbs/"
+                          )}
                           alt=""
                           width="192"
                           height="108"
                           loading="lazy"
+                          decoding="async"
                         />
                       </span>
                       <span className="landmark-row__text">
@@ -517,6 +523,7 @@ export default function LifeCoordinates() {
                     alt=""
                     width="800"
                     height="920"
+                    decoding="async"
                     draggable={false}
                   />
                   <img
@@ -525,6 +532,7 @@ export default function LifeCoordinates() {
                     alt=""
                     width="800"
                     height="920"
+                    decoding="async"
                     draggable={false}
                   />
 
@@ -741,6 +749,7 @@ export default function LifeCoordinates() {
               width="1440"
               height="810"
               loading="lazy"
+              decoding="async"
             />
             <span className="landmark-feature__expand" aria-hidden="true">
               <svg width="15" height="15" viewBox="0 0 16 16">
@@ -873,6 +882,7 @@ export default function LifeCoordinates() {
                   alt={lightboxPoster ? t("coordPosterAlt") : t(activeLandmark.altKey)}
                   width="1440"
                   height="810"
+                  decoding="async"
                 />
               </div>
 

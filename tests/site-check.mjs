@@ -59,7 +59,14 @@ expect(tokens.includes("--bg: #0b0e14"), "dark theme should define the obsidian 
 expect(tokens.includes("color-scheme: dark"), "dark theme should declare color-scheme");
 expect(tokens.includes("Fira Code"), "tokens should use Fira Code for Latin and numeric text");
 expect(!tokens.includes("IBM Plex Mono"), "tokens should not introduce an extra monospace font");
-expect(layout.includes("family=Fira+Code"), "layout should load Fira Code");
+expect(layout.includes("/assets/fonts/fira-code-latin.woff2"), "layout should self-host Fira Code locally");
+expect(
+  !layout.includes("fonts.googleapis.com") &&
+    !layout.includes("fonts.gstatic.com") &&
+    !outHome.includes("fonts.googleapis.com") &&
+    !outCoordinates.includes("fonts.googleapis.com"),
+  "pages should not depend on Google Fonts CDN for fast access in Mainland China"
+);
 expect(layout.includes("site-theme"), "layout should bootstrap theme before first paint");
 expect(base.includes("overflow-x: clip"), "base should keep overflow-x clip");
 expect(base.includes(":focus-visible"), "base should keep focus-visible styling");
@@ -137,6 +144,7 @@ expect(!footer.includes("footer__mail") && !footer.includes("footer__copy"), "fo
 for (const asset of [
   "public/tokens.css",
   "public/base.css",
+  "public/assets/fonts/fira-code-latin.woff2",
   "public/assets/profile.png",
   "public/assets/resume.pdf",
   "public/assets/icons/python.svg",
@@ -157,6 +165,8 @@ for (const asset of [
   "public/assets/coordinates/suzhou.jpg",
   "public/assets/coordinates/sz-pingjiang.jpg",
   "public/assets/coordinates/sz-jinjilake.jpg",
+  "public/assets/coordinates/thumbs/yangzhou.jpg",
+  "public/assets/coordinates/thumbs/suzhou.jpg",
   "public/share.jpg",
 ]) {
   expect(existsSync(join(root, asset)), `${asset} should exist`);

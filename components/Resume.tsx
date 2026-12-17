@@ -294,6 +294,7 @@ export default function Resume() {
                                   width="15"
                                   height="15"
                                   loading="lazy"
+                                  decoding="async"
                                 />
                               ) : null}
                               <span>{text}</span>
@@ -367,7 +368,7 @@ export default function Resume() {
                       <div className="ledger__top">
                         <div className="ledger__org">
                           <span className="ledger__logo" aria-hidden="true">
-                            <img src={row.logo} alt="" width="26" height="26" loading="lazy" />
+                            <img src={row.logo} alt="" width="26" height="26" loading="lazy" decoding="async" />
                           </span>
                           <div className="ledger__meta">
                             <h3 className="ledger__name">{t(row.nameKey)}</h3>

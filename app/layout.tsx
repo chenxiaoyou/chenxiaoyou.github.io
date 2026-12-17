@@ -23,7 +23,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
   },
   icons: {
-    icon: "/assets/profile.png",
+    icon: "/assets/favicon.svg",
+    apple: "/assets/profile.png",
   },
 };
 
@@ -38,23 +39,41 @@ export const viewport: Viewport = {
 const themeBootstrap =
   "(function(){var r=document.documentElement;try{var s=localStorage.getItem('site-theme');var t=(s==='dark'||s==='light')?s:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=t;var l=localStorage.getItem('site-language');if(l==='zh'||l==='en'){r.dataset.lang=l;r.lang=l==='zh'?'zh-CN':'en';}}catch(e){}})()";
 
+// Self-hosted Fira Code variable font (Latin/numbers/symbols) to avoid blocked third-party CDNs in Mainland China
+const fontFaceCss =
+  '@font-face{font-family:"Fira Code";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/fira-code-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}';
+
+function minifyCss(css: string) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s*\n\s*/g, "")
+    .replace(/\s*([{}:;,>~])\s*/g, "$1")
+    .replace(/;}/g, "}")
+    .trim();
+}
+
 // Inline critical sheets at build time to prevent FOUC and layout shift on static export
 const tokensCss = readFileSync(join(process.cwd(), "public", "tokens.css"), "utf8");
 const baseCss = readFileSync(join(process.cwd(), "public", "base.css"), "utf8");
-const pageCss = readFileSync(join(process.cwd(), "app", "globals.css"), "utf8")
-  .replace('@import url("tokens.css");', tokensCss)
-  .replace('@import url("base.css");', baseCss);
+const pageCss =
+  fontFaceCss +
+  minifyCss(
+    readFileSync(join(process.cwd(), "app", "globals.css"), "utf8")
+      .replace('@import url("tokens.css");', tokensCss)
+      .replace('@import url("base.css");', baseCss)
+  );
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
+          rel="preload"
+          href="/assets/fonts/fira-code-latin.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
         />
         <style dangerouslySetInnerHTML={{ __html: pageCss }} />
       </head>
