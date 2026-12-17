@@ -1,6 +1,6 @@
 /* Precision Verification Dossier · Gemini Frontend Design
- * Light: Engineering Paper (#F3F4F1) · Iron Graphite (#121619) · Verify Emerald (#0D7A5F)
- * Dark:  Obsidian Charcoal (#0C1012) · Chalk Ink (#EEF2F0) · Luminous Emerald (#34D399)
+ * Light: Neutral Paper (#F8F9FA) · Graphite Ink (#111827) · Engineering Blue (#1D4ED8)
+ * Dark:  Obsidian Slate (#0B0E14) · Chalk Ink (#F3F4F6) · Luminous Blue (#60A5FA)
  * Typography: Fira Code (Latin, numbers & symbols) + system CJK sans fallback
  * Scale: Exempted H1 & navbar wordmark + strictly 3 body sizes (--text-heading, --text-body, --text-sm)
  */
@@ -39,31 +39,31 @@
   --radius-md: 9px;
   --radius-lg: 12px;
 
-  /* Light Palette: Engineering Paper + Verify Emerald */
-  --bg: #f3f4f1;
+  /* Light Palette: Neutral Paper + Engineering Blue */
+  --bg: #f8f9fa;
   --surface: #ffffff;
-  --surface-subtle: #e9ece7;
-  --surface-band: #eaede8;
-  --ink: #121619;
-  --ink-muted: #4b5558;
-  --rule: #d4dad3;
-  --rule-strong: #b9c2b8;
-  --accent: #0d7a5f;
-  --accent-hover: #095d48;
+  --surface-subtle: #f1f3f5;
+  --surface-band: #edf0f3;
+  --ink: #111827;
+  --ink-muted: #4b5563;
+  --rule: #e2e6ea;
+  --rule-strong: #cbd2d9;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(13, 122, 95, 0.09);
-  --accent-ring: rgba(13, 122, 95, 0.24);
-  --grid-dot: rgba(18, 22, 25, 0.08);
-  --nav-backdrop: rgba(243, 244, 241, 0.9);
+  --accent-soft: rgba(29, 78, 216, 0.08);
+  --accent-ring: rgba(29, 78, 216, 0.24);
+  --grid-dot: rgba(17, 24, 39, 0.08);
+  --nav-backdrop: rgba(248, 249, 250, 0.9);
   --map-label-bg: rgba(255, 255, 255, 0.92);
 
   /* Closing full-bleed obsidian monograph band */
-  --footer-bg: #0f1517;
-  --footer-surface: #172024;
-  --footer-ink: #f0f4f2;
-  --footer-muted: #98a8a3;
-  --footer-rule: #243136;
-  --footer-accent: #4ade9f;
+  --footer-bg: #111318;
+  --footer-surface: #181c24;
+  --footer-ink: #f3f4f6;
+  --footer-muted: #9ca3af;
+  --footer-rule: #272c38;
+  --footer-accent: #60a5fa;
 
   /* Calibrated motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -81,27 +81,27 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0c1012;
-  --surface: #13191c;
-  --surface-subtle: #1a2226;
-  --surface-band: #101619;
-  --ink: #eef2f0;
-  --ink-muted: #98a6a2;
-  --rule: #253035;
-  --rule-strong: #35444b;
-  --accent: #34d399;
-  --accent-hover: #6ee7b7;
-  --accent-ink: #062118;
-  --accent-soft: rgba(52, 211, 153, 0.14);
-  --accent-ring: rgba(52, 211, 153, 0.32);
-  --grid-dot: rgba(238, 242, 240, 0.07);
-  --nav-backdrop: rgba(12, 16, 18, 0.88);
-  --map-label-bg: rgba(19, 25, 28, 0.9);
+  --bg: #0b0e14;
+  --surface: #12161f;
+  --surface-subtle: #1a1f2b;
+  --surface-band: #0f131b;
+  --ink: #f3f4f6;
+  --ink-muted: #9ca3af;
+  --rule: #262c3a;
+  --rule-strong: #374151;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-ink: #0b1120;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --accent-ring: rgba(96, 165, 250, 0.32);
+  --grid-dot: rgba(243, 244, 246, 0.07);
+  --nav-backdrop: rgba(11, 14, 20, 0.88);
+  --map-label-bg: rgba(18, 22, 31, 0.9);
 
-  --footer-bg: #070a0c;
-  --footer-surface: #10171a;
-  --footer-ink: #eef2f0;
-  --footer-muted: #8ea09a;
-  --footer-rule: #1e282d;
-  --footer-accent: #34d399;
+  --footer-bg: #07090d;
+  --footer-surface: #10141c;
+  --footer-ink: #f3f4f6;
+  --footer-muted: #9ca3af;
+  --footer-rule: #1f2533;
+  --footer-accent: #60a5fa;
 }

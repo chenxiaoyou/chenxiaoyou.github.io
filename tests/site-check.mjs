@@ -52,10 +52,10 @@ expect(workflow.includes("peaceiris/actions-gh-pages"), "deploy workflow should 
 // Design system & typography invariants (gemini-frontend-design)
 expect(pageCss.includes("@import url(\"tokens.css\")"), "page CSS should import tokens.css");
 expect(pageCss.includes("@import url(\"base.css\")"), "page CSS should import base.css");
-expect(tokens.includes("--bg: #f3f4f1"), "tokens should define the engineering paper light background");
-expect(tokens.includes("--accent: #0d7a5f"), "tokens should define the verify emerald accent");
+expect(tokens.includes("--bg: #f8f9fa"), "tokens should define the neutral paper light background");
+expect(tokens.includes("--accent: #1d4ed8"), "tokens should define the engineering blue accent");
 expect(tokens.includes('[data-theme="dark"]'), "tokens should define the dark theme");
-expect(tokens.includes("--bg: #0c1012"), "dark theme should define the obsidian charcoal background");
+expect(tokens.includes("--bg: #0b0e14"), "dark theme should define the obsidian slate background");
 expect(tokens.includes("color-scheme: dark"), "dark theme should declare color-scheme");
 expect(tokens.includes("Fira Code"), "tokens should use Fira Code for Latin and numeric text");
 expect(!tokens.includes("IBM Plex Mono"), "tokens should not introduce an extra monospace font");

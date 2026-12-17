@@ -1265,7 +1265,7 @@
   padding-bottom: clamp(40px, 5vw, 64px);
   animation: page-enter var(--dur-slow) var(--ease-out);
   --season-tint: var(--accent);
-  --season-glow: rgba(13, 122, 95, 0.06);
+  --season-glow: rgba(29, 78, 216, 0.06);
 }
 
 .coordinates-page[data-season="yangzhou"] {
@@ -1284,7 +1284,7 @@
 }
 
 .coordinates-page[data-season="suzhou"] {
-  --season-tint: var(--accent);
+  --season-tint: #0d7a5f;
   --season-glow: rgba(13, 122, 95, 0.085);
 }
 
@@ -1304,7 +1304,7 @@
 }
 
 [data-theme="dark"] .coordinates-page[data-season="suzhou"] {
-  --season-tint: var(--accent);
+  --season-tint: #34d399;
   --season-glow: rgba(52, 211, 153, 0.085);
 }
 
@@ -2264,12 +2264,12 @@
   font-family: var(--font-display);
   font-size: var(--text-body);
   font-weight: 700;
-  color: #eef2f0;
+  color: #f3f4f6;
 }
 
 .lightbox__gps {
   font-size: var(--text-sm);
-  color: #4ade9f;
+  color: #60a5fa;
 }
 
 .lightbox__actions {
@@ -2280,7 +2280,7 @@
 
 .lightbox__counter {
   font-size: var(--text-sm);
-  color: #98a8a3;
+  color: #9ca3af;
 }
 
 .lightbox__close,
@@ -2290,10 +2290,10 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 1px solid #263338;
+  border: 1px solid #272c38;
   border-radius: var(--radius-sm);
-  background-color: #12191c;
-  color: #eef2f0;
+  background-color: #141821;
+  color: #f3f4f6;
   cursor: pointer;
   flex-shrink: 0;
   transition:
@@ -2304,8 +2304,8 @@
 
 .lightbox__close:hover,
 .lightbox__nav:hover {
-  border-color: #4ade9f;
-  color: #4ade9f;
+  border-color: #60a5fa;
+  color: #60a5fa;
 }
 
 .lightbox__stage {
@@ -2321,8 +2321,8 @@
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid #263338;
-  background-color: #0c1012;
+  border: 1px solid #272c38;
+  background-color: #0b0e14;
 }
 
 .lightbox__img {
@@ -2350,17 +2350,17 @@
 .lightbox__title {
   font-size: var(--text-body);
   font-weight: 700;
-  color: #eef2f0;
+  color: #f3f4f6;
 }
 
 .lightbox__desc {
   font-size: var(--text-sm);
-  color: #98a8a3;
+  color: #9ca3af;
 }
 
 .lightbox__quote {
   font-size: var(--text-sm);
-  color: #4ade9f;
+  color: #60a5fa;
 }
 
 /* ==========================================================================
@@ -2548,8 +2548,8 @@
   margin: 0;
   padding: 12px 16px;
   border-top: 1px solid var(--rule);
-  background-color: #0f1517;
-  color: #eef2f0;
+  background-color: #111318;
+  color: #f3f4f6;
   font-family: var(--font-body);
   font-size: 12px;
   line-height: 1.65;
@@ -2560,7 +2560,7 @@
 }
 
 .cmd-terminal__cmd {
-  color: #98a8a3;
+  color: #9ca3af;
 }
 
 .cmd-terminal__pass {
@@ -2569,7 +2569,7 @@
 
 .cmd-terminal__summary {
   margin-top: 4px;
-  color: #4ade9f;
+  color: #60a5fa;
   font-weight: 600;
 }
 
