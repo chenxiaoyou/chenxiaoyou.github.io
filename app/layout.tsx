@@ -8,7 +8,7 @@ const siteDescription =
 
 export const metadata: Metadata = {
   description: siteDescription,
-  metadataBase: new URL("https://chenxiaoyou.github.io"),
+  metadataBase: new URL("https://www.chenxiaoyou.com"),
   alternates: {
     canonical: "/",
   },

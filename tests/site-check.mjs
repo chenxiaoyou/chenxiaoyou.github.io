@@ -177,7 +177,8 @@ if (existsSync(resumePath)) {
 // Built static output
 expect(/<h1\b[^>]*>辰小右<\/h1>/.test(outHome), "built homepage should render the name as h1");
 expect(outHome.includes("<title>辰小右: 测试开发工程师, 把质量风险拦在发布之前</title>"), "built homepage should render its title");
-expect(outHome.includes('rel="canonical" href="https://chenxiaoyou.github.io/"'), "homepage should have canonical metadata");
+expect(outHome.includes('rel="canonical" href="https://www.chenxiaoyou.com/"'), "homepage should have canonical metadata");
+expect(outHome.includes('property="og:url" content="https://www.chenxiaoyou.com/"'), "homepage should have og:url metadata");
 expect(outHome.includes("mailto:chenxiaoyou19@gmail.com"), "built homepage should link the email");
 expect(outHome.includes('href="/assets/resume.pdf"'), "built homepage should link the PDF resume");
 expect(outHome.includes('href="/coordinates/"'), "built homepage should expose the dedicated transition button to /coordinates/");
@@ -200,7 +201,8 @@ expect(outHome.includes("/assets/icons/python.svg"), "built homepage should refe
 
 expect(/<h1\b[^>]*>人生的坐标<\/h1>/.test(outCoordinates), "built /coordinates/ should render 人生的坐标 as h1");
 expect(outCoordinates.includes("<title>人生的坐标 | 辰小右</title>"), "built /coordinates/ should render its title");
-expect(outCoordinates.includes('rel="canonical" href="https://chenxiaoyou.github.io/coordinates/"'), "/coordinates/ should have its own canonical metadata");
+expect(outCoordinates.includes('rel="canonical" href="https://www.chenxiaoyou.com/coordinates/"'), "/coordinates/ should have its own canonical metadata");
+expect(outCoordinates.includes('property="og:url" content="https://www.chenxiaoyou.com/coordinates/"'), "/coordinates/ should have its own og:url metadata");
 expect(outCoordinates.includes("/assets/coordinates/map-light.jpg"), "built /coordinates/ should render the geographic map");
 expect(outCoordinates.includes("map-flow-arrow") && outCoordinates.includes("animateMotion"), "built /coordinates/ should render flowing directional journey arrows");
 expect(outCoordinates.includes("/assets/coordinates/poster.jpg"), "built /coordinates/ should render the closing signature artwork");
