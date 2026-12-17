@@ -213,8 +213,9 @@ for (const city of ["扬州", "南京", "北京", "苏州", "瘦西湖", "文昌
 expect(outArchive.includes('http-equiv="refresh" content="0;url=/"'), "built /archive/ should statically redirect to /");
 expect(!outHome.includes("/blogs/") && !outCoordinates.includes("/blogs/") && !outArchive.includes("/blogs/"), "built pages should not expose removed blog routes");
 
-for (const word of ["GitHub Pages", "chenxiaoyou.github.io", "Next.js", "gemini-frontend-design", "npm run build", "人生的坐标"]) {
-  expect(readme.includes(word), `README.md should document ${word}`);
+expect(readme.includes("码农辰小右的自留地"), "README.md should state 码农辰小右的自留地");
+for (const tech of ["Next.js", "npm run", "GitHub Pages", "App Router"]) {
+  expect(!readme.includes(tech), `README.md should not expose tech stack info: ${tech}`);
 }
 
 if (failures.length) {
