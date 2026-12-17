@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSite } from "@/lib/i18n";
 import type { TranslationKey } from "@/lib/i18n";
 import { CORE_TOOLS } from "@/lib/resume";
+import { isMacPlatform, prefersReducedMotion, toggleTheme } from "@/lib/theme";
 
 type Pillar = {
   id: "regression" | "gate" | "reliability";
@@ -44,11 +45,10 @@ const PILLARS: readonly Pillar[] = [
 
 type SimPhase = "idle" | "running" | "blocked" | "feedback" | "passed" | "recovered";
 type NodeStatus = "idle" | "passed" | "blocked";
-type PacketState = {
-  x: number;
-  y: number;
+type PacketMeta = {
   tone: "ok" | "fault";
   label: string;
+  placement: "top" | "bottom";
 };
 
 function lerp(a: number, b: number, t: number) {
@@ -56,16 +56,16 @@ function lerp(a: number, b: number, t: number) {
 }
 
 function sampleFeedbackPath(t: number): { x: number; y: number } {
-  // M 480 132 V 168 H 156 V 132 (lengths: 36, 324, 36 => total 396)
+  // M 480 164 V 200 H 156 V 164 (lengths: 36, 324, 36 => total 396)
   const clamped = Math.max(0, Math.min(1, t));
   const dist = clamped * 396;
   if (dist <= 36) {
-    return { x: 480, y: 132 + dist };
+    return { x: 480, y: 164 + dist };
   }
   if (dist <= 360) {
-    return { x: 480 - (dist - 36), y: 168 };
+    return { x: 480 - (dist - 36), y: 200 };
   }
-  return { x: 156, y: 168 - (dist - 360) };
+  return { x: 156, y: 200 - (dist - 360) };
 }
 
 export default function OpeningDossier() {
@@ -78,155 +78,211 @@ export default function OpeningDossier() {
     "idle",
     "idle",
   ]);
-  const [packet, setPacket] = useState<PacketState | null>(null);
+  const [packetMeta, setPacketMeta] = useState<PacketMeta | null>(null);
+  const [isMac, setIsMac] = useState(true);
+
   const rafRef = useRef<number | null>(null);
+  const packetGroupRef = useRef<SVGGElement | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const simSnapRef = useRef<{
+    active: number;
+    phase: SimPhase;
+    nodes: string;
+    meta: string;
+  }>({ active: 0, phase: "idle", nodes: "idle,idle,idle", meta: "" });
 
   const activePillar = PILLARS[activeIndex];
 
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem("site-theme", next);
-    } catch {}
-  };
+  useEffect(() => {
+    setIsMac(isMacPlatform());
+  }, []);
 
   const stopSimulation = useCallback(() => {
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    setPacket(null);
+    simSnapRef.current = { active: 0, phase: "idle", nodes: "idle,idle,idle", meta: "" };
+    setPacketMeta(null);
     setSimPhase("idle");
     setNodeStates(["idle", "idle", "idle"]);
   }, []);
 
-  const runSimulation = useCallback(
-    (mode: "release" | "fault") => {
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+  const runSimulation = useCallback((mode: "release" | "fault") => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    setReplay((count) => count + 1);
+    setActiveIndex(0);
+    setSimPhase("running");
+    setNodeStates(["idle", "idle", "idle"]);
+    simSnapRef.current = { active: 0, phase: "running", nodes: "idle,idle,idle", meta: "" };
+
+    if (prefersReducedMotion()) {
+      setPacketMeta(null);
+      setActiveIndex(mode === "fault" ? 1 : 2);
+      setNodeStates(["passed", "passed", "passed"]);
+      setSimPhase(mode === "fault" ? "recovered" : "passed");
+      return;
+    }
+
+    const syncState = (
+      nextActive: number,
+      nextPhase: SimPhase,
+      nextNodes: [NodeStatus, NodeStatus, NodeStatus],
+      nextMeta: PacketMeta | null
+    ) => {
+      const snap = simSnapRef.current;
+      if (snap.active !== nextActive) {
+        snap.active = nextActive;
+        setActiveIndex(nextActive);
       }
-
-      setReplay((count) => count + 1);
-      setActiveIndex(0);
-      setSimPhase("running");
-      setNodeStates(["idle", "idle", "idle"]);
-
-      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) {
-        setPacket(null);
-        setActiveIndex(mode === "fault" ? 1 : 2);
-        setNodeStates(["passed", "passed", "passed"]);
-        setSimPhase(mode === "fault" ? "recovered" : "passed");
-        return;
+      if (snap.phase !== nextPhase) {
+        snap.phase = nextPhase;
+        setSimPhase(nextPhase);
       }
-
-      const startMs = performance.now();
-
-      if (mode === "release") {
-        const TOTAL = 3100;
-        const tick = (now: number) => {
-          const elapsed = now - startMs;
-          if (elapsed >= TOTAL) {
-            setPacket(null);
-            setActiveIndex(2);
-            setNodeStates(["passed", "passed", "passed"]);
-            setSimPhase("passed");
-            rafRef.current = null;
-            return;
-          }
-
-          const x = lerp(16, 944, elapsed / TOTAL);
-          setPacket({ x, y: 78, tone: "ok", label: "PR #a4f9c2" });
-
-          if (elapsed < 1050) {
-            setActiveIndex(0);
-            setNodeStates([elapsed > 520 ? "passed" : "idle", "idle", "idle"]);
-          } else if (elapsed < 2100) {
-            setActiveIndex(1);
-            setNodeStates(["passed", elapsed > 1600 ? "passed" : "idle", "idle"]);
-          } else {
-            setActiveIndex(2);
-            setNodeStates(["passed", "passed", elapsed > 2600 ? "passed" : "idle"]);
-          }
-
-          rafRef.current = window.requestAnimationFrame(tick);
-        };
-        rafRef.current = window.requestAnimationFrame(tick);
-        return;
+      const nodesKey = nextNodes.join(",");
+      if (snap.nodes !== nodesKey) {
+        snap.nodes = nodesKey;
+        setNodeStates(nextNodes);
       }
+      const metaKey = nextMeta ? `${nextMeta.tone}|${nextMeta.label}|${nextMeta.placement}` : "";
+      if (snap.meta !== metaKey) {
+        snap.meta = metaKey;
+        setPacketMeta(nextMeta);
+      }
+    };
 
-      // Fault injection mode: Pass Regression -> Blocked at CI Gate -> Loop back -> Patch & Pass all
-      const T_HIT_GATE = 1550;
-      const T_HOLD_BLOCK = 2750;
-      const T_FEEDBACK_END = 4250;
-      const T_RECOVER_END = 6400;
+    const setPacketPos = (x: number, y: number) => {
+      if (packetGroupRef.current) {
+        packetGroupRef.current.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      }
+    };
+
+    const startMs = performance.now();
+
+    if (mode === "release") {
+      const TOTAL = 3100;
+      syncState(0, "running", ["idle", "idle", "idle"], {
+        tone: "ok",
+        label: "PR #a4f9c2",
+        placement: "top",
+      });
 
       const tick = (now: number) => {
         const elapsed = now - startMs;
-        if (elapsed >= T_RECOVER_END) {
-          setPacket(null);
-          setActiveIndex(2);
-          setNodeStates(["passed", "passed", "passed"]);
-          setSimPhase("recovered");
+        if (elapsed >= TOTAL) {
+          syncState(2, "passed", ["passed", "passed", "passed"], null);
           rafRef.current = null;
           return;
         }
 
-        if (elapsed < T_HIT_GATE) {
-          const x = lerp(16, 480, elapsed / T_HIT_GATE);
-          const isWarning = elapsed > 1180;
-          setPacket({
-            x,
-            y: 78,
-            tone: isWarning ? "fault" : "ok",
-            label: "PR #f8e21d",
-          });
-          setActiveIndex(elapsed < 980 ? 0 : 1);
-          setNodeStates([elapsed > 580 ? "passed" : "idle", isWarning ? "blocked" : "idle", "idle"]);
-          setSimPhase(isWarning ? "blocked" : "running");
-        } else if (elapsed < T_HOLD_BLOCK) {
-          setPacket({ x: 480, y: 78, tone: "fault", label: "BLOCKED" });
-          setActiveIndex(1);
-          setNodeStates(["passed", "blocked", "idle"]);
-          setSimPhase("blocked");
-        } else if (elapsed < T_FEEDBACK_END) {
-          const pt = sampleFeedbackPath((elapsed - T_HOLD_BLOCK) / (T_FEEDBACK_END - T_HOLD_BLOCK));
-          setPacket({ x: pt.x, y: pt.y, tone: "fault", label: "+1 case" });
-          setActiveIndex(0);
-          setNodeStates(["passed", "blocked", "idle"]);
-          setSimPhase("feedback");
+        const x = lerp(56, 904, elapsed / TOTAL);
+        setPacketPos(x, 26);
+
+        if (elapsed < 1050) {
+          syncState(
+            0,
+            "running",
+            [elapsed > 520 ? "passed" : "idle", "idle", "idle"],
+            { tone: "ok", label: "PR #a4f9c2", placement: "top" }
+          );
+        } else if (elapsed < 2100) {
+          syncState(
+            1,
+            "running",
+            ["passed", elapsed > 1600 ? "passed" : "idle", "idle"],
+            { tone: "ok", label: "PR #a4f9c2", placement: "top" }
+          );
         } else {
-          const t = (elapsed - T_FEEDBACK_END) / (T_RECOVER_END - T_FEEDBACK_END);
-          const x = lerp(156, 944, t);
-          setPacket({ x, y: 78, tone: "ok", label: "PR #f8e21d ✓" });
-          if (t < 0.35) {
-            setActiveIndex(0);
-            setNodeStates(["passed", "idle", "idle"]);
-          } else if (t < 0.72) {
-            setActiveIndex(1);
-            setNodeStates(["passed", t > 0.5 ? "passed" : "idle", "idle"]);
-          } else {
-            setActiveIndex(2);
-            setNodeStates(["passed", "passed", t > 0.85 ? "passed" : "idle"]);
-          }
-          setSimPhase("running");
+          syncState(
+            2,
+            "running",
+            ["passed", "passed", elapsed > 2600 ? "passed" : "idle"],
+            { tone: "ok", label: "PR #a4f9c2", placement: "top" }
+          );
         }
 
         rafRef.current = window.requestAnimationFrame(tick);
       };
+      rafRef.current = window.requestAnimationFrame(tick);
+      return;
+    }
+
+    // Fault injection mode: Pass Regression -> Blocked at CI Gate -> Loop back -> Patch & Pass all
+    const T_HIT_GATE = 1550;
+    const T_HOLD_BLOCK = 2750;
+    const T_FEEDBACK_END = 4250;
+    const T_RECOVER_END = 6400;
+
+    syncState(0, "running", ["idle", "idle", "idle"], {
+      tone: "ok",
+      label: "PR #f8e21d",
+      placement: "top",
+    });
+
+    const tick = (now: number) => {
+      const elapsed = now - startMs;
+      if (elapsed >= T_RECOVER_END) {
+        syncState(2, "recovered", ["passed", "passed", "passed"], null);
+        rafRef.current = null;
+        return;
+      }
+
+      if (elapsed < T_HIT_GATE) {
+        const x = lerp(56, 480, elapsed / T_HIT_GATE);
+        const isWarning = elapsed > 1180;
+        setPacketPos(x, 26);
+        syncState(
+          elapsed < 980 ? 0 : 1,
+          isWarning ? "blocked" : "running",
+          [elapsed > 580 ? "passed" : "idle", isWarning ? "blocked" : "idle", "idle"],
+          { tone: isWarning ? "fault" : "ok", label: "PR #f8e21d", placement: "top" }
+        );
+      } else if (elapsed < T_HOLD_BLOCK) {
+        setPacketPos(480, 26);
+        syncState(1, "blocked", ["passed", "blocked", "idle"], {
+          tone: "fault",
+          label: "BLOCKED",
+          placement: "top",
+        });
+      } else if (elapsed < T_FEEDBACK_END) {
+        const pt = sampleFeedbackPath((elapsed - T_HOLD_BLOCK) / (T_FEEDBACK_END - T_HOLD_BLOCK));
+        setPacketPos(pt.x, pt.y);
+        syncState(0, "feedback", ["passed", "blocked", "idle"], {
+          tone: "fault",
+          label: "+1 case",
+          placement: "bottom",
+        });
+      } else {
+        const progress = (elapsed - T_FEEDBACK_END) / (T_RECOVER_END - T_FEEDBACK_END);
+        const x = lerp(156, 904, progress);
+        setPacketPos(x, 26);
+        const meta: PacketMeta = { tone: "ok", label: "PR #f8e21d ✓", placement: "top" };
+        if (progress < 0.35) {
+          syncState(0, "running", ["passed", "idle", "idle"], meta);
+        } else if (progress < 0.72) {
+          syncState(1, "running", ["passed", progress > 0.5 ? "passed" : "idle", "idle"], meta);
+        } else {
+          syncState(2, "running", ["passed", "passed", progress > 0.85 ? "passed" : "idle"], meta);
+        }
+      }
 
       rafRef.current = window.requestAnimationFrame(tick);
-    },
-    []
-  );
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, []);
 
   useEffect(() => {
     const onExternalFault = () => {
       const target = document.getElementById("capabilities");
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "center",
+      });
       runSimulation("fault");
     };
     window.addEventListener("resume:inject-fault", onExternalFault);
@@ -235,6 +291,20 @@ export default function OpeningDossier() {
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
   }, [runSimulation]);
+
+  const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") nextIdx = (index + 1) % PILLARS.length;
+    else if (event.key === "ArrowLeft") nextIdx = (index - 1 + PILLARS.length) % PILLARS.length;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = PILLARS.length - 1;
+    if (nextIdx !== null) {
+      event.preventDefault();
+      stopSimulation();
+      setActiveIndex(nextIdx);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
 
   const simStatusKey: TranslationKey | null =
     simPhase === "passed"
@@ -246,6 +316,9 @@ export default function OpeningDossier() {
           : simPhase === "recovered"
             ? "wbStatusFaultRecovered"
             : null;
+
+  const cmdLabel = isMac ? "⌘K" : "Ctrl K";
+  const cmdAria = isMac ? t("cmdOpenAria") : t("cmdOpenAriaCtrl");
 
   return (
     <section className="opening" aria-labelledby="hero-h">
@@ -263,11 +336,33 @@ export default function OpeningDossier() {
             />
             <div className="masthead__titles">
               <h1 id="hero-h" className="masthead__name">{t("h1")}</h1>
-              <p className="masthead__role tabular">{t("heroRole")}</p>
+              <p className="masthead__role tabular" aria-label={t("heroRole")}>
+                <span className="role-seg">{t("heroRoleCompany")}</span>
+                <span className="role-seg">{t("heroRoleTitle")}</span>
+                <span className="role-seg">{t("heroRolePeriod")}</span>
+              </p>
             </div>
           </div>
 
           <div className="masthead__actions" role="toolbar" aria-label="Quick actions">
+            <a
+              className="btn-primary masthead__cta"
+              href="/assets/resume.pdf"
+              download
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 3v11m0 0 4.5-4.5M12 14l-4.5-4.5M4.5 20h15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>{t("ctaResume")}</span>
+            </a>
+
             <Link
               className="nav__util nav__util--accent"
               href="/coordinates/"
@@ -285,25 +380,6 @@ export default function OpeningDossier() {
                 />
               </svg>
             </Link>
-
-            <a
-              className="nav__util"
-              href="/assets/resume.pdf"
-              download
-              aria-label={t("ctaResume")}
-              title={t("ctaResume")}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M12 3v11m0 0 4.5-4.5M12 14l-4.5-4.5M4.5 20h15"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </a>
 
             <a
               className="nav__util"
@@ -339,10 +415,10 @@ export default function OpeningDossier() {
               className="nav__util nav__util--kbd"
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("resume:open-palette"))}
-              aria-label={t("cmdOpenAria")}
-              title={t("cmdOpenAria")}
+              aria-label={cmdAria}
+              title={cmdAria}
             >
-              ⌘K
+              {cmdLabel}
             </button>
 
             <button
@@ -399,7 +475,10 @@ export default function OpeningDossier() {
 
         <div className="workbench" id="capabilities" aria-labelledby="cap-h">
           <div className="workbench__header">
-            <h2 id="cap-h" className="workbench__heading">{t("workbenchHeading")}</h2>
+            <div className="workbench__title-group">
+              <h2 id="cap-h" className="workbench__heading">{t("workbenchHeading")}</h2>
+              <span className="workbench__demo-tag">{t("wbDemoBadge")}</span>
+            </div>
 
             <div className="workbench__controls">
               <div className="segmented" role="tablist" aria-label={t("pipelineAria")}>
@@ -408,8 +487,13 @@ export default function OpeningDossier() {
                   return (
                     <button
                       key={pillar.id}
+                      ref={(el) => {
+                        tabRefs.current[index] = el;
+                      }}
+                      id={`wb-tab-${pillar.id}`}
                       type="button"
                       role="tab"
+                      tabIndex={isSelected ? 0 : -1}
                       aria-selected={isSelected}
                       aria-controls="workbench-detail"
                       className={`segmented__tab${isSelected ? " is-active" : ""}`}
@@ -417,6 +501,7 @@ export default function OpeningDossier() {
                         stopSimulation();
                         setActiveIndex(index);
                       }}
+                      onKeyDown={(event) => onTabKeyDown(event, index)}
                     >
                       {t(pillar.titleKey)}
                     </button>
@@ -460,8 +545,8 @@ export default function OpeningDossier() {
             <svg
               key={`desktop-${replay}`}
               className="workbench__svg workbench__svg--desktop"
-              viewBox="0 0 960 192"
-              role="img"
+              viewBox="0 0 960 224"
+              role="group"
               aria-label={t("pipelineAria")}
             >
               <defs>
@@ -489,15 +574,18 @@ export default function OpeningDossier() {
                 </marker>
               </defs>
 
+              {/* Dedicated upper telemetry lane for live PR packet (never overlaps stage card text) */}
+              <path d="M56 26 H904" className="wb-telemetry-rail" />
+
               {/* Main forward pipeline rail & ambient signal pulse */}
-              <path d="M8 78 H952" className="wb-rail" />
-              {!packet ? <path d="M8 78 H952" className="wb-pulse" pathLength="1" /> : null}
-              <line x1="288" y1="78" x2="344" y2="78" className="wb-rail" markerEnd="url(#wb-arrow)" />
-              <line x1="612" y1="78" x2="668" y2="78" className="wb-rail" markerEnd="url(#wb-arrow)" />
+              <path d="M8 110 H952" className="wb-rail" />
+              {!packetMeta ? <path d="M8 110 H952" className="wb-pulse" pathLength="1" /> : null}
+              <line x1="288" y1="110" x2="344" y2="110" className="wb-rail" markerEnd="url(#wb-arrow)" />
+              <line x1="612" y1="110" x2="668" y2="110" className="wb-rail" markerEnd="url(#wb-arrow)" />
 
               {/* Production-to-regression feedback rail */}
               <path
-                d="M804 132 V168 H156 V136"
+                d="M804 164 V200 H156 V168"
                 className="wb-feedback"
                 markerEnd="url(#wb-arrow)"
               />
@@ -505,7 +593,7 @@ export default function OpeningDossier() {
               {/* Highlighted fault feedback rail from CI Gate back to Regression */}
               {simPhase === "feedback" ? (
                 <path
-                  d="M480 132 V168 H156 V136"
+                  d="M480 164 V200 H156 V168"
                   className="wb-feedback wb-feedback--fault"
                   markerEnd="url(#wb-arrow-fault)"
                 />
@@ -520,31 +608,42 @@ export default function OpeningDossier() {
                     className={`wb-node${isActive ? " is-active" : ""}${
                       status === "blocked" ? " is-blocked" : status === "passed" ? " is-passed" : ""
                     }`}
-                    transform={`translate(${pillar.x}, 24)`}
+                    transform={`translate(${pillar.x}, 56)`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${t(pillar.titleKey)}: ${t(pillar.subKey)}`}
+                    aria-pressed={isActive}
                     onClick={() => {
                       stopSimulation();
                       setActiveIndex(index);
                     }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        stopSimulation();
+                        setActiveIndex(index);
+                      }
+                    }}
                     onMouseEnter={() => {
-                      if (!packet) setActiveIndex(index);
+                      if (!packetMeta) setActiveIndex(index);
                     }}
                   >
                     <rect x="0" y="0" width="264" height="108" rx="10" className="wb-node__box" />
                     <rect x="16" y="0" width="232" height="3" rx="1.5" className="wb-node__bar" />
-                    <rect x="20" y="34" width="40" height="40" rx="8" className="wb-node__icon-bg" />
-                    <g transform="translate(20, 34)">
+                    <rect x="18" y="34" width="40" height="40" rx="8" className="wb-node__icon-bg" />
+                    <g transform="translate(18, 34)">
                       <path d={pillar.iconPath} className="wb-node__icon" />
                     </g>
-                    <text x="74" y="52" className="wb-node__title">
+                    <text x="70" y="52" className="wb-node__title">
                       {t(pillar.titleKey)}
                     </text>
-                    <text x="74" y="76" className="wb-node__sub">
+                    <text x="70" y="76" className="wb-node__sub">
                       {t(pillar.subKey)}
                     </text>
                     {status !== "idle" ? (
                       <text
-                        x="246"
-                        y="26"
+                        x="248"
+                        y="24"
                         textAnchor="end"
                         className={`wb-node__badge wb-node__badge--${status}`}
                       >
@@ -557,18 +656,32 @@ export default function OpeningDossier() {
                 );
               })}
 
-              {/* Live animated PR packet during simulation */}
-              {packet ? (
+              {/* Live animated PR packet during simulation (positioned via ref for 0-re-render frames) */}
+              {packetMeta ? (
                 <g
-                  className={`wb-packet wb-packet--${packet.tone}`}
-                  transform={`translate(${packet.x.toFixed(1)}, ${packet.y.toFixed(1)})`}
+                  ref={packetGroupRef}
+                  className={`wb-packet wb-packet--${packetMeta.tone}`}
+                  transform="translate(56, 26)"
                 >
-                  <circle cx="0" cy="0" r="11" className="wb-packet__halo" />
-                  <circle cx="0" cy="0" r="5" className="wb-packet__dot" />
-                  <rect x="-46" y="-31" width="92" height="20" rx="5" className="wb-packet__pill" />
-                  <text x="0" y="-17" textAnchor="middle" className="wb-packet__label">
-                    {packet.label}
-                  </text>
+                  {packetMeta.placement === "top" ? (
+                    <>
+                      <line x1="0" y1="10" x2="0" y2="26" className="wb-packet__stem" />
+                      <circle cx="0" cy="26" r="3.5" className="wb-packet__dot" />
+                      <rect x="-50" y="-12" width="100" height="22" rx="6" className="wb-packet__pill" />
+                      <text x="0" y="3" textAnchor="middle" className="wb-packet__label">
+                        {packetMeta.label}
+                      </text>
+                    </>
+                  ) : (
+                    <>
+                      <circle cx="0" cy="0" r="10" className="wb-packet__halo" />
+                      <circle cx="0" cy="0" r="4.5" className="wb-packet__dot" />
+                      <rect x="-38" y="-11" width="76" height="20" rx="5" className="wb-packet__pill" />
+                      <text x="0" y="3" textAnchor="middle" className="wb-packet__label">
+                        {packetMeta.label}
+                      </text>
+                    </>
+                  )}
                 </g>
               ) : null}
             </svg>
@@ -577,7 +690,7 @@ export default function OpeningDossier() {
               key={`mobile-${replay}`}
               className="workbench__svg workbench__svg--mobile"
               viewBox="0 0 340 380"
-              role="img"
+              role="group"
               aria-label={t("pipelineAria")}
             >
               <defs>
@@ -616,9 +729,20 @@ export default function OpeningDossier() {
                       status === "blocked" ? " is-blocked" : status === "passed" ? " is-passed" : ""
                     }`}
                     transform={`translate(8, ${y})`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${t(pillar.titleKey)}: ${t(pillar.subKey)}`}
+                    aria-pressed={isActive}
                     onClick={() => {
                       stopSimulation();
                       setActiveIndex(index);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        stopSimulation();
+                        setActiveIndex(index);
+                      }
                     }}
                   >
                     <rect x="0" y="0" width="286" height="82" rx="10" className="wb-node__box" />
@@ -648,6 +772,8 @@ export default function OpeningDossier() {
                   : ""
             }`}
             id="workbench-detail"
+            role="tabpanel"
+            aria-labelledby={`wb-tab-${activePillar.id}`}
             aria-live="polite"
           >
             <span className="workbench__detail-title">

@@ -26,6 +26,8 @@ const i18n = readRequired("lib/i18n.tsx");
 const tokens = readRequired("public/tokens.css");
 const base = readRequired("public/base.css");
 const pageCss = readRequired("app/globals.css");
+const coordinatesCss = readRequired("app/coordinates/coordinates.css");
+const vercelConfig = readRequired("vercel.json");
 const siteNav = readRequired("components/SiteNav.tsx");
 const opening = readRequired("components/OpeningDossier.tsx");
 const resume = readRequired("components/Resume.tsx");
@@ -56,6 +58,22 @@ expect(tokens.includes("--bg: #f8f9fa"), "tokens should define the neutral paper
 expect(tokens.includes("--accent: #1d4ed8"), "tokens should define the engineering blue accent");
 expect(tokens.includes('[data-theme="dark"]'), "tokens should define the dark theme");
 expect(tokens.includes("--bg: #0b0e14"), "dark theme should define the obsidian slate background");
+expect(
+  coordinatesCss.includes(":root:has(.coordinates-page)") && coordinatesCss.includes("--accent: #0d7a5f"),
+  "/coordinates/ should restore the emerald accent palette"
+);
+expect(
+  !outHome.includes(".coordinates-page{") && outCoordinates.includes(".coordinates-page{"),
+  "coordinates CSS should be route-scoped rather than inlined into homepage"
+);
+expect(
+  vercelConfig.includes("/assets/resume.pdf") && vercelConfig.includes("must-revalidate"),
+  "vercel.json should revalidate resume.pdf instead of immutable caching"
+);
+expect(
+  !existsSync(join(root, "public/assets/system.css")) && !existsSync(join(root, "public/assets/system.js")),
+  "unused legacy public/assets/system.* files should be removed"
+);
 expect(tokens.includes("color-scheme: dark"), "dark theme should declare color-scheme");
 expect(tokens.includes("Fira Code"), "tokens should use Fira Code for Latin and numeric text");
 expect(!tokens.includes("IBM Plex Mono"), "tokens should not introduce an extra monospace font");
@@ -72,6 +90,12 @@ expect(base.includes("overflow-x: clip"), "base should keep overflow-x clip");
 expect(base.includes(":focus-visible"), "base should keep focus-visible styling");
 expect(base.includes("prefers-reduced-motion"), "base should honor prefers-reduced-motion");
 expect(!pageCss.includes("transition: all"), "page CSS should never use transition: all");
+expect(!coordinatesCss.includes("transition: all"), "coordinates CSS should never use transition: all");
+const cssUtil = readRequired("lib/css.ts");
+expect(
+  cssUtil.includes('if (punct === ":"') && cssUtil.includes('return " :"'),
+  "minifyCss should preserve descendant combinator space before pseudo-classes"
+);
 
 // Copy, normalize-doc & privacy hygiene
 expect(!i18n.includes("——") && !i18n.includes("—") && !i18n.includes(" – "), "i18n copy should contain zero em-dashes or spaced en-dashes");

@@ -3,20 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSite } from "@/lib/i18n";
+import { toggleTheme } from "@/lib/theme";
 
 export default function SiteNav({ mode = "home" }: { mode?: "home" | "coordinates" }) {
   const { t, toggleLang } = useSite();
   const [scrolled, setScrolled] = useState(false);
   const isCoordinates = mode === "coordinates";
-
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem("site-theme", next);
-    } catch {}
-  };
 
   useEffect(() => {
     const updateScrollState = () => {

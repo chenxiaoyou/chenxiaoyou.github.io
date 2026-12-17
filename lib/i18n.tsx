@@ -21,6 +21,9 @@ export const translations = {
     // Act 1: Opening Engineering Dossier Masthead
     h1: "辰小右",
     heroRole: "字节跳动 · 测试开发工程师 · 2021.06 至今",
+    heroRoleCompany: "字节跳动",
+    heroRoleTitle: "测试开发工程师",
+    heroRolePeriod: "2021.06 至今",
     leadLine: "五年多专注一件事: 为业务团队建设可维护的自动化框架, 可执行的 CI 门禁与可追踪的稳定性巡检.",
     ctaResume: "下载简历",
     ctaGitHub: "GitHub",
@@ -28,6 +31,7 @@ export const translations = {
 
     // Act 1B: Quality Defense Workbench
     workbenchHeading: "把质量风险拦在发布之前",
+    wbDemoBadge: "演示数据",
     pipelineAria: "质量防线三个核心环节",
     replayPipeline: "重播信号",
     wbSimRelease: "正常发布",
@@ -37,6 +41,7 @@ export const translations = {
     wbStatusFaultFeedback: "风险回流至自动化回归 · 新增 1 条回归用例并重跑",
     wbStatusFaultRecovered: "PR #f8e21d 补齐回归用例后绿灯放行 · PATCHED & VERIFIED",
     cmdOpenAria: "打开命令面板 (⌘K)",
+    cmdOpenAriaCtrl: "打开命令面板 (Ctrl K)",
     cmdPlaceholder: "输入命令或搜索... (试试 pytest)",
     cmdEmpty: "未找到匹配命令",
     cmdHint: "↑↓ 选择 · Enter 执行 · Esc 关闭",
@@ -134,6 +139,8 @@ export const translations = {
     coordMapHint: "点击地图标记切换城市",
     coordPlay: "播放旅程",
     coordPause: "暂停巡航",
+    coordNextCity: "下一城",
+    coordTourProgress: "旅程进度",
     coordExpandAria: "全屏欣赏当前原画",
     coordLightboxClose: "关闭灯箱",
     coordLightboxPrev: "上一幅原画",
@@ -192,9 +199,9 @@ export const translations = {
 
     citySzTab: "苏州 · 夏",
     citySzTitle: "苏州 · 夏",
-    citySzPeriod: "归处 · 江南夏景",
+    citySzPeriod: "江南夏景 · 心之归处",
     citySzInscription: "小时候画在纸上的家, 后来有了灯光.",
-    citySzNote: "走过四座城之后回到江南, 窗外是夏日长风与荷塘波光, 把曾经向往的远方过成了日常.",
+    citySzNote: "走过北上求学与工作的几座城, 心里始终留着江南的夏日长风与荷塘波光, 把向往的远方慢慢过成日常.",
     citySzAlt: "苏州夏景手绘原画: 拙政园小飞虹与荷塘圆窗",
     lmSzGardenName: "拙政园 · 小飞虹",
     lmSzGardenCap: "透过园中圆窗望见一池荷花与朱漆廊桥, 初夏清风里有了回家的松弛感.",
@@ -230,6 +237,9 @@ export const translations = {
     // Act 1: Opening Engineering Dossier Masthead
     h1: "Chen Xiaoyou",
     heroRole: "Test Development Engineer at ByteDance · 2021.06 to Present",
+    heroRoleCompany: "ByteDance",
+    heroRoleTitle: "Test Development Engineer",
+    heroRolePeriod: "2021.06 to Present",
     leadLine: "Five years on one craft: maintainable test frameworks, enforceable CI quality gates, and traceable reliability patrols.",
     ctaResume: "Download resume",
     ctaGitHub: "GitHub",
@@ -237,6 +247,7 @@ export const translations = {
 
     // Act 1B: Quality Defense Workbench
     workbenchHeading: "Keeping quality risk out of release",
+    wbDemoBadge: "Simulated",
     pipelineAria: "Three quality engineering stages",
     replayPipeline: "Replay signal",
     wbSimRelease: "Run release",
@@ -246,6 +257,7 @@ export const translations = {
     wbStatusFaultFeedback: "Looping back to regression · +1 guard case added, re-running",
     wbStatusFaultRecovered: "PR #f8e21d verified after guard case · PATCHED & VERIFIED",
     cmdOpenAria: "Open command palette (⌘K)",
+    cmdOpenAriaCtrl: "Open command palette (Ctrl K)",
     cmdPlaceholder: "Type a command or search... (try pytest)",
     cmdEmpty: "No matching commands",
     cmdHint: "↑↓ navigate · Enter run · Esc close",
@@ -261,7 +273,7 @@ export const translations = {
     bpNodeHint: "Hover or click a node to inspect stage flow",
     bpStagePrefix: "Stage",
     expCoordLinkTitle: "Open this city in The Coordinates of Life",
-    pillarRegressionTitle: "Automated regression",
+    pillarRegressionTitle: "Auto regression",
     pillarRegressionSub: "Layered · Data-driven",
     pillarRegressionDesc: "Layered, data-driven API test suites that verify critical paths before changes reach release.",
     pillarGateTitle: "CI quality gates",
@@ -343,6 +355,8 @@ export const translations = {
     coordMapHint: "Click a city pin to switch landmarks",
     coordPlay: "Play journey",
     coordPause: "Pause tour",
+    coordNextCity: "Next city",
+    coordTourProgress: "Tour progress",
     coordExpandAria: "Open artwork in fullscreen lightbox",
     coordLightboxClose: "Close lightbox",
     coordLightboxPrev: "Previous artwork",
@@ -401,9 +415,9 @@ export const translations = {
 
     citySzTab: "Suzhou · Summer",
     citySzTitle: "Suzhou · Summer",
-    citySzPeriod: "Home · Jiangnan summer",
+    citySzPeriod: "Jiangnan summer · Compass of home",
     citySzInscription: "The home I drew as a child finally lit up.",
-    citySzNote: "Returning south to Suzhou after four cities: summer light across quiet water, turning a childhood sketch of home into everyday life.",
+    citySzNote: "After years across northern and southern cities, summer light over quiet Suzhou water remains the compass of home.",
     citySzAlt: "Hand-painted summer view through a round garden window in Suzhou",
     lmSzGardenName: "Humble Administrator's Garden · Little Flying Rainbow",
     lmSzGardenCap: "Looking through a round moon window onto jade lotus water and the covered footbridge in early summer.",
@@ -442,7 +456,14 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const storedLang = localStorage.getItem("site-language");
-      if (storedLang === "zh" || storedLang === "en") setLang(storedLang);
+      if (storedLang === "zh" || storedLang === "en") {
+        setLang(storedLang);
+      } else if (typeof navigator !== "undefined") {
+        const browserLang = (navigator.language || "").toLowerCase();
+        if (browserLang && !browserLang.startsWith("zh")) {
+          setLang("en");
+        }
+      }
     } catch {}
   }, []);
 

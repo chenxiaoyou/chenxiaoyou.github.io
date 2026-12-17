@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/lib/i18n";
 import { EDUCATION, EMPLOYMENT, WORKS } from "@/lib/resume";
 import type { WorkEntry } from "@/lib/resume";
+import { prefersReducedMotion } from "@/lib/theme";
 
 const BACKGROUND_ROWS = [EMPLOYMENT, ...EDUCATION];
 
@@ -14,11 +15,21 @@ function ArchitectureBlueprint({ entry }: { entry: WorkEntry }) {
   const { t } = useSite();
   const labels = entry.nodes.map((key) => t(key));
   const [hoveredNode, setHoveredNode] = useState<number | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setHoveredNode(null);
   }, [entry.id]);
+
+  useEffect(() => {
+    setReducedMotion(prefersReducedMotion());
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mq) return;
+    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const el = bodyRef.current;
@@ -34,7 +45,7 @@ function ArchitectureBlueprint({ entry }: { entry: WorkEntry }) {
       : t("bpNodeHint");
 
   return (
-    <div className="blueprint" aria-live="polite">
+    <div className="blueprint">
       <div className="blueprint__head">
         <span className="blueprint__title">{t(entry.titleKey)}</span>
         <span className="blueprint__caption">{t("blueprintCaption")}</span>
@@ -50,7 +61,7 @@ function ArchitectureBlueprint({ entry }: { entry: WorkEntry }) {
           key={entry.id}
           className="blueprint__svg"
           viewBox="0 0 420 340"
-          role="img"
+          role="group"
           aria-label={`${t(entry.titleKey)} ${t("blueprintCaption")}`}
         >
           <defs>
@@ -89,12 +100,14 @@ function ArchitectureBlueprint({ entry }: { entry: WorkEntry }) {
           <path d="M210 68v208" className="bp-signal" pathLength="1" />
 
           {/* Flowing telemetry dart along architecture spine */}
-          <g className="bp-dart">
-            <path d="M 6 0 L -5 -4.2 L -2.2 0 L -5 4.2 Z" className="bp-dart__shape" />
-            <animateMotion dur="2.8s" repeatCount="indefinite" rotate="auto">
-              <mpath href={`#bp-flow-path-${entry.id}`} />
-            </animateMotion>
-          </g>
+          {!reducedMotion ? (
+            <g className="bp-dart">
+              <path d="M 6 0 L -5 -4.2 L -2.2 0 L -5 4.2 Z" className="bp-dart__shape" />
+              <animateMotion dur="2.8s" repeatCount="indefinite" rotate="auto">
+                <mpath href={`#bp-flow-path-${entry.id}`} />
+              </animateMotion>
+            </g>
+          ) : null}
 
           <path
             d="M350 302 H382 V42 H354"
@@ -112,8 +125,19 @@ function ArchitectureBlueprint({ entry }: { entry: WorkEntry }) {
                 key={`${entry.id}-${index}`}
                 className={`bp-node-group${isHovered ? " is-hovered" : ""}`}
                 transform={`translate(70, ${y})`}
+                role="button"
+                tabIndex={0}
+                aria-label={`${t("bpStagePrefix")} 0${index + 1}: ${label}`}
+                aria-pressed={isHovered}
                 onMouseEnter={() => setHoveredNode(index)}
+                onFocus={() => setHoveredNode(index)}
                 onClick={() => setHoveredNode(index)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setHoveredNode(index);
+                  }
+                }}
               >
                 <rect
                   x="0"
@@ -142,7 +166,7 @@ function ArchitectureBlueprint({ entry }: { entry: WorkEntry }) {
       </div>
 
       <div className="blueprint__foot">
-        <p className="blueprint__telemetry tabular">{activeStageLabel}</p>
+        <p className="blueprint__telemetry tabular" aria-live="polite">{activeStageLabel}</p>
         <p className="blueprint__summary">{t(entry.bodyKey)}</p>
         {entry.href ? (
           <a
@@ -226,7 +250,7 @@ export default function Resume() {
               <p className="section__lead">{t("selectedWorkLine")}</p>
             </div>
 
-            <div className="segmented" role="tablist" aria-label={t("filterAria")}>
+            <div className="segmented" role="group" aria-label={t("filterAria")}>
               {(
                 [
                   { id: "all", key: "filterAll" },
@@ -239,8 +263,7 @@ export default function Resume() {
                   <button
                     key={tab.id}
                     type="button"
-                    role="tab"
-                    aria-selected={isSelected}
+                    aria-pressed={isSelected}
                     className={`segmented__tab${isSelected ? " is-active" : ""}`}
                     onClick={() => handleFilterChange(tab.id)}
                   >

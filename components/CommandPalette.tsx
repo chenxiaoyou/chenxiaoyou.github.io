@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSite } from "@/lib/i18n";
+import { toggleTheme } from "@/lib/theme";
 
 type PaletteAction = {
   id: string;
@@ -30,6 +31,8 @@ export default function CommandPalette() {
   const [copied, setCopied] = useState(false);
   const [pytestLines, setPytestLines] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const timersRef = useRef<number[]>([]);
 
   const clearPytestTimers = useCallback(() => {
@@ -43,9 +46,17 @@ export default function CommandPalette() {
     setQuery("");
     setActiveIdx(0);
     setPytestLines([]);
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener && opener.isConnected) {
+      window.setTimeout(() => opener.focus(), 0);
+    }
   }, [clearPytestTimers]);
 
   const openPalette = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      openerRef.current = document.activeElement;
+    }
     setOpen(true);
     setQuery("");
     setActiveIdx(0);
@@ -62,15 +73,6 @@ export default function CommandPalette() {
       timersRef.current.push(id);
     });
   }, [clearPytestTimers]);
-
-  const toggleTheme = useCallback(() => {
-    const root = document.documentElement;
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem("site-theme", next);
-    } catch {}
-  }, []);
 
   const actions = useMemo<PaletteAction[]>(
     () => [
@@ -154,7 +156,7 @@ export default function CommandPalette() {
         },
       },
     ],
-    [closePalette, copied, router, runPytest, t, toggleLang, toggleTheme]
+    [closePalette, copied, router, runPytest, t, toggleLang]
   );
 
   const filtered = useMemo(() => {
@@ -178,7 +180,15 @@ export default function CommandPalette() {
           if (prev) {
             clearPytestTimers();
             setPytestLines([]);
+            const opener = openerRef.current;
+            openerRef.current = null;
+            if (opener && opener.isConnected) {
+              window.setTimeout(() => opener.focus(), 0);
+            }
             return false;
+          }
+          if (document.activeElement instanceof HTMLElement) {
+            openerRef.current = document.activeElement;
           }
           setQuery("");
           setActiveIdx(0);
@@ -201,16 +211,30 @@ export default function CommandPalette() {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.setTimeout(() => inputRef.current?.focus(), 20);
-    const onEsc = (event: KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         closePalette();
+      } else if (event.key === "Tab" && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'input, button, [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
-    window.addEventListener("keydown", onEsc);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onEsc);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [closePalette, open]);
 
@@ -232,6 +256,9 @@ export default function CommandPalette() {
     }
   };
 
+  const activeOptionId =
+    filtered.length > 0 && filtered[activeIdx] ? `cmd-opt-${filtered[activeIdx].id}` : undefined;
+
   return (
     <div
       className="cmd-backdrop"
@@ -242,13 +269,18 @@ export default function CommandPalette() {
         if (event.target === event.currentTarget) closePalette();
       }}
     >
-      <div className="cmd-dialog">
+      <div className="cmd-dialog" ref={dialogRef}>
         <div className="cmd-dialog__head">
           <span className="cmd-dialog__prompt" aria-hidden="true">$</span>
           <input
             ref={inputRef}
             className="cmd-dialog__input"
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cmd-listbox"
+            aria-autocomplete="list"
+            aria-activedescendant={activeOptionId}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
@@ -265,23 +297,24 @@ export default function CommandPalette() {
           </button>
         </div>
 
-        <ul className="cmd-list" role="listbox">
+        <ul className="cmd-list" id="cmd-listbox" role="listbox">
           {filtered.length === 0 ? (
-            <li className="cmd-list__empty">{t("cmdEmpty")}</li>
+            <li className="cmd-list__empty" role="presentation">{t("cmdEmpty")}</li>
           ) : (
             filtered.map((item, index) => (
-              <li key={item.id} role="option" aria-selected={index === activeIdx}>
-                <button
-                  type="button"
-                  className={`cmd-item${index === activeIdx ? " is-active" : ""}`}
-                  onMouseEnter={() => setActiveIdx(index)}
-                  onClick={() => item.run()}
-                >
-                  <span className="cmd-item__label">{item.label}</span>
-                  {item.shortcut ? (
-                    <span className="cmd-item__tag">{item.shortcut}</span>
-                  ) : null}
-                </button>
+              <li
+                key={item.id}
+                id={`cmd-opt-${item.id}`}
+                role="option"
+                aria-selected={index === activeIdx}
+                className={`cmd-item${index === activeIdx ? " is-active" : ""}`}
+                onMouseEnter={() => setActiveIdx(index)}
+                onClick={() => item.run()}
+              >
+                <span className="cmd-item__label">{item.label}</span>
+                {item.shortcut ? (
+                  <span className="cmd-item__tag">{item.shortcut}</span>
+                ) : null}
               </li>
             ))
           )}

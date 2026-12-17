@@ -120,7 +120,12 @@ export default function SeasonAtmosphere({ season }: { season: SeasonId }) {
       createParticle(season, width, height, true)
     );
 
+    let lastTime = 0;
+
     const drawFrame = (time: number) => {
+      const dt = lastTime === 0 ? 1 : Math.min(34, Math.max(4, time - lastTime)) / 16.667;
+      lastTime = time;
+
       const currentSeason = seasonRef.current;
       const isDark = document.documentElement.dataset.theme === "dark";
       ctx.clearRect(0, 0, width, height);
@@ -128,9 +133,9 @@ export default function SeasonAtmosphere({ season }: { season: SeasonId }) {
       for (let i = 0; i < particles.length; i += 1) {
         const p = particles[i];
         const sway = Math.sin(time * 0.0012 + p.phase) * 0.35;
-        p.x += p.vx + sway;
-        p.y += p.vy;
-        p.angle += p.vAngle;
+        p.x += (p.vx + sway) * dt;
+        p.y += p.vy * dt;
+        p.angle += p.vAngle * dt;
 
         const outOfBounds =
           p.x < -30 || p.x > width + 30 || p.y < -30 || p.y > height + 30;
@@ -192,7 +197,9 @@ export default function SeasonAtmosphere({ season }: { season: SeasonId }) {
     const onVisibility = () => {
       if (document.hidden) {
         window.cancelAnimationFrame(rafId);
+        lastTime = 0;
       } else {
+        lastTime = 0;
         rafId = window.requestAnimationFrame(drawFrame);
       }
     };

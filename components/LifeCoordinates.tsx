@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SeasonAtmosphere from "@/components/SeasonAtmosphere";
 import { useSite } from "@/lib/i18n";
 import { COORDINATES } from "@/lib/resume";
 import type { CityCoordinate, CityLandmark } from "@/lib/resume";
+import { prefersReducedMotion } from "@/lib/theme";
 
 type Point = readonly [number, number];
 
@@ -127,6 +128,19 @@ function clampCamera(focusPctX: number, focusPctY: number, scale: number) {
   return { scale, tx, ty };
 }
 
+function mobileImageUrl(src: string): string {
+  return src.replace("/assets/coordinates/", "/assets/coordinates/mobile/");
+}
+
+function syncCityUrl(cityId: CityCoordinate["id"]) {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("city") === cityId) return;
+    url.searchParams.set("city", cityId);
+    window.history.pushState({ city: cityId }, "", url.pathname + url.search + url.hash);
+  } catch {}
+}
+
 type PlanePose = { x: number; y: number; angle: number; opacity: number };
 type CameraPose = { scale: number; tx: number; ty: number };
 
@@ -138,14 +152,43 @@ export default function LifeCoordinates() {
   const [activeLandmarkId, setActiveLandmarkId] = useState<string>(COORDINATES[0].landmarks[0].id);
   const [prevLandmark, setPrevLandmark] = useState<CityLandmark | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [planePose, setPlanePose] = useState<PlanePose | null>(null);
-  const [camera, setCamera] = useState<CameraPose>(REST_CAMERA);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxPoster, setLightboxPoster] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   const tourRafRef = useRef<number | null>(null);
   const tourCityRef = useRef<CityCoordinate["id"]>("yangzhou");
   const tourLandmarkRef = useRef<CityLandmark>(COORDINATES[0].landmarks[0]);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const planeGroupRef = useRef<SVGGElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
+  const lightboxOpenerRef = useRef<HTMLElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const cityTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const applyCameraDom = useCallback((pose: CameraPose) => {
+    if (viewportRef.current) {
+      viewportRef.current.style.transform = `scale(${pose.scale.toFixed(3)}) translate(${pose.tx.toFixed(2)}%, ${pose.ty.toFixed(2)}%)`;
+    }
+  }, []);
+
+  const applyPlaneDom = useCallback((pose: PlanePose | null) => {
+    const el = planeGroupRef.current;
+    if (!el) return;
+    if (!pose) {
+      el.setAttribute("opacity", "0");
+      return;
+    }
+    el.setAttribute("transform", `translate(${pose.x} ${pose.y}) rotate(${pose.angle})`);
+    el.setAttribute("opacity", pose.opacity.toFixed(3));
+  }, []);
+
+  const applyProgressDom = useCallback((ratio: number) => {
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio)).toFixed(4)})`;
+    }
+  }, []);
 
   const activeCityIndex = Math.max(
     0,
@@ -180,20 +223,49 @@ export default function LifeCoordinates() {
       tourRafRef.current = null;
     }
     setIsPlaying(false);
-    setPlanePose(null);
-    setCamera(REST_CAMERA);
-  }, []);
+    applyPlaneDom(null);
+    applyCameraDom(REST_CAMERA);
+    applyProgressDom(0);
+  }, [applyCameraDom, applyPlaneDom, applyProgressDom]);
 
   const selectCity = useCallback(
-    (city: CityCoordinate) => {
+    (city: CityCoordinate, pushHistory = true) => {
       stopTour();
       setActiveCityId(city.id);
       if (city.landmarks[0].id !== activeLandmark.id) {
         setPrevLandmark(activeLandmark);
         setActiveLandmarkId(city.landmarks[0].id);
       }
+      if (pushHistory) syncCityUrl(city.id);
     },
     [activeLandmark, stopTour]
+  );
+
+  const jumpNextCity = useCallback(() => {
+    const next = COORDINATES[(activeCityIndex + 1) % COORDINATES.length];
+    selectCity(next);
+  }, [activeCityIndex, selectCity]);
+
+  const closeLightbox = useCallback(() => {
+    setLightboxOpen(false);
+    setLightboxPoster(false);
+    const opener = lightboxOpenerRef.current;
+    lightboxOpenerRef.current = null;
+    if (opener && opener.isConnected) {
+      window.setTimeout(() => opener.focus(), 0);
+    }
+  }, []);
+
+  const openLightbox = useCallback(
+    (poster: boolean) => {
+      stopTour();
+      if (document.activeElement instanceof HTMLElement) {
+        lightboxOpenerRef.current = document.activeElement;
+      }
+      setLightboxPoster(poster);
+      setLightboxOpen(true);
+    },
+    [stopTour]
   );
 
   const selectLandmark = useCallback(
@@ -214,18 +286,38 @@ export default function LifeCoordinates() {
     });
   }, []);
 
-  // Lightbox keyboard navigation & scroll lock
+  // Lightbox keyboard navigation, focus trap, scroll lock & adjacent image preloading
   useEffect(() => {
     if (!lightboxOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    const closeBtn = lightboxRef.current?.querySelector<HTMLElement>(".lightbox__close");
+    window.setTimeout(() => closeBtn?.focus(), 0);
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setLightboxOpen(false);
-        setLightboxPoster(false);
-      } else if (!lightboxPoster && event.key === "ArrowRight") stepLightbox(1);
-      else if (!lightboxPoster && event.key === "ArrowLeft") stepLightbox(-1);
+        event.preventDefault();
+        closeLightbox();
+      } else if (!lightboxPoster && event.key === "ArrowRight") {
+        stepLightbox(1);
+      } else if (!lightboxPoster && event.key === "ArrowLeft") {
+        stepLightbox(-1);
+      } else if (event.key === "Tab" && lightboxRef.current) {
+        const focusables = lightboxRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -233,13 +325,30 @@ export default function LifeCoordinates() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [lightboxOpen, lightboxPoster, stepLightbox]);
+  }, [closeLightbox, lightboxOpen, lightboxPoster, stepLightbox]);
+
+  // Preload adjacent lightbox artworks to prevent flicker when stepping
+  useEffect(() => {
+    if (!lightboxOpen || lightboxPoster) return;
+    const prevItem = ALL_LANDMARKS[(flatIndex - 1 + ALL_LANDMARKS.length) % ALL_LANDMARKS.length];
+    const nextItem = ALL_LANDMARKS[(flatIndex + 1) % ALL_LANDMARKS.length];
+    for (const item of [prevItem, nextItem]) {
+      const img = new window.Image();
+      img.src = item.landmark.image;
+    }
+  }, [flatIndex, lightboxOpen, lightboxPoster]);
 
   // Guided paper-plane journey playback across Yangzhou -> Nanjing -> Beijing -> Suzhou
   // Cycles through every landmark in each city with crossfade before flying to the next city
   const startTour = useCallback(() => {
     const [yz, nj, bj, sz] = COORDINATES;
     const [leg1, leg2, leg3] = ROUTE_LEGS;
+
+    if (prefersReducedMotion()) {
+      jumpNextCity();
+      return;
+    }
+
     const startMs = performance.now();
 
     setIsPlaying(true);
@@ -262,16 +371,16 @@ export default function LifeCoordinates() {
 
     showTourLandmark(yz, 0);
 
-    // Timeline milestones (ms): ~2.2s per landmark across all 13 artworks + flight legs
-    const LM_MS = 2200;
+    // Timeline milestones (ms): ~1.6s per landmark + brisk flight legs (~26s total)
+    const LM_MS = 1600;
     const T_YZ_HOLD = yz.landmarks.length * LM_MS;
-    const T_LEG1_END = T_YZ_HOLD + 1600;
+    const T_LEG1_END = T_YZ_HOLD + 1300;
     const T_NJ_HOLD = T_LEG1_END + nj.landmarks.length * LM_MS;
-    const T_LEG2_END = T_NJ_HOLD + 2800;
+    const T_LEG2_END = T_NJ_HOLD + 2200;
     const T_BJ_HOLD = T_LEG2_END + bj.landmarks.length * LM_MS;
-    const T_LEG3_END = T_BJ_HOLD + 3000;
+    const T_LEG3_END = T_BJ_HOLD + 2400;
     const T_SZ_HOLD = T_LEG3_END + sz.landmarks.length * LM_MS;
-    const T_TOTAL = T_SZ_HOLD + 1200;
+    const T_TOTAL = T_SZ_HOLD + 1000;
 
     const cycleCityLandmarks = (city: CityCoordinate, elapsed: number, segStart: number, segEnd: number) => {
       const ratio = Math.min(0.999, Math.max(0, (elapsed - segStart) / (segEnd - segStart)));
@@ -286,83 +395,107 @@ export default function LifeCoordinates() {
         return;
       }
 
+      applyProgressDom(elapsed / T_TOTAL);
+
       if (elapsed < T_YZ_HOLD) {
         cycleCityLandmarks(yz, elapsed, 0, T_YZ_HOLD);
-        const p = easeInOutCubic(Math.min(1, elapsed / 1100));
+        const p = easeInOutCubic(Math.min(1, elapsed / 900));
         const startPose = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 0.02);
-        setPlanePose({ x: startPose.x, y: startPose.y, angle: startPose.angle, opacity: p });
-        setCamera(clampCamera(yz.pctX, yz.pctY, lerp(1, 1.44, p)));
+        applyPlaneDom({ x: startPose.x, y: startPose.y, angle: startPose.angle, opacity: p });
+        applyCameraDom(clampCamera(yz.pctX, yz.pctY, lerp(1, 1.44, p)));
       } else if (elapsed < T_LEG1_END) {
-        const t = easeInOutCubic((elapsed - T_YZ_HOLD) / (T_LEG1_END - T_YZ_HOLD));
-        const pt = sampleQuad(leg1.p0, leg1.p1, leg1.p2, t);
-        setPlanePose({ x: pt.x, y: pt.y, angle: pt.angle, opacity: 1 });
-        setCamera(clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, 1.44));
-        if (t > 0.85) showTourLandmark(nj, 0);
+        const progress = easeInOutCubic((elapsed - T_YZ_HOLD) / (T_LEG1_END - T_YZ_HOLD));
+        const pt = sampleQuad(leg1.p0, leg1.p1, leg1.p2, progress);
+        applyPlaneDom({ x: pt.x, y: pt.y, angle: pt.angle, opacity: 1 });
+        applyCameraDom(clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, 1.44));
+        if (progress > 0.85) showTourLandmark(nj, 0);
       } else if (elapsed < T_NJ_HOLD) {
         cycleCityLandmarks(nj, elapsed, T_LEG1_END, T_NJ_HOLD);
         const endPose = sampleQuad(leg2.p0, leg2.p1, leg2.p2, 0.01);
-        setPlanePose({ x: endPose.x, y: endPose.y, angle: endPose.angle, opacity: 0.95 });
-        setCamera(clampCamera(nj.pctX, nj.pctY, 1.44));
+        applyPlaneDom({ x: endPose.x, y: endPose.y, angle: endPose.angle, opacity: 0.95 });
+        applyCameraDom(clampCamera(nj.pctX, nj.pctY, 1.44));
       } else if (elapsed < T_LEG2_END) {
         const raw = (elapsed - T_NJ_HOLD) / (T_LEG2_END - T_NJ_HOLD);
-        const t = easeInOutCubic(raw);
-        const pt = sampleQuad(leg2.p0, leg2.p1, leg2.p2, t);
+        const progress = easeInOutCubic(raw);
+        const pt = sampleQuad(leg2.p0, leg2.p1, leg2.p2, progress);
         const zoomDip = 1.44 - Math.sin(raw * Math.PI) * 0.28;
-        setPlanePose({ x: pt.x, y: pt.y, angle: pt.angle, opacity: 1 });
-        setCamera(clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, zoomDip));
+        applyPlaneDom({ x: pt.x, y: pt.y, angle: pt.angle, opacity: 1 });
+        applyCameraDom(clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, zoomDip));
         if (raw > 0.88) showTourLandmark(bj, 0);
       } else if (elapsed < T_BJ_HOLD) {
         cycleCityLandmarks(bj, elapsed, T_LEG2_END, T_BJ_HOLD);
         const endPose = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 0.01);
-        setPlanePose({ x: endPose.x, y: endPose.y, angle: endPose.angle, opacity: 0.95 });
-        setCamera(clampCamera(bj.pctX, bj.pctY, 1.42));
+        applyPlaneDom({ x: endPose.x, y: endPose.y, angle: endPose.angle, opacity: 0.95 });
+        applyCameraDom(clampCamera(bj.pctX, bj.pctY, 1.42));
       } else if (elapsed < T_LEG3_END) {
         const raw = (elapsed - T_BJ_HOLD) / (T_LEG3_END - T_BJ_HOLD);
-        const t = easeInOutCubic(raw);
-        const pt = sampleQuad(leg3.p0, leg3.p1, leg3.p2, t);
+        const progress = easeInOutCubic(raw);
+        const pt = sampleQuad(leg3.p0, leg3.p1, leg3.p2, progress);
         const zoomDip = 1.42 - Math.sin(raw * Math.PI) * 0.28;
-        setPlanePose({ x: pt.x, y: pt.y, angle: pt.angle, opacity: 1 });
-        setCamera(clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, zoomDip));
+        applyPlaneDom({ x: pt.x, y: pt.y, angle: pt.angle, opacity: 1 });
+        applyCameraDom(clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, zoomDip));
         if (raw > 0.88) showTourLandmark(sz, 0);
       } else if (elapsed < T_SZ_HOLD) {
         cycleCityLandmarks(sz, elapsed, T_LEG3_END, T_SZ_HOLD);
         const endPose = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 0.99);
         const fade = Math.max(0, 1 - (elapsed - T_LEG3_END) / 900);
-        setPlanePose({ x: endPose.x, y: endPose.y, angle: endPose.angle, opacity: fade });
-        setCamera(clampCamera(sz.pctX, sz.pctY, 1.42));
+        applyPlaneDom({ x: endPose.x, y: endPose.y, angle: endPose.angle, opacity: fade });
+        applyCameraDom(clampCamera(sz.pctX, sz.pctY, 1.42));
       } else {
         const p = easeInOutCubic((elapsed - T_SZ_HOLD) / (T_TOTAL - T_SZ_HOLD));
-        setPlanePose(null);
-        setCamera(clampCamera(sz.pctX, sz.pctY, lerp(1.42, 1, p)));
+        applyPlaneDom(null);
+        applyCameraDom(clampCamera(sz.pctX, sz.pctY, lerp(1.42, 1, p)));
       }
 
       tourRafRef.current = window.requestAnimationFrame(tick);
     };
 
     tourRafRef.current = window.requestAnimationFrame(tick);
-  }, [activeCity.id, activeLandmark, stopTour]);
+  }, [activeCity.id, activeLandmark, applyCameraDom, applyPlaneDom, applyProgressDom, jumpNextCity, stopTour]);
 
-  useEffect(() => {
+  const applyCityFromUrl = useCallback(() => {
     try {
       const cityParam = new URLSearchParams(window.location.search).get("city");
-      if (cityParam) {
-        const matched = COORDINATES.find((c) => c.id === cityParam);
-        if (matched) {
-          setActiveCityId(matched.id);
-          setActiveLandmarkId(matched.landmarks[0].id);
-        }
+      const matched = cityParam ? COORDINATES.find((c) => c.id === cityParam) : COORDINATES[0];
+      if (matched) {
+        setActiveCityId(matched.id);
+        setActiveLandmarkId(matched.landmarks[0].id);
       }
     } catch {}
   }, []);
 
+  useLayoutEffect(() => {
+    applyCityFromUrl();
+  }, [applyCityFromUrl]);
+
   useEffect(() => {
+    setReducedMotion(prefersReducedMotion());
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const onMotionChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    mq?.addEventListener?.("change", onMotionChange);
+    const onPopState = () => {
+      stopTour();
+      applyCityFromUrl();
+    };
+    window.addEventListener("popstate", onPopState);
     return () => {
+      mq?.removeEventListener?.("change", onMotionChange);
+      window.removeEventListener("popstate", onPopState);
       if (tourRafRef.current !== null) window.cancelAnimationFrame(tourRafRef.current);
     };
-  }, []);
+  }, [applyCityFromUrl, stopTour]);
 
-  const viewportStyle = {
-    transform: `scale(${camera.scale.toFixed(3)}) translate(${camera.tx.toFixed(2)}%, ${camera.ty.toFixed(2)}%)`,
+  const onCityTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") nextIdx = (index + 1) % COORDINATES.length;
+    else if (event.key === "ArrowLeft") nextIdx = (index - 1 + COORDINATES.length) % COORDINATES.length;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = COORDINATES.length - 1;
+    if (nextIdx !== null) {
+      event.preventDefault();
+      selectCity(COORDINATES[nextIdx]);
+      cityTabRefs.current[nextIdx]?.focus();
+    }
   };
 
   return (
@@ -382,7 +515,13 @@ export default function LifeCoordinates() {
 
         <div className="coord-workbench">
           {/* LEFT COLUMN: Concrete City Landmarks */}
-          <div className="coord-landmarks" id="coordinate-panel" aria-live="polite">
+          <div
+            className="coord-landmarks"
+            id="coordinate-panel"
+            role="tabpanel"
+            aria-labelledby={`coord-tab-${activeCity.id}`}
+            aria-live="polite"
+          >
             <div className="coord-city-head">
               <div className="coord-city-head__main">
                 <h2 className="section__title">{t(activeCity.titleKey)}</h2>
@@ -401,11 +540,7 @@ export default function LifeCoordinates() {
               <button
                 type="button"
                 className="landmark-feature__frame landmark-feature__frame-btn"
-                onClick={() => {
-                  stopTour();
-                  setLightboxPoster(false);
-                  setLightboxOpen(true);
-                }}
+                onClick={() => openLightbox(false)}
                 aria-label={t("coordExpandAria")}
                 title={t("coordExpandAria")}
               >
@@ -413,6 +548,8 @@ export default function LifeCoordinates() {
                   <img
                     className="landmark-feature__img landmark-feature__img--prev"
                     src={prevLandmark.image}
+                    srcSet={`${mobileImageUrl(prevLandmark.image)} 720w, ${prevLandmark.image} 1440w`}
+                    sizes="(max-width: 640px) 100vw, 720px"
                     alt=""
                     width="1440"
                     height="810"
@@ -424,6 +561,8 @@ export default function LifeCoordinates() {
                   key={activeLandmark.id}
                   className="landmark-feature__img landmark-feature__img--current"
                   src={activeLandmark.image}
+                  srcSet={`${mobileImageUrl(activeLandmark.image)} 720w, ${activeLandmark.image} 1440w`}
+                  sizes="(max-width: 640px) 100vw, 720px"
                   alt={t(activeLandmark.altKey)}
                   width="1440"
                   height="810"
@@ -492,30 +631,48 @@ export default function LifeCoordinates() {
             <div className="coord-map-card">
               <div className="coord-map-card__head">
                 <span className="coord-map-card__title">{t("coordMapTitle")}</span>
-                <button
-                  type="button"
-                  className={`coord-map-play${isPlaying ? " is-playing" : ""}`}
-                  onClick={() => (isPlaying ? stopTour() : startTour())}
-                  aria-pressed={isPlaying}
-                >
-                  {isPlaying ? (
-                    <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
-                      <rect x="3.5" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
-                      <rect x="9.3" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
-                    </svg>
-                  ) : (
-                    <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M4.2 2.8 13 8l-8.8 5.2Z" fill="currentColor" />
-                    </svg>
-                  )}
-                  <span>{isPlaying ? t("coordPause") : t("coordPlay")}</span>
-                </button>
+                <div className="coord-map-card__actions">
+                  <button
+                    type="button"
+                    className={`coord-map-play${isPlaying ? " is-playing" : ""}`}
+                    onClick={() => (isPlaying ? stopTour() : startTour())}
+                    aria-pressed={isPlaying}
+                  >
+                    {isPlaying ? (
+                      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                        <rect x="3.5" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
+                        <rect x="9.3" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
+                      </svg>
+                    ) : (
+                      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4.2 2.8 13 8l-8.8 5.2Z" fill="currentColor" />
+                      </svg>
+                    )}
+                    <span>{isPlaying ? t("coordPause") : t("coordPlay")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="coord-map-next"
+                    onClick={jumpNextCity}
+                  >
+                    <span>{t("coordNextCity")}</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={`coord-tour-progress${isPlaying ? " is-active" : ""}`}
+                role="progressbar"
+                aria-label={t("coordTourProgress")}
+              >
+                <div ref={progressBarRef} className="coord-tour-progress__fill" />
               </div>
 
               <div className="coord-map-stage" role="region" aria-label={t("coordMapAria")}>
                 <div
+                  ref={viewportRef}
                   className={`coord-map-viewport${isPlaying ? " is-touring" : ""}`}
-                  style={viewportStyle}
                 >
                   <img
                     className="coord-map-img coord-map-img--light"
@@ -606,67 +763,67 @@ export default function LifeCoordinates() {
                             transform={`translate(${reducedMid.x} ${reducedMid.y}) rotate(${reducedMid.angle})`}
                           />
 
-                          {Array.from({ length: leg.gliderCount }, (_, idx) => {
-                            const beginSec = -(
-                              leg.gliderDur *
-                              ((idx / leg.gliderCount + leg.gliderPhase) % 1)
-                            ).toFixed(2);
-                            return (
-                              <g key={idx} className="map-flow-arrow">
-                                <path
-                                  d={FLOW_ARROW_PATH}
-                                  className="map-flow-arrow__shape"
-                                  transform={
-                                    leg.gliderScale !== 1
-                                      ? `scale(${leg.gliderScale})`
-                                      : undefined
-                                  }
-                                />
-                                <animateMotion
-                                  dur={`${leg.gliderDur}s`}
-                                  begin={`${beginSec}s`}
-                                  repeatCount="indefinite"
-                                  rotate="auto"
-                                >
-                                  <mpath href={`#${leg.id}`} />
-                                </animateMotion>
-                                <animate
-                                  attributeName="opacity"
-                                  values={leg.opacityValues}
-                                  keyTimes={leg.opacityKeyTimes}
-                                  dur={`${leg.gliderDur}s`}
-                                  begin={`${beginSec}s`}
-                                  repeatCount="indefinite"
-                                />
-                              </g>
-                            );
-                          })}
+                          {!reducedMotion
+                            ? Array.from({ length: leg.gliderCount }, (_, idx) => {
+                                const beginSec = -(
+                                  leg.gliderDur *
+                                  ((idx / leg.gliderCount + leg.gliderPhase) % 1)
+                                ).toFixed(2);
+                                return (
+                                  <g key={idx} className="map-flow-arrow">
+                                    <path
+                                      d={FLOW_ARROW_PATH}
+                                      className="map-flow-arrow__shape"
+                                      transform={
+                                        leg.gliderScale !== 1
+                                          ? `scale(${leg.gliderScale})`
+                                          : undefined
+                                      }
+                                    />
+                                    <animateMotion
+                                      dur={`${leg.gliderDur}s`}
+                                      begin={`${beginSec}s`}
+                                      repeatCount="indefinite"
+                                      rotate="auto"
+                                    >
+                                      <mpath href={`#${leg.id}`} />
+                                    </animateMotion>
+                                    <animate
+                                      attributeName="opacity"
+                                      values={leg.opacityValues}
+                                      keyTimes={leg.opacityKeyTimes}
+                                      dur={`${leg.gliderDur}s`}
+                                      begin={`${beginSec}s`}
+                                      repeatCount="indefinite"
+                                    />
+                                  </g>
+                                );
+                              })
+                            : null}
                         </g>
                       );
                     })}
 
-                    {/* Origami paper plane during guided journey playback */}
-                    {planePose ? (
-                      <g
-                        className="map-paper-plane"
-                        transform={`translate(${planePose.x} ${planePose.y}) rotate(${planePose.angle})`}
-                        opacity={planePose.opacity}
-                      >
-                        <circle cx="-18" cy="0" r="3" className="map-paper-plane__wake" />
-                        <path
-                          d="M 18 0 L -13 -11 L -7 -1.2 Z"
-                          className="map-paper-plane__wing-top"
-                        />
-                        <path
-                          d="M 18 0 L -7 1.2 L -13 11 Z"
-                          className="map-paper-plane__wing-bottom"
-                        />
-                        <path
-                          d="M 18 0 L -8 0"
-                          className="map-paper-plane__fold"
-                        />
-                      </g>
-                    ) : null}
+                    {/* Origami paper plane during guided journey playback (positioned via ref) */}
+                    <g
+                      ref={planeGroupRef}
+                      className="map-paper-plane"
+                      opacity="0"
+                    >
+                      <circle cx="-18" cy="0" r="3" className="map-paper-plane__wake" />
+                      <path
+                        d="M 18 0 L -13 -11 L -7 -1.2 Z"
+                        className="map-paper-plane__wing-top"
+                      />
+                      <path
+                        d="M 18 0 L -7 1.2 L -13 11 Z"
+                        className="map-paper-plane__wing-bottom"
+                      />
+                      <path
+                        d="M 18 0 L -8 0"
+                        className="map-paper-plane__fold"
+                      />
+                    </g>
                   </svg>
 
                   {/* Exact Web Mercator interactive city buttons */}
@@ -710,12 +867,18 @@ export default function LifeCoordinates() {
                           </span>
                         ) : null}
                         <button
+                          ref={(el) => {
+                            cityTabRefs.current[idx] = el;
+                          }}
+                          id={`coord-tab-${city.id}`}
                           type="button"
                           role="tab"
+                          tabIndex={isActive ? 0 : -1}
                           aria-selected={isActive}
                           aria-controls="coordinate-panel"
                           className={`coord-map-sequence__btn${isActive ? " is-active" : ""}`}
                           onClick={() => selectCity(city)}
+                          onKeyDown={(event) => onCityTabKeyDown(event, idx)}
                         >
                           {lang === "zh" ? city.shortLabelZh : city.shortLabelEn}
                         </button>
@@ -734,17 +897,15 @@ export default function LifeCoordinates() {
           <button
             type="button"
             className="mural__frame"
-            onClick={() => {
-              stopTour();
-              setLightboxPoster(true);
-              setLightboxOpen(true);
-            }}
+            onClick={() => openLightbox(true)}
             aria-label={t("coordExpandAria")}
             title={t("coordExpandAria")}
           >
             <img
               className="mural__poster"
               src="/assets/coordinates/poster.jpg"
+              srcSet="/assets/coordinates/mobile/poster.jpg 720w, /assets/coordinates/poster.jpg 1440w"
+              sizes="(max-width: 640px) 100vw, 720px"
               alt={t("coordPosterAlt")}
               width="1440"
               height="810"
@@ -783,7 +944,9 @@ export default function LifeCoordinates() {
                     className={`mural__stamp${isActive ? " is-active" : ""}`}
                     onClick={() => {
                       selectCity(city);
-                      document.getElementById("coordinates")?.scrollIntoView({ behavior: "smooth" });
+                      document.getElementById("coordinates")?.scrollIntoView({
+                        behavior: prefersReducedMotion() ? "auto" : "smooth",
+                      });
                     }}
                   >
                     <span className="mural__stamp-idx">0{idx + 1}</span>
@@ -800,14 +963,27 @@ export default function LifeCoordinates() {
       {/* Darkroom Fullscreen Lightbox */}
       {lightboxOpen ? (
         <div
+          ref={lightboxRef}
           className="lightbox"
           role="dialog"
           aria-modal="true"
           aria-label={lightboxPoster ? t("coordFilmTitle") : t(activeLandmark.nameKey)}
           onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setLightboxOpen(false);
-              setLightboxPoster(false);
+            if (event.target === event.currentTarget) closeLightbox();
+          }}
+          onTouchStart={(event) => {
+            if (lightboxPoster || event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+          }}
+          onTouchEnd={(event) => {
+            if (lightboxPoster || !touchStartRef.current || event.changedTouches.length !== 1) return;
+            const touch = event.changedTouches[0];
+            const dx = touch.clientX - touchStartRef.current.x;
+            const dy = touch.clientY - touchStartRef.current.y;
+            touchStartRef.current = null;
+            if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              stepLightbox(dx < 0 ? 1 : -1);
             }
           }}
         >
@@ -832,10 +1008,7 @@ export default function LifeCoordinates() {
                 <button
                   type="button"
                   className="lightbox__close"
-                  onClick={() => {
-                    setLightboxOpen(false);
-                    setLightboxPoster(false);
-                  }}
+                  onClick={closeLightbox}
                   aria-label={t("coordLightboxClose")}
                   title={t("coordLightboxClose")}
                 >

@@ -76,7 +76,7 @@ export const WORKS: readonly WorkEntry[] = [
   },
   {
     id: "eval",
-    kind: "work",
+    kind: "side",
     tone: "planned",
     titleKey: "workEvalTitle",
     statusKey: "workEvalStatus",
