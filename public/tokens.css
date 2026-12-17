@@ -1,73 +1,77 @@
-/* Gemini Frontend Design · Architectural Engineering Dossier
- * Palette: Architectural Limestone (#F4F5F2) · Iron Ink (#11161C) · Signal Cobalt (#1447E6)
- * Dark Mode: Blueprint Marine (#0C1118) · Chalk Ink (#F1F4F8) · Luminous Cobalt (#6094FF)
- * Typography: Space Grotesk (Display) + Plus Jakarta Sans (Body) · Strictly 3 body sizes
+/* Precision Verification Dossier · Gemini Frontend Design
+ * Light: Engineering Paper (#F3F4F1) · Iron Graphite (#121619) · Verify Emerald (#0D7A5F)
+ * Dark:  Obsidian Charcoal (#0C1012) · Chalk Ink (#EEF2F0) · Luminous Emerald (#34D399)
+ * Typography: Fira Code (Latin, numbers & symbols) + system CJK sans fallback
+ * Scale: Exempted H1 & navbar wordmark + strictly 3 body sizes (--text-heading, --text-body, --text-sm)
  */
 
 :root {
   color-scheme: light;
 
-  /* Typography: 2 families max (no 3rd monospace font; use tabular-nums instead) */
-  --font-display: "Space Grotesk", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  /* Unified Fira Code for Latin/numbers/symbols + crisp system CJK sans fallback */
+  --font-display: "Fira Code", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: "Fira Code", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
 
-  /* Exempted hero H1 & navbar wordmark */
-  --text-display: clamp(3rem, 5.8vw + 0.75rem, 5.5rem);
-  --text-wordmark: 1.25rem;
+  /* Exempted primary H1 & navbar brand wordmark */
+  --text-display: clamp(1.875rem, 2.2vw + 0.75rem, 2.75rem);
+  --text-wordmark: 1.0625rem;
 
-  /* Strict 3-size body scale (never < 13px / 0.8125rem) */
-  --text-heading: clamp(1.75rem, 2.2vw + 0.85rem, 2.5rem);
-  --text-body: 1.0625rem;
-  --text-sm: 0.875rem;
+  /* Strictly 3 body font sizes across the document (all >= 13px / 0.8125rem) */
+  --text-heading: clamp(1.25rem, 0.9vw + 0.85rem, 1.5rem);
+  --text-body: 0.9375rem;
+  --text-sm: 0.8125rem;
 
-  /* Spacing scale */
+  /* Compact spacing rhythm */
   --space-2xs: 4px;
-  --space-xs: 8px;
-  --space-sm: 12px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 40px;
-  --space-2xl: 64px;
-  --space-3xl: 96px;
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 14px;
+  --space-lg: 20px;
+  --space-xl: 30px;
+  --space-2xl: 48px;
+  --space-3xl: 72px;
 
-  /* Layout */
-  --container: 1240px;
-  --gutter: clamp(20px, 4vw, 56px);
-  --nav-h: 68px;
+  /* Layout metrics */
+  --container: 1120px;
+  --gutter: clamp(18px, 3.5vw, 44px);
+  --nav-h: 54px;
   --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
 
-  /* Palette: Light Architectural Limestone + Signal Cobalt */
-  --bg: #f4f5f2;
+  /* Light Palette: Engineering Paper + Verify Emerald */
+  --bg: #f3f4f1;
   --surface: #ffffff;
-  --surface-subtle: #e9ece6;
-  --ink: #11161c;
-  --ink-muted: #4b5563;
-  --rule: #d5dad2;
-  --accent: #1447e6;
-  --accent-hover: #0e35b3;
+  --surface-subtle: #e9ece7;
+  --surface-band: #eaede8;
+  --ink: #121619;
+  --ink-muted: #4b5558;
+  --rule: #d4dad3;
+  --rule-strong: #b9c2b8;
+  --accent: #0d7a5f;
+  --accent-hover: #095d48;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(20, 71, 230, 0.08);
-  --status-active: #0f766e;
-  --status-learning: #1447e6;
-  --status-planned: #64748b;
+  --accent-soft: rgba(13, 122, 95, 0.09);
+  --accent-ring: rgba(13, 122, 95, 0.24);
+  --grid-dot: rgba(18, 22, 25, 0.08);
+  --nav-backdrop: rgba(243, 244, 241, 0.9);
+  --map-label-bg: rgba(255, 255, 255, 0.92);
 
-  /* Closing full-bleed monograph band */
-  --footer-bg: #101620;
-  --footer-surface: #182130;
-  --footer-ink: #f3f6fa;
-  --footer-muted: #9aa6b8;
-  --footer-rule: #253144;
-  --footer-accent: #6ea0ff;
+  /* Closing full-bleed obsidian monograph band */
+  --footer-bg: #0f1517;
+  --footer-surface: #172024;
+  --footer-ink: #f0f4f2;
+  --footer-muted: #98a8a3;
+  --footer-rule: #243136;
+  --footer-accent: #4ade9f;
 
-  /* Motion */
+  /* Calibrated motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 160ms;
+  --dur-fast: 150ms;
   --dur-med: 220ms;
   --dur-slow: 420ms;
 
-  /* Layers */
+  /* Z-layers */
   --z-base: 1;
   --z-sticky: 20;
   --z-nav: 100;
@@ -77,24 +81,27 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0c1118;
-  --surface: #131b26;
-  --surface-subtle: #1a2433;
-  --ink: #f1f4f8;
-  --ink-muted: #9ca7b8;
-  --rule: #243042;
-  --accent: #6094ff;
-  --accent-hover: #82acff;
-  --accent-ink: #090e15;
-  --accent-soft: rgba(96, 148, 255, 0.14);
-  --status-active: #34d399;
-  --status-learning: #6094ff;
-  --status-planned: #9ca7b8;
+  --bg: #0c1012;
+  --surface: #13191c;
+  --surface-subtle: #1a2226;
+  --surface-band: #101619;
+  --ink: #eef2f0;
+  --ink-muted: #98a6a2;
+  --rule: #253035;
+  --rule-strong: #35444b;
+  --accent: #34d399;
+  --accent-hover: #6ee7b7;
+  --accent-ink: #062118;
+  --accent-soft: rgba(52, 211, 153, 0.14);
+  --accent-ring: rgba(52, 211, 153, 0.32);
+  --grid-dot: rgba(238, 242, 240, 0.07);
+  --nav-backdrop: rgba(12, 16, 18, 0.88);
+  --map-label-bg: rgba(19, 25, 28, 0.9);
 
-  --footer-bg: #080c12;
-  --footer-surface: #111824;
-  --footer-ink: #f1f4f8;
-  --footer-muted: #8f9bb0;
-  --footer-rule: #1e2838;
-  --footer-accent: #6094ff;
+  --footer-bg: #070a0c;
+  --footer-surface: #10171a;
+  --footer-ink: #eef2f0;
+  --footer-muted: #8ea09a;
+  --footer-rule: #1e282d;
+  --footer-accent: #34d399;
 }

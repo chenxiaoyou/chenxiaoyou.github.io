@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { SiteProvider } from "@/lib/i18n";
 
 const siteDescription =
-  "辰小右的个人主页：五年多互联网测试开发经验，专注自动化回归、CI 质量门禁与稳定性巡检。";
+  "辰小右的个人主页: 五年多互联网测试开发经验, 专注自动化回归, CI 质量门禁, 稳定性巡检, 以及<人生的坐标>四城四季手绘原画.";
 
 export const metadata: Metadata = {
   description: siteDescription,
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "辰小右：测试开发工程师",
+    title: "辰小右: 测试开发工程师",
     description: siteDescription,
     type: "website",
     url: "/",
@@ -29,8 +29,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f5f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1118" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c1012" },
   ],
 };
 
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <style dangerouslySetInnerHTML={{ __html: pageCss }} />
