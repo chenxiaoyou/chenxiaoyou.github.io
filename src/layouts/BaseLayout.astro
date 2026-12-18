@@ -1,9 +1,7 @@
 ---
 import "@/styles/global.css";
-import { getCollection } from "astro:content";
 import SiteNav from "@/components/SiteNav.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
-import CommandPalette, { type CmdPost } from "@/components/CommandPalette";
 import { SITE_META } from "@/lib/site-data";
 import { translations } from "@/lib/i18n";
 
@@ -27,19 +25,6 @@ const {
 
 const canonicalUrl = new URL(canonicalPath, SITE_META.siteUrl).toString();
 const ogImageUrl = new URL(ogImage, SITE_META.siteUrl).toString();
-
-let cmdPosts: CmdPost[] = [];
-try {
-  const allPosts = await getCollection("blog");
-  cmdPosts = allPosts
-    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-    .map((p) => ({
-      slug: p.id,
-      titleZh: p.data.title,
-      titleEn: p.data.titleEn,
-      category: p.data.category,
-    }));
-} catch {}
 
 const zh = translations.zh;
 const en = translations.en;
@@ -128,24 +113,15 @@ const en = translations.en;
 
     <SiteFooter />
 
-    <CommandPalette client:idle posts={cmdPosts} />
-
-    <!-- Lightweight global runtime for theme, i18n, navbar, and spotlight borders -->
+    <!-- Lightweight global runtime for theme, i18n, navbar, copy email, and spotlight borders -->
     <script>
       import { applyLang, getLang, toggleLang } from "@/lib/i18n";
-      import { applyTheme, isMacPlatform, toggleTheme } from "@/lib/theme";
+      import { applyTheme, toggleTheme } from "@/lib/theme";
 
       // Apply saved/browser language immediately to static data-i18n nodes
       const initialLang = getLang();
       if (initialLang === "en") {
         applyLang("en", false);
-      }
-
-      // Sync keyboard shortcut badge for Windows/Linux vs macOS
-      if (!isMacPlatform()) {
-        document.querySelectorAll<HTMLElement>("[data-cmd-kbd]").forEach((el) => {
-          el.textContent = "Ctrl K";
-        });
       }
 
       // Auto-follow OS light/dark changes when user hasn't pinned a manual preference
@@ -176,10 +152,40 @@ const en = translations.en;
         btn.addEventListener("click", () => toggleLang());
       });
 
-      // Command palette button trigger
-      document.querySelectorAll("[data-cmd-open]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          window.dispatchEvent(new CustomEvent("open-command-palette"));
+      // Footer click-to-copy email
+      document.querySelectorAll<HTMLButtonElement>("[data-copy-email]").forEach((btn) => {
+        let timer: number | undefined;
+        btn.addEventListener("click", async () => {
+          const email = btn.dataset.copyEmail;
+          if (!email) return;
+          try {
+            await navigator.clipboard.writeText(email);
+          } catch {
+            const el = document.createElement("textarea");
+            el.value = email;
+            el.style.position = "fixed";
+            el.style.opacity = "0";
+            document.body.appendChild(el);
+            el.select();
+            try {
+              document.execCommand("copy");
+            } catch {}
+            document.body.removeChild(el);
+          }
+
+          btn.dataset.copied = "true";
+          const feedback = btn.querySelector<HTMLElement>("[data-copy-feedback]");
+          if (feedback) {
+            const lang = getLang();
+            const label = lang === "en" ? feedback.dataset.copiedEn : feedback.dataset.copiedZh;
+            feedback.textContent = label ?? (lang === "en" ? "Copied" : "已复制");
+          }
+
+          if (timer) window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            delete btn.dataset.copied;
+            if (feedback) feedback.textContent = "";
+          }, 2000);
         });
       });
 

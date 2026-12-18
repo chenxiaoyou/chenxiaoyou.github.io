@@ -39,8 +39,8 @@ function formatDate(date: Date) {
   canonicalPath={`/blog/${post.id}/`}
   navMode="blog"
 >
-  <article class="site-container pt-10 pb-12">
-    <div class="max-w-3xl mx-auto space-y-8">
+  <article class="site-container pt-7 pb-8">
+    <div class="max-w-3xl mx-auto space-y-6">
       <!-- Back Link -->
       <div>
         <a
@@ -56,7 +56,7 @@ function formatDate(date: Date) {
       </div>
 
       <!-- Article Header -->
-      <header class="pb-7 border-b space-y-4" style="border-color: var(--border);">
+      <header class="pb-5 border-b space-y-3" style="border-color: var(--border);">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta font-mono-code">
           <span style="color: var(--accent);">{post.data.category}</span>
           <span style="color: var(--ink-subtle);" aria-hidden="true">·</span>
@@ -106,7 +106,7 @@ function formatDate(date: Date) {
 
       <!-- Prev / Next Navigation -->
       <nav
-        class="pt-8 mt-10 border-t grid grid-cols-1 sm:grid-cols-2 gap-3"
+        class="pt-6 mt-7 border-t grid grid-cols-1 sm:grid-cols-2 gap-3"
         style="border-color: var(--border);"
         aria-label="Article pagination"
       >

@@ -20,7 +20,7 @@ function ProjectBlueprint({
 
   return (
     <div
-      className="rounded-[10px] border p-4 space-y-3"
+      className="rounded-[10px] border p-3.5 space-y-2.5"
       style={{ borderColor: "var(--border)", backgroundColor: "var(--bg)" }}
     >
       <div className="flex items-center justify-between gap-2 text-meta font-mono-code">
@@ -40,7 +40,7 @@ function ProjectBlueprint({
               onClick={() => setSelectedIdx(idx)}
               onMouseEnter={() => setSelectedIdx(idx)}
               aria-pressed={isActive}
-              className="text-left px-3 py-2.5 rounded-[8px] border text-meta font-medium cursor-pointer transition-colors duration-150 flex items-center justify-between gap-2"
+              className="text-left px-3 py-2 rounded-[8px] border text-meta font-medium cursor-pointer transition-colors duration-150 flex items-center justify-between gap-2"
               style={{
                 borderColor: isActive ? "var(--accent)" : "var(--border)",
                 backgroundColor: isActive ? "var(--accent-soft)" : "var(--surface)",
@@ -73,9 +73,9 @@ export default function ProjectsSection() {
   const rest = filtered.slice(1);
 
   return (
-    <section id="projects" className="site-container py-16 space-y-7" aria-labelledby="projects-heading">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
+    <section id="projects" className="site-container py-7 sm:py-8 space-y-4 sm:space-y-5" aria-labelledby="projects-heading">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1">
           <h2 id="projects-heading" className="section-heading">
             {t("projectsHeading")}
           </h2>
@@ -107,9 +107,9 @@ export default function ProjectsSection() {
       </div>
 
       {/* Featured Spotlight Card */}
-      <article className="precision-card p-6 sm:p-7">
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 space-y-3.5">
+      <article className="precision-card p-5 sm:p-6">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-7 space-y-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="flex flex-wrap items-baseline gap-3">
                 <h3 className="section-heading">
@@ -173,7 +173,7 @@ export default function ProjectsSection() {
       {/* Secondary Project Cards */}
       {rest.length > 0 ? (
         <div
-          className={`grid grid-cols-1 gap-4 ${
+          className={`grid grid-cols-1 gap-3.5 ${
             rest.length === 1 ? "md:grid-cols-1" : rest.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"
           }`}
         >
@@ -182,9 +182,9 @@ export default function ProjectsSection() {
             return (
               <article
                 key={project.id}
-                className="precision-card precision-card--interactive p-5 flex flex-col justify-between gap-5"
+                className="precision-card precision-card--interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5"
               >
-                <div className="relative z-10 space-y-3">
+                <div className="relative z-10 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5 min-w-0">
                       <h3 className="text-body font-semibold" style={{ color: "var(--ink)" }}>
@@ -219,7 +219,7 @@ export default function ProjectsSection() {
 
                   {/* Compact architecture flow line */}
                   <div
-                    className="pt-2.5 border-t font-mono-code text-meta flex flex-wrap items-center gap-x-1.5 gap-y-1"
+                    className="pt-2 border-t font-mono-code text-meta flex flex-wrap items-center gap-x-1.5 gap-y-1"
                     style={{ borderColor: "var(--border)", color: "var(--ink-subtle)" }}
                   >
                     {nodes.map((n, i) => (
@@ -232,7 +232,7 @@ export default function ProjectsSection() {
                 </div>
 
                 <div
-                  className="relative z-10 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-meta font-mono-code"
+                  className="relative z-10 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-meta font-mono-code"
                   style={{ borderColor: "var(--border)", color: "var(--ink-muted)" }}
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

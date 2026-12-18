@@ -82,11 +82,11 @@ export default function HeroWorkbench() {
 
   return (
     <div
-      className="precision-card p-5 sm:p-6 space-y-5"
+      className="precision-card p-4 sm:p-5 space-y-3.5"
       aria-label={t("wbTitle")}
     >
       {/* Workbench Header */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b" style={{ borderColor: "var(--border)" }}>
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: "var(--border)" }}>
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className="w-2 h-2 rounded-full shrink-0"
@@ -119,7 +119,7 @@ export default function HeroWorkbench() {
       </div>
 
       {/* Interactive 3-Stage Pipeline Grid */}
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-2.5">
         {stages.map((stage, idx) => {
           const isCurrent = activeStage === stage.id;
           const isBlocked = mode === "fault" && phase === "blocked" && stage.id === 2;
@@ -144,7 +144,7 @@ export default function HeroWorkbench() {
               key={stage.id}
               type="button"
               onClick={() => setActiveStage(stage.id)}
-              className="text-left rounded-[10px] border p-4 cursor-pointer transition-colors duration-150 flex flex-col justify-between gap-3"
+              className="text-left rounded-[10px] border p-3.5 cursor-pointer transition-colors duration-150 flex flex-col justify-between gap-2"
               style={{ borderColor, backgroundColor: tintBg }}
               aria-pressed={isCurrent}
             >
@@ -179,7 +179,7 @@ export default function HeroWorkbench() {
 
       {/* Live Status Readout Line */}
       <div
-        className="relative z-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[8px] border font-mono-code text-meta overflow-x-auto"
+        className="relative z-10 flex items-center gap-2.5 px-3 py-2 rounded-[8px] border font-mono-code text-meta overflow-x-auto"
         style={{ borderColor: "var(--border)", backgroundColor: "var(--bg)", color: "var(--ink-muted)" }}
         role="status"
         aria-live="polite"

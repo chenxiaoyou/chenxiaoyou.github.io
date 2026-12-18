@@ -20,9 +20,6 @@ export const translations = {
     themeToggleAria: "切换浅色或深色主题",
     langToggleAria: "Switch to English",
     langToggleLabel: "EN",
-    cmdOpenLabel: "命令",
-    cmdOpenAria: "打开命令面板 (⌘K)",
-    cmdOpenAriaCtrl: "打开命令面板 (Ctrl K)",
 
     // Hero
     heroName: "辰小右",
@@ -96,14 +93,6 @@ export const translations = {
     blogPrevPost: "上一篇",
     blogNextPost: "下一篇",
 
-    // Contact
-    contactHeading: "保持联系",
-    contactLead: "开放全栈技术交流, 开源项目协作与有意思的工程机会探讨.",
-    contactCopyEmail: "复制邮箱",
-    contactCopied: "已复制邮箱",
-    contactSendEmail: "发送邮件",
-    contactResume: "下载 PDF 简历",
-
     // Footer
     footerCopyright: "2026 © 辰小右",
     footerLegal: "页面中的第三方产品名称与图标归其各自所有者所有.",
@@ -112,26 +101,9 @@ export const translations = {
     footerCoordinates: "人生的坐标",
     footerRss: "RSS",
     footerTop: "回到顶部",
-
-    // Command Palette
-    cmdPlaceholder: "搜索命令, 页面或文章... (试试 theme, blog, coordinates)",
-    cmdEmpty: "未找到匹配结果",
-    cmdHint: "↑↓ 选择 · Enter 执行 · Esc 关闭",
-    cmdGroupNav: "导航跳转",
-    cmdGroupActions: "快捷操作",
-    cmdGroupBlog: "技术文章",
-    cmdGoHome: "返回首页",
-    cmdGoProjects: "跳转至精选项目",
-    cmdGoStack: "跳转至技术栈",
-    cmdGoExperience: "跳转至职业经历",
-    cmdGoBlog: "前往技术博客",
-    cmdGoCoordinates: "前往人生的坐标",
-    cmdToggleTheme: "切换浅色 / 深色主题",
-    cmdToggleLang: "切换中英文 (ZH / EN)",
-    cmdCopyEmail: "复制邮箱 (chenxiaoyou19@gmail.com)",
-    cmdDownloadResume: "下载 PDF 简历",
-    cmdOpenGitHub: "打开 GitHub 主页",
-    cmdCopiedFeedback: "已复制",
+    footerCopyEmailAria: "点击复制邮箱 chenxiaoyou19@gmail.com",
+    footerCopyHint: "点击复制邮箱",
+    footerCopied: "已复制",
 
     // Life Coordinates (/coordinates/): Preserved verbatim
     coordHeading: "人生的坐标",
@@ -232,9 +204,6 @@ export const translations = {
     themeToggleAria: "Toggle light or dark theme",
     langToggleAria: "切换为中文",
     langToggleLabel: "中",
-    cmdOpenLabel: "Menu",
-    cmdOpenAria: "Open command palette (⌘K)",
-    cmdOpenAriaCtrl: "Open command palette (Ctrl K)",
 
     // Hero
     heroName: "Chen Xiaoyou",
@@ -308,14 +277,6 @@ export const translations = {
     blogPrevPost: "Previous",
     blogNextPost: "Next",
 
-    // Contact
-    contactHeading: "Get in touch",
-    contactLead: "Open to technical conversations, open-source collaboration, and thoughtful engineering work.",
-    contactCopyEmail: "Copy email",
-    contactCopied: "Email copied",
-    contactSendEmail: "Send email",
-    contactResume: "Download PDF resume",
-
     // Footer
     footerCopyright: "2026 © Chen Xiaoyou",
     footerLegal: "Third-party product names and logos belong to their respective owners.",
@@ -324,26 +285,9 @@ export const translations = {
     footerCoordinates: "Coordinates",
     footerRss: "RSS",
     footerTop: "Back to top",
-
-    // Command Palette
-    cmdPlaceholder: "Search commands, pages, or posts... (try theme, blog, coordinates)",
-    cmdEmpty: "No matching results",
-    cmdHint: "↑↓ navigate · Enter run · Esc close",
-    cmdGroupNav: "Navigation",
-    cmdGroupActions: "Quick actions",
-    cmdGroupBlog: "Blog posts",
-    cmdGoHome: "Go to homepage",
-    cmdGoProjects: "Jump to projects",
-    cmdGoStack: "Jump to tech stack",
-    cmdGoExperience: "Jump to experience",
-    cmdGoBlog: "Open technical blog",
-    cmdGoCoordinates: "Open The Coordinates of Life",
-    cmdToggleTheme: "Toggle light / dark theme",
-    cmdToggleLang: "Switch Chinese / English (中 / EN)",
-    cmdCopyEmail: "Copy email (chenxiaoyou19@gmail.com)",
-    cmdDownloadResume: "Download PDF resume",
-    cmdOpenGitHub: "Open GitHub profile",
-    cmdCopiedFeedback: "Copied",
+    footerCopyEmailAria: "Click to copy email chenxiaoyou19@gmail.com",
+    footerCopyHint: "Click to copy email",
+    footerCopied: "Copied",
 
     // Life Coordinates (/coordinates/): Preserved verbatim
     coordHeading: "The Coordinates of Life",

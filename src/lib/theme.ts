@@ -10,16 +10,6 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
-export function isMacPlatform(): boolean {
-  if (typeof navigator === "undefined") return true;
-  const platform =
-    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-    navigator.platform ??
-    navigator.userAgent ??
-    "";
-  return /mac|iphone|ipad|ipod/i.test(platform);
-}
-
 export function applyTheme(next: Theme, persist = true): Theme {
   if (typeof document === "undefined") return next;
   document.documentElement.dataset.theme = next;

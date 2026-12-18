@@ -12,9 +12,9 @@ export default function TechStackSection() {
     active === "all" ? TECH_STACK : TECH_STACK.filter((group) => group.key === active);
 
   return (
-    <section id="stack" className="site-container py-16 space-y-7" aria-labelledby="stack-heading">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
+    <section id="stack" className="site-container py-7 sm:py-8 space-y-4 sm:space-y-5" aria-labelledby="stack-heading">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1">
           <h2 id="stack-heading" className="section-heading">
             {t("stackHeading")}
           </h2>
@@ -47,12 +47,12 @@ export default function TechStackSection() {
       </div>
 
       <div
-        className={`grid grid-cols-1 gap-4 ${
+        className={`grid grid-cols-1 gap-3.5 ${
           visibleGroups.length === 1 ? "md:grid-cols-1" : "md:grid-cols-3"
         }`}
       >
         {visibleGroups.map((group) => (
-          <div key={group.key} className="precision-card p-5 space-y-4">
+          <div key={group.key} className="precision-card p-4 sm:p-5 space-y-3">
             <div className="relative z-10 space-y-1">
               <h3 className="text-body font-semibold" style={{ color: "var(--accent)" }}>
                 {lang === "zh" ? group.titleZh : group.titleEn}
@@ -66,7 +66,7 @@ export default function TechStackSection() {
               {group.items.map((item) => (
                 <li
                   key={item.name}
-                  className="py-3 first:pt-1 last:pb-0 flex items-start gap-3"
+                  className="py-2 first:pt-0.5 last:pb-0 flex items-start gap-3"
                   style={{ borderColor: "var(--border)" }}
                 >
                   {item.icon ? (
