@@ -85,7 +85,7 @@ for (const forbidden of ["Yanlord", "Riverbay", "C 260 L", "Mercedes", "奔驰"]
   );
 }
 
-// Navigation, bilingual, theme & footer copy-email (no redundant CommandPalette)
+// Navigation, bilingual & theme (no redundant CommandPalette)
 expect(nav.includes('"/coordinates/"'), "navigation should link to /coordinates/");
 expect(nav.includes('"/blog/"'), "navigation should link to /blog/");
 expect(nav.includes("data-theme-toggle"), "navigation should expose theme toggle");
@@ -94,14 +94,12 @@ expect(!nav.includes("data-cmd-open"), "navigation should not expose removed com
 expect(!layout.includes("CommandPalette"), "layout should not mount removed CommandPalette");
 expect(layout.includes("site-theme") && layout.includes("site-language"), "layout should bootstrap theme and language before first paint");
 expect(footer.includes("/rss.xml") && footer.includes("/coordinates/"), "footer should link RSS and Coordinates");
-expect(footer.includes("data-copy-email"), "footer should expose click-to-copy email button");
 
 // Homepage modules & built output verification
 for (const sectionId of ["about", "projects", "stack", "experience", "blog"]) {
   expect(distHome.includes(`id="${sectionId}"`), `built homepage should render #${sectionId}`);
 }
 expect(!distHome.includes('id="contact"'), "homepage should not render removed #contact section");
-expect(distHome.includes('data-copy-email="chenxiaoyou19@gmail.com"'), "homepage footer should render click-to-copy email");
 expect(!distPost.includes("astro-island"), "static blog post page should ship zero React islands");
 expect(distHome.includes('rel="canonical" href="https://www.chenxiaoyou.com/"'), "homepage should have canonical URL");
 expect(distHome.includes("mailto:chenxiaoyou19@gmail.com"), "homepage should link email");

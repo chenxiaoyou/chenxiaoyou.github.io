@@ -94,15 +94,11 @@ export const translations = {
 
     // Footer
     footerCopyright: "2026 © 辰小右",
-    footerLegal: "页面中的第三方产品名称与图标归其各自所有者所有.",
     footerHome: "首页",
     footerBlog: "博客",
     footerCoordinates: "人生的坐标",
     footerRss: "RSS",
     footerTop: "回到顶部",
-    footerCopyEmailAria: "点击复制邮箱 chenxiaoyou19@gmail.com",
-    footerCopyHint: "点击复制邮箱",
-    footerCopied: "已复制",
 
     // Life Coordinates (/coordinates/): Preserved verbatim
     coordHeading: "人生的坐标",
@@ -277,15 +273,11 @@ export const translations = {
 
     // Footer
     footerCopyright: "2026 © Chen Xiaoyou",
-    footerLegal: "Third-party product names and logos belong to their respective owners.",
     footerHome: "Home",
     footerBlog: "Blog",
     footerCoordinates: "Coordinates",
     footerRss: "RSS",
     footerTop: "Back to top",
-    footerCopyEmailAria: "Click to copy email chenxiaoyou19@gmail.com",
-    footerCopyHint: "Click to copy email",
-    footerCopied: "Copied",
 
     // Life Coordinates (/coordinates/): Preserved verbatim
     coordHeading: "The Coordinates of Life",

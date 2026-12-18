@@ -113,7 +113,7 @@ const en = translations.en;
 
     <SiteFooter />
 
-    <!-- Lightweight global runtime for theme, i18n, navbar, copy email, and spotlight borders -->
+    <!-- Lightweight global runtime for theme, i18n, navbar, and spotlight borders -->
     <script>
       import { applyLang, getLang, toggleLang } from "@/lib/i18n";
       import { applyTheme, toggleTheme } from "@/lib/theme";
@@ -150,43 +150,6 @@ const en = translations.en;
 
       document.querySelectorAll("[data-lang-toggle]").forEach((btn) => {
         btn.addEventListener("click", () => toggleLang());
-      });
-
-      // Footer click-to-copy email
-      document.querySelectorAll<HTMLButtonElement>("[data-copy-email]").forEach((btn) => {
-        let timer: number | undefined;
-        btn.addEventListener("click", async () => {
-          const email = btn.dataset.copyEmail;
-          if (!email) return;
-          try {
-            await navigator.clipboard.writeText(email);
-          } catch {
-            const el = document.createElement("textarea");
-            el.value = email;
-            el.style.position = "fixed";
-            el.style.opacity = "0";
-            document.body.appendChild(el);
-            el.select();
-            try {
-              document.execCommand("copy");
-            } catch {}
-            document.body.removeChild(el);
-          }
-
-          btn.dataset.copied = "true";
-          const feedback = btn.querySelector<HTMLElement>("[data-copy-feedback]");
-          if (feedback) {
-            const lang = getLang();
-            const label = lang === "en" ? feedback.dataset.copiedEn : feedback.dataset.copiedZh;
-            feedback.textContent = label ?? (lang === "en" ? "Copied" : "已复制");
-          }
-
-          if (timer) window.clearTimeout(timer);
-          timer = window.setTimeout(() => {
-            delete btn.dataset.copied;
-            if (feedback) feedback.textContent = "";
-          }, 2000);
-        });
       });
 
       // Mobile navigation drawer
