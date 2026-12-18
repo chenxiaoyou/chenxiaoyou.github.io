@@ -1,4 +1,5 @@
 ---
+import QuickIconLinks from "@/components/QuickIconLinks.astro";
 import { SITE_META } from "@/lib/site-data";
 import { translations } from "@/lib/i18n";
 
@@ -64,8 +65,18 @@ const navLinks = [
       ))}
     </nav>
 
-    <!-- Utility Rail: Language + Theme + Mobile Trigger -->
+    <!-- Utility Rail: Quick Icons + Divider + Language + Theme + Mobile Trigger -->
     <div class="flex items-center gap-1.5 shrink-0">
+      <div class="hidden sm:inline-flex items-center">
+        <QuickIconLinks size="compact" tooltipPosition="bottom" />
+      </div>
+
+      <span
+        class="hidden sm:inline-block w-px h-4 mx-1"
+        style="background-color: var(--border-strong);"
+        aria-hidden="true"
+      ></span>
+
       <button
         type="button"
         data-lang-toggle
@@ -153,7 +164,7 @@ const navLinks = [
           <span class="font-mono-code text-meta" style="color: var(--ink-subtle);" aria-hidden="true">→</span>
         </a>
       ))}
-      <div class="mt-2 pt-2 border-t flex items-center justify-between gap-3" style="border-color: var(--border);">
+      <div class="mt-2 pt-2 border-t flex items-center justify-between gap-2" style="border-color: var(--border);">
         <a
           href={SITE_META.resumePdf}
           target="_blank"
@@ -171,6 +182,12 @@ const navLinks = [
           class="btn-surface flex-1 min-h-[44px]"
         >
           GitHub ↗
+        </a>
+        <a
+          href={`mailto:${SITE_META.email}`}
+          class="btn-surface flex-1 min-h-[44px]"
+        >
+          Email
         </a>
       </div>
     </div>
