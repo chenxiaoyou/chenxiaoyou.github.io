@@ -1,7 +1,8 @@
 node_modules/
-.next/
+dist/
 out/
 .astro/
+.next/
 .zcode/
 .taste-skill/
 shots/

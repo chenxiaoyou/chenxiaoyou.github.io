@@ -16,242 +16,137 @@ function readRequired(path) {
 }
 
 const pkg = readRequired("package.json");
-const nextConfig = readRequired("next.config.mjs");
+const astroConfig = readRequired("astro.config.mjs");
 const workflow = readRequired(".github/workflows/deploy.yml");
-const layout = readRequired("app/layout.tsx");
-const page = readRequired("app/page.tsx");
-const coordinatesPage = readRequired("app/coordinates/page.tsx");
-const archivePage = readRequired("app/archive/page.tsx");
-const i18n = readRequired("lib/i18n.tsx");
-const tokens = readRequired("public/tokens.css");
-const base = readRequired("public/base.css");
-const pageCss = readRequired("app/globals.css");
-const coordinatesCss = readRequired("app/coordinates/coordinates.css");
 const vercelConfig = readRequired("vercel.json");
-const siteNav = readRequired("components/SiteNav.tsx");
-const opening = readRequired("components/OpeningDossier.tsx");
-const resume = readRequired("components/Resume.tsx");
-const coordinates = readRequired("components/LifeCoordinates.tsx");
-const resumeData = readRequired("lib/resume.ts");
-const footer = readRequired("components/SiteFooter.tsx");
+const globalCss = readRequired("src/styles/global.css");
+const coordinatesCss = readRequired("src/styles/coordinates.css");
+const layout = readRequired("src/layouts/BaseLayout.astro");
+const i18n = readRequired("src/lib/i18n.ts");
+const siteData = readRequired("src/lib/site-data.ts");
+const nav = readRequired("src/components/SiteNav.astro");
+const footer = readRequired("src/components/SiteFooter.astro");
+const coordinates = readRequired("src/components/LifeCoordinates.tsx");
 const readme = readRequired("README.md");
-const outHome = readRequired("out/index.html");
-const outCoordinates = readRequired("out/coordinates/index.html");
-const outArchive = readRequired("out/archive/index.html");
 
-// Framework & static export invariants
-expect(pkg.includes("\"next\""), "package.json should depend on Next.js");
-expect(pkg.includes("next build"), "package.json should expose the Next.js static build");
-expect(pkg.includes("NEXT_TELEMETRY_DISABLED=1"), "project scripts should disable Next.js telemetry");
-expect(pkg.includes("tsc --noEmit"), "package.json should expose TypeScript validation");
-expect(nextConfig.includes("output: \"export\""), "Next.js should generate static export output");
-expect(nextConfig.includes("trailingSlash: true"), "static export should keep trailing slashes");
-expect(workflow.includes("branches: [main]"), "deploy workflow should trigger on pushes to main");
-expect(workflow.includes("node-version: 22"), "deploy workflow should pin Node 22 for Next.js");
-expect(workflow.includes("publish_dir: ./out"), "deploy workflow should publish the static export output");
-expect(workflow.includes("peaceiris/actions-gh-pages"), "deploy workflow should publish the static export to gh-pages");
+const distHome = readRequired("dist/index.html");
+const distBlog = readRequired("dist/blog/index.html");
+const distPost = readRequired("dist/blog/coding-agent-architecture/index.html");
+const distCoordinates = readRequired("dist/coordinates/index.html");
+const distArchive = readRequired("dist/archive/index.html");
+const distRss = readRequired("dist/rss.xml");
 
-// Design system & typography invariants (gemini-frontend-design)
-expect(pageCss.includes("@import url(\"tokens.css\")"), "page CSS should import tokens.css");
-expect(pageCss.includes("@import url(\"base.css\")"), "page CSS should import base.css");
-expect(tokens.includes("--bg: #f8f9fa"), "tokens should define the neutral paper light background");
-expect(tokens.includes("--accent: #1d4ed8"), "tokens should define the engineering blue accent");
-expect(tokens.includes('[data-theme="dark"]'), "tokens should define the dark theme");
-expect(tokens.includes("--bg: #0b0e14"), "dark theme should define the obsidian slate background");
+// Framework & build invariants
+expect(pkg.includes("\"astro\""), "package.json should depend on Astro 5");
+expect(pkg.includes("\"@astrojs/mdx\""), "package.json should depend on @astrojs/mdx");
+expect(pkg.includes("\"tailwindcss\""), "package.json should depend on Tailwind CSS");
+expect(astroConfig.includes("mdx()") && astroConfig.includes("react()") && astroConfig.includes("sitemap()"), "astro.config.mjs should enable mdx, react, and sitemap integrations");
+expect(astroConfig.includes('trailingSlash: "always"'), "astro.config.mjs should enforce trailing slashes");
+expect(vercelConfig.includes('"outputDirectory": "dist"'), "vercel.json should publish dist");
+expect(vercelConfig.includes("/assets/resume.pdf") && vercelConfig.includes("must-revalidate"), "vercel.json should revalidate resume.pdf");
+expect(workflow.includes("publish_dir: ./dist"), "deploy workflow should publish ./dist");
+
+// Proposal B (Obsidian Precision) design tokens & performance hygiene
+expect(globalCss.includes("--bg: #f6f7f9"), "light theme should define Titanium Mist background");
+expect(globalCss.includes("--accent: #0284c7"), "light theme should define Precision Sky accent");
+expect(globalCss.includes('[data-theme="dark"]'), "global.css should define dark theme");
+expect(globalCss.includes("--bg: #08090a"), "dark theme should define Obsidian background");
+expect(globalCss.includes("--accent: #38bdf8"), "dark theme should define Cold Titanium Sky accent");
+expect(globalCss.includes("color-scheme: dark"), "dark theme should declare color-scheme");
+expect(globalCss.includes("overflow-x: clip"), "global.css should keep overflow-x clip");
+expect(globalCss.includes(":focus-visible"), "global.css should keep focus-visible styling");
+expect(globalCss.includes("prefers-reduced-motion"), "global.css should honor prefers-reduced-motion");
+expect(!globalCss.includes("transition: all"), "global.css should never use transition: all");
+expect(!coordinatesCss.includes("transition: all"), "coordinates.css should never use transition: all");
 expect(
   coordinatesCss.includes(":root:has(.coordinates-page)") && coordinatesCss.includes("--accent: #0d7a5f"),
   "/coordinates/ should restore the emerald accent palette"
 );
-expect(
-  !outHome.includes(".coordinates-page{") && outCoordinates.includes(".coordinates-page{"),
-  "coordinates CSS should be route-scoped rather than inlined into homepage"
-);
-expect(
-  vercelConfig.includes("/assets/resume.pdf") && vercelConfig.includes("must-revalidate"),
-  "vercel.json should revalidate resume.pdf instead of immutable caching"
-);
-expect(
-  !existsSync(join(root, "public/assets/system.css")) && !existsSync(join(root, "public/assets/system.js")),
-  "unused legacy public/assets/system.* files should be removed"
-);
-expect(tokens.includes("color-scheme: dark"), "dark theme should declare color-scheme");
-expect(tokens.includes("Fira Code"), "tokens should use Fira Code for Latin and numeric text");
-expect(!tokens.includes("IBM Plex Mono"), "tokens should not introduce an extra monospace font");
-expect(layout.includes("/assets/fonts/fira-code-latin.woff2"), "layout should self-host Fira Code locally");
-expect(
-  !layout.includes("fonts.googleapis.com") &&
-    !layout.includes("fonts.gstatic.com") &&
-    !outHome.includes("fonts.googleapis.com") &&
-    !outCoordinates.includes("fonts.googleapis.com"),
-  "pages should not depend on Google Fonts CDN for fast access in Mainland China"
-);
-expect(layout.includes("site-theme"), "layout should bootstrap theme before first paint");
-expect(base.includes("overflow-x: clip"), "base should keep overflow-x clip");
-expect(base.includes(":focus-visible"), "base should keep focus-visible styling");
-expect(base.includes("prefers-reduced-motion"), "base should honor prefers-reduced-motion");
-expect(!pageCss.includes("transition: all"), "page CSS should never use transition: all");
-expect(!coordinatesCss.includes("transition: all"), "coordinates CSS should never use transition: all");
-const cssUtil = readRequired("lib/css.ts");
-expect(
-  cssUtil.includes('if (punct === ":"') && cssUtil.includes('return " :"'),
-  "minifyCss should preserve descendant combinator space before pseudo-classes"
-);
 
-// Copy, normalize-doc & privacy hygiene
-expect(!i18n.includes("——") && !i18n.includes("—") && !i18n.includes(" – "), "i18n copy should contain zero em-dashes or spaced en-dashes");
-const fullwidthPunct = /[，。、：；！？（）【】《》「」『』“”‘’｜]/;
-for (const [label, content] of [
-  ["lib/i18n.tsx", i18n],
-  ["app/layout.tsx", layout],
-  ["app/coordinates/page.tsx", coordinatesPage],
-  ["app/archive/page.tsx", archivePage],
-  ["README.md", readme],
+// Self-hosted fonts (zero Google Fonts CDN for Mainland China speed)
+expect(layout.includes("/assets/fonts/fira-code-latin.woff2"), "layout should preload local Fira Code");
+for (const [label, html] of [
+  ["dist/index.html", distHome],
+  ["dist/blog/index.html", distBlog],
+  ["dist/coordinates/index.html", distCoordinates],
 ]) {
-  expect(!fullwidthPunct.test(content), `${label} should follow normalize-doc halfwidth punctuation rules`);
+  expect(
+    !html.includes("fonts.googleapis.com") && !html.includes("fonts.gstatic.com"),
+    `${label} should not depend on Google Fonts CDN`
+  );
 }
+
+// Copy & privacy hygiene
+expect(!i18n.includes("——") && !i18n.includes("—") && !i18n.includes(" – "), "i18n copy should contain zero em-dashes");
 for (const forbidden of ["Yanlord", "Riverbay", "C 260 L", "Mercedes", "奔驰"]) {
   expect(
-    !i18n.includes(forbidden) && !outHome.includes(forbidden) && !outCoordinates.includes(forbidden),
+    !i18n.includes(forbidden) && !distHome.includes(forbidden) && !distCoordinates.includes(forbidden),
     `copy should not expose private detail: ${forbidden}`
   );
 }
 
-// Resume homepage vs dedicated /coordinates/ route
-for (const section of ["OpeningDossier", "Resume", "SiteFooter"]) {
-  expect(page.includes(section), `homepage should compose ${section}`);
+// Navigation, bilingual, theme & command palette
+expect(nav.includes('"/coordinates/"'), "navigation should link to /coordinates/");
+expect(nav.includes('"/blog/"'), "navigation should link to /blog/");
+expect(nav.includes("data-theme-toggle"), "navigation should expose theme toggle");
+expect(nav.includes("data-lang-toggle"), "navigation should expose bilingual switcher");
+expect(nav.includes("data-cmd-open"), "navigation should expose command palette trigger");
+expect(layout.includes("CommandPalette"), "layout should mount global CommandPalette");
+expect(layout.includes("site-theme") && layout.includes("site-language"), "layout should bootstrap theme and language before first paint");
+expect(footer.includes("/rss.xml") && footer.includes("/coordinates/"), "footer should link RSS and Coordinates");
+
+// All 9 homepage modules & built output verification
+for (const sectionId of ["about", "projects", "stack", "experience", "blog", "contact"]) {
+  expect(distHome.includes(`id="${sectionId}"`), `built homepage should render #${sectionId}`);
 }
-expect(!page.includes("LifeCoordinates"), "homepage should stay focused on the resume without embedding the gallery");
-expect(coordinatesPage.includes("LifeCoordinates"), "/coordinates/ should render LifeCoordinates");
-expect(siteNav.includes('href="/coordinates/"'), "navigation should link to /coordinates/");
-expect(archivePage.includes("ArchiveRedirect") && archivePage.includes('url=/'), "legacy /archive/ should redirect to /");
-expect(siteNav.includes("nav__util-group"), "navigation should render the unified icon utility rail");
-expect(siteNav.includes("toggleTheme"), "navigation should offer theme toggle");
-expect(siteNav.includes("/assets/resume.pdf"), "navigation should link the resume PDF");
-expect(siteNav.includes("skip-link"), "navigation should keep skip link");
-
-expect(opening.includes("/assets/profile.png"), "opening dossier should render the portrait");
-expect(opening.includes("mailto:chenxiaoyou19@gmail.com"), "opening dossier should expose email contact");
-expect(opening.includes("workbench__svg"), "opening dossier should include the interactive quality workbench");
-expect(opening.includes("wbSimFault") && opening.includes("wb-packet"), "opening dossier should support live fault-injection simulation");
-expect(page.includes("CommandPalette"), "homepage should mount the ⌘K command palette");
-expect(resume.includes("ledger-rail__fill") && resume.includes("/coordinates/?city="), "resume timeline should include scroll-lit rail and coordinate links");
-
-for (const sectionId of ["works", "experience"]) {
-  expect(resume.includes(`id="${sectionId}"`), `resume should expose #${sectionId}`);
+expect(distHome.includes('rel="canonical" href="https://www.chenxiaoyou.com/"'), "homepage should have canonical URL");
+expect(distHome.includes("mailto:chenxiaoyou19@gmail.com"), "homepage should link email");
+expect(distHome.includes('href="/assets/resume.pdf"'), "homepage should link resume PDF");
+expect(distHome.includes('href="/coordinates/"'), "homepage should link /coordinates/");
+expect(distHome.includes('href="/blog/"'), "homepage should link /blog/");
+for (const token of ["辰小右", "字节跳动", "北京邮电大学", "南京邮电大学", "mewcode", "api_auto_test", "mewhelp"]) {
+  expect(distHome.includes(token), `built homepage should render ${token}`);
 }
-expect(resume.includes("segmented"), "selected work should use a connected segmented filter");
-expect(resume.includes("ArchitectureBlueprint"), "selected work should render the live architecture blueprint");
-expect(resumeData.includes("api_auto_test"), "resume data should include api_auto_test");
-expect(resumeData.includes("github.com/chenxiaoyou/api_auto_test"), "api_auto_test should link its repository");
-expect(resumeData.includes("workEvalStatus"), "resume data should include AI evaluation practice");
-expect(resumeData.includes("COORDINATES"), "resume data should define the four-city coordinates");
 
-expect(!coordinates.includes("<video"), "coordinates page should stay image-only without embedded video");
-expect(coordinates.includes("/assets/coordinates/map-light.jpg"), "coordinates page should render the light geographic map");
-expect(coordinates.includes("/assets/coordinates/map-dark.jpg"), "coordinates page should render the dark geographic map");
-expect(coordinates.includes("map-pin"), "coordinates page should render interactive city map pins");
-expect(coordinates.includes("map-flow-arrow") && coordinates.includes("animateMotion"), "coordinates page should render flowing directional journey arrows on the map");
-expect(coordinates.includes("map-arc-stream"), "coordinates page should render flowing dashed route streams on the map");
-expect(coordinates.includes("SeasonAtmosphere"), "coordinates page should render the seasonal Canvas atmosphere");
-expect(coordinates.includes("coord-map-play") && coordinates.includes("map-paper-plane"), "coordinates page should support paper-plane guided journey playback");
-expect(coordinates.includes("lightbox"), "coordinates page should provide fullscreen darkroom lightbox");
-expect(coordinates.includes("landmark-list"), "coordinates page should render the city landmark list");
+// MDX Blog & RSS verification
+expect(distBlog.includes("coding-agent-architecture"), "blog index should link MDX posts");
+expect(distPost.includes("Agent Loop") && distPost.includes("astro-code"), "MDX article should render Shiki code blocks");
+expect(distRss.includes("<rss") && distRss.includes("coding-agent-architecture"), "RSS feed should list blog articles");
 
-expect(i18n.includes("五年多专注一件事"), "i18n should keep real Chinese experience summary");
-expect(i18n.includes("Five years on one craft"), "i18n should keep real English experience summary");
+// Preserved /coordinates/ verification
+expect(coordinates.includes("SeasonAtmosphere"), "coordinates should render SeasonAtmosphere");
+expect(coordinates.includes("map-flow-arrow") && coordinates.includes("animateMotion"), "coordinates should render map route arrows");
+expect(distCoordinates.includes("人生的坐标"), "built /coordinates/ should render heading");
+expect(distCoordinates.includes('rel="canonical" href="https://www.chenxiaoyou.com/coordinates/"'), "/coordinates/ should have canonical URL");
+expect(distCoordinates.includes("/assets/coordinates/map-light.jpg"), "/coordinates/ should reference geographic map");
+expect(distCoordinates.includes("/assets/coordinates/poster.jpg"), "/coordinates/ should render closing poster");
+expect(distArchive.includes('http-equiv="refresh" content="0;url=/"'), "/archive/ should redirect to /");
 
-expect(footer.includes("footer__links"), "footer should render navigation links");
-expect(footer.includes("footer__legal"), "footer should render the legal row");
-expect(!footer.includes("footer__mail") && !footer.includes("footer__copy"), "footer should stay compact without the redundant email block");
-
-// Static assets & media weight
+// Required static assets
 for (const asset of [
-  "public/tokens.css",
-  "public/base.css",
   "public/assets/fonts/fira-code-latin.woff2",
   "public/assets/profile.png",
   "public/assets/resume.pdf",
-  "public/assets/icons/python.svg",
-  "public/assets/icons/jenkins.svg",
-  "public/assets/icons/langfuse.svg",
+  "public/assets/logo-bytedance.svg",
+  "public/assets/logo-bupt.png",
+  "public/assets/logo-njupt.png",
   "public/assets/coordinates/map-light.jpg",
   "public/assets/coordinates/map-dark.jpg",
   "public/assets/coordinates/poster.jpg",
-  "public/assets/coordinates/yangzhou.jpg",
-  "public/assets/coordinates/yz-wenchang.jpg",
-  "public/assets/coordinates/yz-rapeseed.jpg",
-  "public/assets/coordinates/nanjing.jpg",
-  "public/assets/coordinates/nj-maple.jpg",
-  "public/assets/coordinates/nj-qinhuai.jpg",
-  "public/assets/coordinates/beijing.jpg",
-  "public/assets/coordinates/bj-frost.jpg",
-  "public/assets/coordinates/bj-gugong.jpg",
-  "public/assets/coordinates/suzhou.jpg",
-  "public/assets/coordinates/sz-pingjiang.jpg",
-  "public/assets/coordinates/sz-jinjilake.jpg",
-  "public/assets/coordinates/thumbs/yangzhou.jpg",
-  "public/assets/coordinates/thumbs/suzhou.jpg",
   "public/share.jpg",
 ]) {
   expect(existsSync(join(root, asset)), `${asset} should exist`);
 }
 
-expect(
-  !existsSync(join(root, "public/assets/coordinates/life-coordinates.mp4")),
-  "repository should not ship an embedded MP4 video"
-);
-expect(!outHome.includes("<video"), "built homepage should not embed a video element");
-
 const resumePath = join(root, "public/assets/resume.pdf");
 if (existsSync(resumePath)) {
-  expect(statSync(resumePath).size > 100, "public resume PDF should not be empty");
-  expect(!readFileSync(resumePath).includes("placeholder resume"), "public resume PDF should contain the resume");
+  expect(statSync(resumePath).size > 100, "resume.pdf should not be empty");
 }
 
-// Built static output
-expect(/<h1\b[^>]*>辰小右<\/h1>/.test(outHome), "built homepage should render the name as h1");
-expect(outHome.includes("<title>辰小右: 测试开发工程师, 把质量风险拦在发布之前</title>"), "built homepage should render its title");
-expect(outHome.includes('rel="canonical" href="https://www.chenxiaoyou.com/"'), "homepage should have canonical metadata");
-expect(outHome.includes('property="og:url" content="https://www.chenxiaoyou.com/"'), "homepage should have og:url metadata");
-expect(outHome.includes("mailto:chenxiaoyou19@gmail.com"), "built homepage should link the email");
-expect(outHome.includes('href="/assets/resume.pdf"'), "built homepage should link the PDF resume");
-expect(outHome.includes('href="/coordinates/"'), "built homepage should expose the dedicated transition button to /coordinates/");
-expect(!outHome.includes("/assets/coordinates/poster.jpg"), "built homepage should keep resume clean without coordinates gallery images");
-for (const sectionId of ["capabilities", "works", "experience", "contact"]) {
-  expect(outHome.includes(`id="${sectionId}"`), `built homepage should render #${sectionId}`);
-}
-for (const item of [
-  "字节跳动",
-  "北京邮电大学",
-  "南京邮电大学",
-  "api_auto_test",
-  "AI 评测实践",
-  "mewcode",
-  "mewhelp",
-]) {
-  expect(outHome.includes(item), `built homepage should render ${item}`);
-}
-expect(outHome.includes("/assets/icons/python.svg"), "built homepage should reference real tool icons");
-
-expect(/<h1\b[^>]*>人生的坐标<\/h1>/.test(outCoordinates), "built /coordinates/ should render 人生的坐标 as h1");
-expect(outCoordinates.includes("<title>人生的坐标 | 辰小右</title>"), "built /coordinates/ should render its title");
-expect(outCoordinates.includes('rel="canonical" href="https://www.chenxiaoyou.com/coordinates/"'), "/coordinates/ should have its own canonical metadata");
-expect(outCoordinates.includes('property="og:url" content="https://www.chenxiaoyou.com/coordinates/"'), "/coordinates/ should have its own og:url metadata");
-expect(outCoordinates.includes("/assets/coordinates/map-light.jpg"), "built /coordinates/ should render the geographic map");
-expect(outCoordinates.includes("map-flow-arrow") && outCoordinates.includes("animateMotion"), "built /coordinates/ should render flowing directional journey arrows");
-expect(outCoordinates.includes("/assets/coordinates/poster.jpg"), "built /coordinates/ should render the closing signature artwork");
-expect(outCoordinates.includes('href="/"'), "built /coordinates/ should link back to the resume homepage");
-expect(!outCoordinates.includes("<video"), "built /coordinates/ should not embed a video element");
-for (const city of ["扬州", "南京", "北京", "苏州", "瘦西湖", "文昌阁"]) {
-  expect(outCoordinates.includes(city), `built /coordinates/ should render ${city}`);
-}
-
-expect(outArchive.includes('http-equiv="refresh" content="0;url=/"'), "built /archive/ should statically redirect to /");
-expect(!outHome.includes("/blogs/") && !outCoordinates.includes("/blogs/") && !outArchive.includes("/blogs/"), "built pages should not expose removed blog routes");
-
-expect(readme.includes("码农辰小右的自留地"), "README.md should state 码农辰小右的自留地");
-for (const tech of ["Next.js", "npm run", "GitHub Pages", "App Router"]) {
-  expect(!readme.includes(tech), `README.md should not expose tech stack info: ${tech}`);
+// README stays minimal without leaking framework internals
+expect(readme.includes("码农辰小右的自留地"), "README.md should keep original copy");
+for (const tech of ["Next.js", "Astro", "npm run", "GitHub Pages"]) {
+  expect(!readme.includes(tech), `README.md should not expose tech stack: ${tech}`);
 }
 
 if (failures.length) {

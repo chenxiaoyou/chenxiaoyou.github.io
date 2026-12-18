@@ -1,0 +1,161 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { translations } from "@/lib/i18n";
+
+const posts = (await getCollection("blog")).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const categories = ["All", "AI Engineering", "Full-Stack", "Quality"] as const;
+const zh = translations.zh;
+const en = translations.en;
+
+function formatDate(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+---
+
+<BaseLayout
+  titleZh={zh.pageTitleBlog}
+  titleEn={en.pageTitleBlog}
+  description="辰小右的技术博客与开发笔记: 全栈架构, Coding Agent 源码拆解, CI 质量门禁与 AI 工程评测实践."
+  canonicalPath="/blog/"
+  navMode="blog"
+>
+  <section class="site-container pt-12 pb-8 space-y-10">
+    <!-- Page Masthead -->
+    <header class="pb-7 border-b space-y-4" style="border-color: var(--border);">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="space-y-2">
+          <h1
+            class="text-display"
+            style="color: var(--ink);"
+            data-i18n-zh={zh.blogHeading}
+            data-i18n-en={en.blogHeading}
+          >
+            {zh.blogHeading}
+          </h1>
+          <p
+            class="text-body max-w-2xl"
+            style="color: var(--ink-muted);"
+            data-i18n-zh={zh.blogLead}
+            data-i18n-en={en.blogLead}
+          >
+            {zh.blogLead}
+          </p>
+        </div>
+
+        <a
+          href="/rss.xml"
+          class="btn-surface self-start sm:self-auto font-mono-code"
+        >
+          RSS ↗
+        </a>
+      </div>
+
+      <!-- Category Segmented Control -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="segmented-control overflow-x-auto max-w-full" role="tablist" aria-label="Blog category filter">
+          {categories.map((cat, idx) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={idx === 0 ? "true" : "false"}
+              data-blog-filter={cat}
+              class="segmented-control__item"
+              data-i18n-zh={cat === "All" ? zh.blogCategoryAll : cat}
+              data-i18n-en={cat === "All" ? en.blogCategoryAll : cat}
+            >
+              {cat === "All" ? zh.blogCategoryAll : cat}
+            </button>
+          ))}
+        </div>
+        <span class="font-mono-code text-meta tabular" style="color: var(--ink-subtle);" id="blog-count">
+          {posts.length} posts
+        </span>
+      </div>
+    </header>
+
+    <!-- Post Index -->
+    <div class="space-y-3" id="blog-list">
+      {posts.map((post) => (
+        <a
+          href={`/blog/${post.id}/`}
+          data-post-category={post.data.category}
+          class="precision-card precision-card--interactive block p-5 sm:p-6 no-underline group"
+        >
+          <div class="relative z-10 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
+              <span class="font-mono-code font-medium" style="color: var(--accent);">
+                {post.data.category}
+              </span>
+              <span class="font-mono-code tabular" style="color: var(--ink-subtle);">
+                <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+                <span aria-hidden="true"> · </span>
+                <span>{post.data.readTime}</span>{" "}
+                <span data-i18n-zh={zh.blogReadTimeSuffix} data-i18n-en={en.blogReadTimeSuffix}>
+                  {zh.blogReadTimeSuffix}
+                </span>
+              </span>
+            </div>
+
+            <h2
+              class="section-heading group-hover:underline decoration-1 underline-offset-4"
+              data-i18n-zh={post.data.title}
+              data-i18n-en={post.data.titleEn}
+            >
+              {post.data.title}
+            </h2>
+
+            <p
+              class="text-body max-w-3xl"
+              style="color: var(--ink-muted);"
+              data-i18n-zh={post.data.description}
+              data-i18n-en={post.data.descriptionEn}
+            >
+              {post.data.description}
+            </p>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <p
+      id="blog-empty"
+      class="hidden py-10 text-center text-body"
+      style="color: var(--ink-muted);"
+      data-i18n-zh={zh.blogEmpty}
+      data-i18n-en={en.blogEmpty}
+    >
+      {zh.blogEmpty}
+    </p>
+  </section>
+
+  <script>
+    const filterButtons = document.querySelectorAll<HTMLButtonElement>("[data-blog-filter]");
+    const cards = document.querySelectorAll<HTMLElement>("[data-post-category]");
+    const emptyEl = document.getElementById("blog-empty");
+    const countEl = document.getElementById("blog-count");
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const selected = btn.dataset.blogFilter || "All";
+        filterButtons.forEach((b) =>
+          b.setAttribute("aria-selected", String(b === btn))
+        );
+        let visible = 0;
+        cards.forEach((card) => {
+          const match = selected === "All" || card.dataset.postCategory === selected;
+          card.classList.toggle("hidden", !match);
+          if (match) visible += 1;
+        });
+        emptyEl?.classList.toggle("hidden", visible > 0);
+        if (countEl) countEl.textContent = `${visible} posts`;
+      });
+    });
+  </script>
+</BaseLayout>

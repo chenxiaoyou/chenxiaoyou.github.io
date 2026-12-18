@@ -1,0 +1,60 @@
+---
+title: "从源码拆解 Coding Agent: 工具权限边界与上下文记忆取舍"
+titleEn: "Dissecting Coding Agents from Source: Tool Guards & Context Memory"
+description: "梳理轻量 Coding Agent 运行时的四个关键设计点: 可控的 Agent Loop, 工具权限分级, 上下文压缩策略与可验证的任务收口."
+descriptionEn: "Four core engineering trade-offs behind a reliable Coding Agent runtime: bounded agent loops, tiered tool permissions, context compaction, and verifiable completion."
+pubDate: 2026-11-18
+category: "AI Engineering"
+readTime: 9
+featured: true
+---
+
+在读完几个代表性开源 Coding Agent 的核心代码后, 最深的感受不是 Prompt 写得多华丽, 而是**工程边界划得有多清楚**. 真正决定 Agent 能不能在真实代码库里稳定干活的, 往往是下面四条朴素机制.
+
+## 1. Agent Loop 的本质是有界状态机
+
+很多人把 Agent 想象成无限思考循环, 但在生产环境里, 不设边界的循环只会放大 Token 消耗和漂移风险. 一个可维护的 Loop 通常显式区分四个阶段:
+
+```ts
+type StepOutcome =
+  | { kind: "tool_calls"; calls: ToolCall[] }
+  | { kind: "final_answer"; text: string }
+  | { kind: "budget_exceeded"; reason: string };
+
+export async function runAgentLoop(session: Session, maxSteps = 24): Promise<StepOutcome> {
+  for (let step = 0; step < maxSteps; step += 1) {
+    const response = await session.model.next(session.messages);
+    if (!response.toolCalls.length) {
+      return { kind: "final_answer", text: response.text };
+    }
+    const results = await executeWithGuard(response.toolCalls, session.policy);
+    session.appendToolResults(results);
+    await session.compactIfNeeded();
+  }
+  return { kind: "budget_exceeded", reason: "Max reasoning turns reached" };
+}
+```
+
+把每一步的输入, 工具副作用与退出条件收口在同一个状态机里, 后续做回放调试和回归评测才会非常顺手.
+
+## 2. 工具权限分级: 默认只读, 写入最小化
+
+Coding Agent 之所以容易让人担心, 是因为它能直接读写磁盘和执行命令. 实践中最有效的办法是把工具按风险分层:
+
+- **只读探测类** (`read_file`, `grep`, `git status`): 默认自动放行, 追求极低延迟.
+- **工作区写入类** (`edit_file`, `write_file`): 严格限定在当前仓库路径内, 变更前做精确锚点校验, 失败即原子回滚.
+- **外部副作用类** (联网安装, 进程启动, 远程推送): 显式隔离沙箱并要求人工确认.
+
+> 好的安全模型不是靠提示词祈祷模型不犯错, 而是让工具层本身无法越界.
+
+## 3. 上下文记忆的取舍
+
+上下文窗口变大并不意味着可以把所有日志全塞进去. 超过一定长度后, 冗余的工具输出会明显稀释模型的注意力.
+
+更稳妥的做法是采用**两层记忆**:
+1. **热上下文**: 保留用户目标, 关键决策与最近几轮精确文件片段.
+2. **冷摘要**: 对早期大体积测试输出或搜索结果做结构化压缩, 只保留文件路径, 行号与结论.
+
+## 4. 把验证放进闭环终点
+
+从测试开发的视角看, Coding Agent 最好的补强不是更长的思维链, 而是**可执行的确定性反馈**: 类型检查, 单元测试, 构建结果与页面渲染快照. 只要闭环末端接上了确定性校验, 整个系统的可用性就会立刻上一个台阶.

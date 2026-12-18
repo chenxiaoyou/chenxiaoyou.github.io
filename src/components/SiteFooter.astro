@@ -1,0 +1,113 @@
+---
+import { SITE_META } from "@/lib/site-data";
+import { translations } from "@/lib/i18n";
+
+const zh = translations.zh;
+const en = translations.en;
+---
+
+<footer
+  class="border-t mt-20"
+  style="border-color: var(--border); background-color: var(--bg-elevated);"
+>
+  <div class="site-container py-10 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span
+          class="w-5 h-5 rounded-[5px] flex items-center justify-center font-mono-code text-[12px] font-bold"
+          style="background-color: var(--btn-bg); color: var(--btn-ink);"
+          aria-hidden="true"
+        >
+          C
+        </span>
+        <span
+          class="text-meta font-medium tabular"
+          style="color: var(--ink);"
+          data-i18n-zh={zh.footerCopyright}
+          data-i18n-en={en.footerCopyright}
+        >
+          {zh.footerCopyright}
+        </span>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-x-5 gap-y-2 text-meta" aria-label="Footer navigation">
+        <a
+          href="/"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={zh.footerHome}
+          data-i18n-en={en.footerHome}
+        >
+          {zh.footerHome}
+        </a>
+        <a
+          href="/blog/"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={zh.footerBlog}
+          data-i18n-en={en.footerBlog}
+        >
+          {zh.footerBlog}
+        </a>
+        <a
+          href="/coordinates/"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={zh.footerCoordinates}
+          data-i18n-en={en.footerCoordinates}
+        >
+          {zh.footerCoordinates}
+        </a>
+        <a
+          href="/rss.xml"
+          class="footer-link no-underline font-mono-code transition-colors duration-150"
+        >
+          {zh.footerRss}
+        </a>
+        <a
+          href={SITE_META.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-link no-underline transition-colors duration-150"
+        >
+          GitHub
+        </a>
+        <a
+          href={`mailto:${SITE_META.email}`}
+          class="footer-link no-underline transition-colors duration-150"
+        >
+          Email
+        </a>
+        <a
+          href="#top"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={`${zh.footerTop} ↑`}
+          data-i18n-en={`${en.footerTop} ↑`}
+        >
+          {zh.footerTop} ↑
+        </a>
+      </nav>
+    </div>
+
+    <div
+      class="pt-4 border-t flex flex-wrap items-center justify-between gap-2 text-meta"
+      style="border-color: var(--border); color: var(--ink-subtle);"
+    >
+      <p
+        class="text-meta"
+        data-i18n-zh={zh.footerLegal}
+        data-i18n-en={en.footerLegal}
+      >
+        {zh.footerLegal}
+      </p>
+      <span class="font-mono-code text-meta">www.chenxiaoyou.com</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer-link {
+    color: var(--ink-muted);
+  }
+
+  .footer-link:hover {
+    color: var(--ink);
+  }
+</style>

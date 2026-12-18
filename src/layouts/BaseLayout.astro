@@ -1,0 +1,228 @@
+---
+import "@/styles/global.css";
+import { getCollection } from "astro:content";
+import SiteNav from "@/components/SiteNav.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import CommandPalette, { type CmdPost } from "@/components/CommandPalette";
+import { SITE_META } from "@/lib/site-data";
+import { translations } from "@/lib/i18n";
+
+export interface Props {
+  titleZh: string;
+  titleEn: string;
+  description: string;
+  canonicalPath?: string;
+  ogImage?: string;
+  navMode?: "home" | "blog" | "coordinates";
+}
+
+const {
+  titleZh,
+  titleEn,
+  description,
+  canonicalPath = "/",
+  ogImage = "/share.jpg",
+  navMode = "home",
+} = Astro.props;
+
+const canonicalUrl = new URL(canonicalPath, SITE_META.siteUrl).toString();
+const ogImageUrl = new URL(ogImage, SITE_META.siteUrl).toString();
+
+let cmdPosts: CmdPost[] = [];
+try {
+  const allPosts = await getCollection("blog");
+  cmdPosts = allPosts
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+    .map((p) => ({
+      slug: p.id,
+      titleZh: p.data.title,
+      titleEn: p.data.titleEn,
+      category: p.data.category,
+    }));
+} catch {}
+
+const zh = translations.zh;
+const en = translations.en;
+---
+
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{titleZh}</title>
+    <meta name="page-title-i18n" data-zh={titleZh} data-en={titleEn} />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- OpenGraph & Twitter -->
+    <meta property="og:title" content={titleZh} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Theme color & Icons -->
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="apple-touch-icon" href="/assets/profile.png" />
+    <link rel="alternate" type="application/rss+xml" title="辰小右 · 技术博客" href="/rss.xml" />
+
+    <!-- Self-hosted Fira Code preload -->
+    <link
+      rel="preload"
+      href="/assets/fonts/fira-code-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+
+    <!-- First-paint theme & language bootstrap (prevents FOUC) -->
+    <script is:inline>
+      (function () {
+        var r = document.documentElement;
+        try {
+          var s = localStorage.getItem("site-theme");
+          var t =
+            s === "dark" || s === "light"
+              ? s
+              : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          r.dataset.theme = t;
+
+          var l = localStorage.getItem("site-language");
+          if (l !== "zh" && l !== "en") {
+            var b = (navigator.language || "").toLowerCase();
+            l = b && b.indexOf("zh") !== 0 ? "en" : "zh";
+          }
+          r.dataset.lang = l;
+          r.lang = l === "zh" ? "zh-CN" : "en";
+        } catch (e) {
+          r.dataset.theme = "dark";
+          r.dataset.lang = "zh";
+        }
+      })();
+    </script>
+
+    <slot name="head" />
+  </head>
+
+  <body>
+    <a
+      href="#top"
+      class="skip-link"
+      data-i18n-zh={zh.skip}
+      data-i18n-en={en.skip}
+    >
+      {zh.skip}
+    </a>
+
+    <SiteNav mode={navMode} />
+
+    <main id="top" tabindex="-1">
+      <slot />
+    </main>
+
+    <SiteFooter />
+
+    <CommandPalette client:idle posts={cmdPosts} />
+
+    <!-- Lightweight global runtime for theme, i18n, navbar, and spotlight borders -->
+    <script>
+      import { applyLang, getLang, toggleLang } from "@/lib/i18n";
+      import { applyTheme, isMacPlatform, toggleTheme } from "@/lib/theme";
+
+      // Apply saved/browser language immediately to static data-i18n nodes
+      const initialLang = getLang();
+      if (initialLang === "en") {
+        applyLang("en", false);
+      }
+
+      // Sync keyboard shortcut badge for Windows/Linux vs macOS
+      if (!isMacPlatform()) {
+        document.querySelectorAll<HTMLElement>("[data-cmd-kbd]").forEach((el) => {
+          el.textContent = "Ctrl K";
+        });
+      }
+
+      // Auto-follow OS light/dark changes when user hasn't pinned a manual preference
+      const colorSchemeMq = window.matchMedia?.("(prefers-color-scheme: dark)");
+      colorSchemeMq?.addEventListener?.("change", (event) => {
+        try {
+          if (!localStorage.getItem("site-theme")) {
+            applyTheme(event.matches ? "dark" : "light", false);
+          }
+        } catch {}
+      });
+
+      // Sticky navbar backdrop separation on scroll
+      const nav = document.getElementById("site-nav");
+      const updateNavScroll = () => {
+        if (!nav) return;
+        nav.classList.toggle("is-scrolled", window.scrollY > 10);
+      };
+      updateNavScroll();
+      window.addEventListener("scroll", updateNavScroll, { passive: true });
+
+      // Theme & language toggle triggers
+      document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => toggleTheme());
+      });
+
+      document.querySelectorAll("[data-lang-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => toggleLang());
+      });
+
+      // Command palette button trigger
+      document.querySelectorAll("[data-cmd-open]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.dispatchEvent(new CustomEvent("open-command-palette"));
+        });
+      });
+
+      // Mobile navigation drawer
+      const menuBtn = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
+      const drawer = document.getElementById("mobile-nav-drawer");
+      const openIcon = menuBtn?.querySelector(".menu-icon-open");
+      const closeIcon = menuBtn?.querySelector(".menu-icon-close");
+
+      const setMenuOpen = (open: boolean) => {
+        if (!menuBtn || !drawer) return;
+        menuBtn.setAttribute("aria-expanded", String(open));
+        drawer.classList.toggle("hidden", !open);
+        openIcon?.classList.toggle("hidden", open);
+        closeIcon?.classList.toggle("hidden", !open);
+      };
+
+      menuBtn?.addEventListener("click", () => {
+        const isOpen = menuBtn.getAttribute("aria-expanded") === "true";
+        setMenuOpen(!isOpen);
+      });
+
+      drawer?.querySelectorAll("[data-mobile-nav-link]").forEach((link) => {
+        link.addEventListener("click", () => setMenuOpen(false));
+      });
+
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") setMenuOpen(false);
+      });
+
+      // Signature Proposal B radial spotlight border tracking
+      document.addEventListener(
+        "pointermove",
+        (event) => {
+          const target = event.target as HTMLElement | null;
+          const card = target?.closest<HTMLElement>(".precision-card");
+          if (!card) return;
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+          card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+        },
+        { passive: true }
+      );
+    </script>
+  </body>
+</html>

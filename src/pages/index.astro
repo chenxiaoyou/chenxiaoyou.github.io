@@ -1,0 +1,402 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import HeroWorkbench from "@/components/HeroWorkbench";
+import ProjectsSection from "@/components/ProjectsSection";
+import TechStackSection from "@/components/TechStackSection";
+import ContactSection from "@/components/ContactSection";
+import { EXPERIENCE, SITE_META } from "@/lib/site-data";
+import { translations } from "@/lib/i18n";
+
+const latestPosts = (await getCollection("blog"))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 4);
+
+const zh = translations.zh;
+const en = translations.en;
+
+function formatDate(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+---
+
+<BaseLayout
+  titleZh={zh.pageTitleHome}
+  titleEn={en.pageTitleHome}
+  description="辰小右的个人主页: 全栈工程师, 专注现代 Web 应用, 自动化质量基础设施, AI Agent 源码拆解与技术博客, 以及「人生的坐标」四城四季画卷."
+  canonicalPath="/"
+  navMode="home"
+>
+  <!-- 2. HERO: Full-width architectural opening bleeding smoothly behind navbar -->
+  <section class="hero-backdrop -mt-[var(--nav-h)] pt-[calc(var(--nav-h)+3.25rem)] pb-16 border-b" style="border-color: var(--border);">
+    <div class="site-container relative z-10 space-y-10">
+      <div class="max-w-3xl space-y-6">
+        <div class="flex items-center gap-3.5 hero-enter">
+          <img
+            src="/assets/profile.png"
+            alt={zh.avatarAlt}
+            width="48"
+            height="48"
+            class="w-12 h-12 rounded-full object-cover border shrink-0"
+            style="border-color: var(--border-strong);"
+            decoding="async"
+            fetchpriority="high"
+          />
+          <div class="space-y-0.5 min-w-0">
+            <div class="text-body font-medium" style="color: var(--ink);" data-i18n-zh="字节跳动 · 全栈与质量工程" data-i18n-en="ByteDance · Full-Stack & Quality Engineering">
+              字节跳动 · 全栈与质量工程
+            </div>
+            <div class="flex items-center gap-2 text-meta font-mono-code" style="color: var(--ink-subtle);">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--status);" aria-hidden="true"></span>
+              <span data-i18n-zh={zh.aboutLocation} data-i18n-en={en.aboutLocation}>{zh.aboutLocation}</span>
+            </div>
+          </div>
+        </div>
+
+        <h1
+          class="text-display hero-enter-delay-1"
+          style="color: var(--ink);"
+          data-i18n-zh={zh.heroHeadline}
+          data-i18n-en={en.heroHeadline}
+        >
+          {zh.heroHeadline}
+        </h1>
+
+        <p
+          class="text-body max-w-2xl hero-enter-delay-1"
+          style="color: var(--ink-muted);"
+          data-i18n-zh={zh.heroLead}
+          data-i18n-en={en.heroLead}
+        >
+          {zh.heroLead}
+        </p>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1 hero-enter-delay-2">
+          <a
+            href="#projects"
+            class="btn-primary min-h-[44px]"
+            data-i18n-zh={zh.heroPrimaryCta}
+            data-i18n-en={en.heroPrimaryCta}
+          >
+            {zh.heroPrimaryCta}
+          </a>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-meta font-medium" style="color: var(--ink-muted);">
+            <a
+              href={SITE_META.resumePdf}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hero-social-link no-underline transition-colors duration-150"
+              data-i18n-zh={zh.heroResumeCta}
+              data-i18n-en={en.heroResumeCta}
+            >
+              {zh.heroResumeCta}
+            </a>
+            <a
+              href={SITE_META.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hero-social-link no-underline transition-colors duration-150"
+            >
+              GitHub ↗
+            </a>
+            <a
+              href={`mailto:${SITE_META.email}`}
+              class="hero-social-link no-underline transition-colors duration-150"
+            >
+              Email
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wide Interactive Engineering Workbench Stage -->
+      <div class="hero-enter-delay-2">
+        <HeroWorkbench client:load />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ABOUT: Asymmetric 12-column Obsidian Bento -->
+  <section id="about" class="site-container py-16 space-y-6" aria-labelledby="about-heading">
+    <div class="space-y-1.5">
+      <h2
+        id="about-heading"
+        class="section-heading"
+        data-i18n-zh={zh.aboutHeading}
+        data-i18n-en={en.aboutHeading}
+      >
+        {zh.aboutHeading}
+      </h2>
+      <p
+        class="text-body max-w-2xl"
+        style="color: var(--ink-muted);"
+        data-i18n-zh={zh.aboutLead}
+        data-i18n-en={en.aboutLead}
+      >
+        {zh.aboutLead}
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="precision-card lg:col-span-7 p-6 space-y-4">
+        <p
+          class="relative z-10 text-body max-w-[65ch]"
+          style="color: var(--ink-muted);"
+          data-i18n-zh={zh.aboutBody1}
+          data-i18n-en={en.aboutBody1}
+        >
+          {zh.aboutBody1}
+        </p>
+        <p
+          class="relative z-10 text-body max-w-[65ch]"
+          style="color: var(--ink-muted);"
+          data-i18n-zh={zh.aboutBody2}
+          data-i18n-en={en.aboutBody2}
+        >
+          {zh.aboutBody2}
+        </p>
+      </div>
+
+      <div class="precision-card lg:col-span-5 p-6 flex flex-col justify-between gap-6">
+        <div class="relative z-10 space-y-2.5">
+          <h3
+            class="text-body font-semibold"
+            style="color: var(--ink);"
+            data-i18n-zh={zh.aboutFocusTitle}
+            data-i18n-en={en.aboutFocusTitle}
+          >
+            {zh.aboutFocusTitle}
+          </h3>
+          <p
+            class="text-body"
+            style="color: var(--ink-muted);"
+            data-i18n-zh={zh.aboutFocusBody}
+            data-i18n-en={en.aboutFocusBody}
+          >
+            {zh.aboutFocusBody}
+          </p>
+        </div>
+
+        <div class="relative z-10 pt-4 border-t flex flex-col gap-2" style="border-color: var(--border);">
+          <a
+            href="/coordinates/"
+            class="inline-flex items-center justify-between gap-2 text-meta font-medium no-underline hover:underline"
+            style="color: var(--accent);"
+            data-i18n-zh={zh.aboutCoordinatesCta}
+            data-i18n-en={en.aboutCoordinatesCta}
+          >
+            {zh.aboutCoordinatesCta}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. PROJECTS: Interactive Spotlight & Architecture Flow -->
+  <ProjectsSection client:visible />
+
+  <!-- 5. TECH STACK: Interactive Category Precision Matrix -->
+  <TechStackSection client:visible />
+
+  <!-- 6. EXPERIENCE: Vertical Timeline with City Coordinate Jump Links -->
+  <section id="experience" class="site-container py-16 space-y-7" aria-labelledby="experience-heading">
+    <div class="space-y-1.5">
+      <h2
+        id="experience-heading"
+        class="section-heading"
+        data-i18n-zh={zh.experienceHeading}
+        data-i18n-en={en.experienceHeading}
+      >
+        {zh.experienceHeading}
+      </h2>
+      <p
+        class="text-body max-w-2xl"
+        style="color: var(--ink-muted);"
+        data-i18n-zh={zh.experienceLead}
+        data-i18n-en={en.experienceLead}
+      >
+        {zh.experienceLead}
+      </p>
+    </div>
+
+    <div class="relative pl-6 sm:pl-8 space-y-4 border-l" style="border-color: var(--border);">
+      {EXPERIENCE.map((item) => (
+        <article class="relative precision-card p-5 sm:p-6">
+          <span
+            class="absolute -left-[30px] sm:-left-[38px] top-7 w-2.5 h-2.5 rounded-full border-2"
+            style={
+              item.current
+                ? "background-color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);"
+                : "background-color: var(--bg); border-color: var(--border-strong);"
+            }
+            aria-hidden="true"
+          />
+
+          <div class="relative z-10 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <span
+                  class="w-10 h-10 rounded-[9px] border flex items-center justify-center p-1.5 shrink-0"
+                  style="border-color: var(--border); background-color: #ffffff;"
+                >
+                  <img
+                    src={item.logo}
+                    alt=""
+                    width="28"
+                    height="28"
+                    class="w-7 h-7 object-contain"
+                    loading="lazy"
+                  />
+                </span>
+                <div class="min-w-0">
+                  <h3
+                    class="text-body font-semibold"
+                    style="color: var(--ink);"
+                    data-i18n-zh={item.orgZh}
+                    data-i18n-en={item.orgEn}
+                  >
+                    {item.orgZh}
+                  </h3>
+                  <p
+                    class="text-meta"
+                    style="color: var(--ink-muted);"
+                    data-i18n-zh={item.roleZh}
+                    data-i18n-en={item.roleEn}
+                  >
+                    {item.roleZh}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 shrink-0 font-mono-code text-meta tabular">
+                <span style="color: var(--ink-subtle);" data-i18n-zh={item.periodZh} data-i18n-en={item.periodEn}>
+                  {item.periodZh}
+                </span>
+                <a
+                  href={`/coordinates/?city=${item.cityId}`}
+                  class="no-underline hover:underline"
+                  style="color: var(--accent);"
+                  title={zh.expCoordLinkTitle}
+                  data-i18n-title-zh={zh.expCoordLinkTitle}
+                  data-i18n-title-en={en.expCoordLinkTitle}
+                >
+                  {item.coordsShort} ↗
+                </a>
+              </div>
+            </div>
+
+            <p
+              class="text-body max-w-[65ch]"
+              style="color: var(--ink-muted);"
+              data-i18n-zh={item.summaryZh}
+              data-i18n-en={item.summaryEn}
+            >
+              {item.summaryZh}
+            </p>
+
+            {item.highlightsZh && item.highlightsEn ? (
+              <ul class="space-y-1.5 pt-1">
+                {item.highlightsZh.map((bullet, idx) => (
+                  <li class="flex items-start gap-2.5 text-body" style="color: var(--ink-muted);">
+                    <span class="mt-2.5 w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent);" aria-hidden="true"></span>
+                    <span data-i18n-zh={bullet} data-i18n-en={item.highlightsEn?.[idx] ?? bullet}>
+                      {bullet}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 7. BLOG: Latest MDX Technical Articles -->
+  <section id="blog" class="site-container py-16 space-y-6" aria-labelledby="blog-heading">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1.5">
+        <h2
+          id="blog-heading"
+          class="section-heading"
+          data-i18n-zh={zh.blogHeading}
+          data-i18n-en={en.blogHeading}
+        >
+          {zh.blogHeading}
+        </h2>
+        <p
+          class="text-body max-w-2xl"
+          style="color: var(--ink-muted);"
+          data-i18n-zh={zh.blogLead}
+          data-i18n-en={en.blogLead}
+        >
+          {zh.blogLead}
+        </p>
+      </div>
+
+      <a
+        href="/blog/"
+        class="inline-flex items-center gap-1.5 text-meta font-medium no-underline hover:underline"
+        style="color: var(--accent);"
+      >
+        <span data-i18n-zh={zh.blogViewAll} data-i18n-en={en.blogViewAll}>
+          {zh.blogViewAll}
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div
+      class="rounded-[14px] border overflow-hidden divide-y"
+      style="border-color: var(--border); background-color: var(--surface);"
+    >
+      {latestPosts.map((post) => (
+        <a
+          href={`/blog/${post.id}/`}
+          class="blog-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-4 no-underline transition-colors duration-150"
+          style="border-color: var(--border);"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3.5 min-w-0">
+            <span class="font-mono-code text-meta shrink-0" style="color: var(--accent);">
+              {post.data.category}
+            </span>
+            <span
+              class="text-body font-medium truncate"
+              style="color: var(--ink);"
+              data-i18n-zh={post.data.title}
+              data-i18n-en={post.data.titleEn}
+            >
+              {post.data.title}
+            </span>
+          </div>
+
+          <span class="font-mono-code text-meta tabular shrink-0" style="color: var(--ink-subtle);">
+            <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+            <span aria-hidden="true"> · </span>
+            <span>{post.data.readTime}</span>{" "}
+            <span data-i18n-zh={zh.blogReadTimeSuffix} data-i18n-en={en.blogReadTimeSuffix}>
+              {zh.blogReadTimeSuffix}
+            </span>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- 8. CONTACT -->
+  <ContactSection client:visible />
+</BaseLayout>
+
+<style>
+  .hero-social-link:hover {
+    color: var(--ink);
+  }
+
+  .blog-row:hover {
+    background-color: var(--surface-hover);
+  }
+</style>

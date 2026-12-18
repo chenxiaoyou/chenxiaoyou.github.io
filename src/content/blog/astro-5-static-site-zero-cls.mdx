@@ -1,0 +1,41 @@
+---
+title: "Astro 5 与 React Islands 实战: 个人主页如何做到零 CLS 与极速加载"
+titleEn: "Astro 5 & React Islands in Practice: Achieving Zero CLS on a Personal Site"
+description: "记录个人主页迁移到 Astro 5, Tailwind CSS v4 与 MDX 的核心决策: 静态内容零 JS 下发, 本地字体自托管与双语防闪烁方案."
+descriptionEn: "Engineering notes from migrating a personal homepage to Astro 5, Tailwind CSS v4, and MDX: zero-JS static markup, self-hosted fonts, and zero-flash bilingual switching."
+pubDate: 2026-09-04
+category: "Full-Stack"
+readTime: 6
+featured: true
+---
+
+个人主页本质上是一个**内容与品牌占 85%, 交互岛屿占 15%** 的站点. 过去用全量 SPA 框架虽然开发顺手, 但每一篇静态文章都要携带完整的前端运行时, 在弱网环境下并不划算.
+
+## 为什么选择 Astro Islands 架构
+
+Astro 5 的核心优势在于**默认零客户端 JavaScript**. 导航栏, 个人简介, 职业经历与 MDX 博客正文全部在构建期编译为纯 HTML 与 CSS; 只有真正需要客户端状态的模块才按需注水:
+
+- `client:load`: 首屏交互工作台, `/coordinates/` 地图画卷.
+- `client:visible`: 滚入视口后才激活的项目筛选器与技术栈矩阵.
+- `client:idle`: 全局 `⌘K` 命令面板, 浏览器空闲后再加载, 不阻塞首屏渲染.
+
+## 防闪烁的深浅主题与双语启动
+
+要彻底消除首屏白屏闪烁 (FOUC) 与累积布局偏移 (CLS), 主题与语言的初始化必须在 `<head>` 内同步完成:
+
+```html
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var saved = localStorage.getItem("site-theme");
+    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light";
+  })();
+</script>
+```
+
+搭配静态预渲染尺寸明确的图像容器 (`width`, `height`, `aspect-ratio`) 和本地自托管可变字体 (`@fontsource-variable/inter` 与自托管 `Fira Code`), 页面在大陆网络环境下无需等待第三方 CDN, 即可实现近乎零偏移的流畅呈现.
+
+## MDX 内容集合的长期维护优势
+
+使用 Astro 5 的 `glob()` Content Layer 后, 每篇文章只需要在 `src/content/blog/` 下新增一个 `.mdx` 文件. Schema 会在构建期自动校验标题, 日期, 分类与阅读时长, 并同步生成文章页, 站点地图与 RSS 订阅源.

@@ -1,0 +1,229 @@
+---
+import { SITE_META } from "@/lib/site-data";
+import { translations } from "@/lib/i18n";
+
+export interface Props {
+  mode?: "home" | "blog" | "coordinates";
+}
+
+const { mode = "home" } = Astro.props;
+const zh = translations.zh;
+const en = translations.en;
+
+const navLinks = [
+  { href: "/#projects", zh: zh.navProjects, en: en.navProjects, active: false },
+  { href: "/#stack", zh: zh.navStack, en: en.navStack, active: false },
+  { href: "/#experience", zh: zh.navExperience, en: en.navExperience, active: false },
+  { href: "/blog/", zh: zh.navBlog, en: en.navBlog, active: mode === "blog" },
+  { href: "/coordinates/", zh: zh.navCoordinates, en: en.navCoordinates, active: mode === "coordinates" },
+];
+---
+
+<header class="site-nav" id="site-nav">
+  <div class="site-container h-full flex items-center justify-between gap-4">
+    <!-- Brand Wordmark -->
+    <a
+      href="/"
+      class="inline-flex items-center gap-2.5 no-underline shrink-0 group py-1"
+      aria-label="辰小右 / Chen Xiaoyou"
+    >
+      <span
+        class="w-6 h-6 rounded-[7px] flex items-center justify-center font-mono-code text-[13px] font-bold transition-transform duration-150 group-hover:scale-[1.04]"
+        style="background-color: var(--btn-bg); color: var(--btn-ink);"
+        aria-hidden="true"
+      >
+        C
+      </span>
+      <span
+        class="font-semibold tracking-[-0.02em]"
+        style="font-size: var(--text-wordmark); color: var(--ink);"
+        data-i18n-zh={zh.siteName}
+        data-i18n-en={en.siteName}
+      >
+        {zh.siteName}
+      </span>
+    </a>
+
+    <!-- Single-line Desktop Navigation -->
+    <nav class="hidden md:flex items-center gap-1" aria-label="Primary navigation">
+      {navLinks.map((item) => (
+        <a
+          href={item.href}
+          aria-current={item.active ? "page" : undefined}
+          class="px-3 py-1.5 rounded-[7px] text-meta font-medium no-underline transition-colors duration-150 nav-link"
+          style={
+            item.active
+              ? "color: var(--ink); background-color: var(--surface-2);"
+              : "color: var(--ink-muted);"
+          }
+          data-i18n-zh={item.zh}
+          data-i18n-en={item.en}
+        >
+          {item.zh}
+        </a>
+      ))}
+    </nav>
+
+    <!-- Utility Rail: Command Palette + Language + Theme + Mobile Trigger -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        data-cmd-open
+        class="inline-flex items-center gap-2 h-9 px-2.5 rounded-[8px] border text-meta font-medium cursor-pointer transition-colors duration-150 util-btn"
+        style="border-color: var(--border); background-color: var(--surface); color: var(--ink-muted);"
+        aria-label={zh.cmdOpenAria}
+        data-i18n-aria-zh={zh.cmdOpenAria}
+        data-i18n-aria-en={en.cmdOpenAria}
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7.2" cy="7.2" r="4.6" stroke="currentColor" stroke-width="1.5" />
+          <path d="M10.8 10.8 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <kbd
+          data-cmd-kbd
+          class="hidden sm:inline-block font-mono-code text-meta leading-none px-1.5 py-0.5 rounded-[4px]"
+          style="background-color: var(--surface-2); color: var(--ink);"
+        >
+          ⌘K
+        </kbd>
+      </button>
+
+      <button
+        type="button"
+        data-lang-toggle
+        class="inline-flex items-center justify-center h-9 min-w-[36px] px-2.5 rounded-[8px] border font-mono-code text-meta font-semibold cursor-pointer transition-colors duration-150 util-btn"
+        style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
+        aria-label={zh.langToggleAria}
+        data-i18n-aria-zh={zh.langToggleAria}
+        data-i18n-aria-en={en.langToggleAria}
+        data-i18n-zh={zh.langToggleLabel}
+        data-i18n-en={en.langToggleLabel}
+      >
+        {zh.langToggleLabel}
+      </button>
+
+      <button
+        type="button"
+        data-theme-toggle
+        class="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border cursor-pointer transition-colors duration-150 util-btn"
+        style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
+        aria-label={zh.themeToggleAria}
+        data-i18n-aria-zh={zh.themeToggleAria}
+        data-i18n-aria-en={en.themeToggleAria}
+      >
+        <!-- Sun icon (visible in dark mode) -->
+        <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="3.4" stroke="currentColor" stroke-width="1.6" />
+          <path
+            d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+        <!-- Moon icon (visible in light mode) -->
+        <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path
+            d="M16.2 12.6A6.5 6.5 0 0 1 7.4 3.8a6.5 6.5 0 1 0 8.8 8.8Z"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-menu-toggle
+        class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-[8px] border cursor-pointer transition-colors duration-150 util-btn"
+        style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
+        aria-expanded="false"
+        aria-controls="mobile-nav-drawer"
+        aria-label={zh.navMenuOpen}
+        data-i18n-aria-zh={zh.navMenuOpen}
+        data-i18n-aria-en={en.navMenuOpen}
+      >
+        <svg class="menu-icon-open" width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M3 5.5h12M3 9h12M3 12.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <svg class="menu-icon-close hidden" width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M4.5 4.5 13.5 13.5M13.5 4.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div
+    id="mobile-nav-drawer"
+    class="hidden md:hidden border-b"
+    style="background-color: var(--bg); border-color: var(--border);"
+  >
+    <div class="site-container py-3 flex flex-col gap-1">
+      {navLinks.map((item) => (
+        <a
+          href={item.href}
+          data-mobile-nav-link
+          class="flex items-center justify-between min-h-[44px] px-3 rounded-[8px] text-body font-medium no-underline transition-colors duration-150"
+          style={
+            item.active
+              ? "color: var(--ink); background-color: var(--surface-2);"
+              : "color: var(--ink-muted);"
+          }
+        >
+          <span data-i18n-zh={item.zh} data-i18n-en={item.en}>{item.zh}</span>
+          <span class="font-mono-code text-meta" style="color: var(--ink-subtle);" aria-hidden="true">→</span>
+        </a>
+      ))}
+      <div class="mt-2 pt-2 border-t flex items-center justify-between gap-3" style="border-color: var(--border);">
+        <a
+          href={SITE_META.resumePdf}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-surface flex-1 min-h-[44px]"
+          data-i18n-zh={zh.heroResumeCta}
+          data-i18n-en={en.heroResumeCta}
+        >
+          {zh.heroResumeCta}
+        </a>
+        <a
+          href={SITE_META.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-surface flex-1 min-h-[44px]"
+        >
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .nav-link:hover {
+    color: var(--ink) !important;
+    background-color: var(--surface-2);
+  }
+
+  .util-btn:hover {
+    border-color: var(--border-strong) !important;
+    color: var(--ink) !important;
+    background-color: var(--surface-hover) !important;
+  }
+
+  .theme-icon-sun {
+    display: none;
+  }
+
+  .theme-icon-moon {
+    display: block;
+  }
+
+  :global([data-theme="dark"]) .theme-icon-sun {
+    display: block;
+  }
+
+  :global([data-theme="dark"]) .theme-icon-moon {
+    display: none;
+  }
+</style>
