@@ -4,13 +4,15 @@ import { translations } from "@/lib/i18n";
 
 export interface Props {
   size?: "default" | "compact";
+  tooltipPosition?: "top" | "bottom";
 }
 
-const { size = "default" } = Astro.props;
+const { size = "default", tooltipPosition = "top" } = Astro.props;
 const zh = translations.zh;
 const en = translations.en;
 const iconSize = size === "compact" ? 16 : 18;
 const sizeClass = size === "compact" ? "icon-action icon-action--compact" : "icon-action";
+const tooltipClass = tooltipPosition === "bottom" ? "icon-tooltip icon-tooltip--bottom" : "icon-tooltip";
 ---
 
 <div class="inline-flex items-center gap-2" role="group" aria-label="Quick links">
@@ -39,7 +41,7 @@ const sizeClass = size === "compact" ? "icon-action icon-action--compact" : "ico
         stroke-linejoin="round"
       />
     </svg>
-    <span class="icon-tooltip" data-i18n-zh={zh.heroResumeCta} data-i18n-en={en.heroResumeCta}>
+    <span class={tooltipClass} data-i18n-zh={zh.heroResumeCta} data-i18n-en={en.heroResumeCta}>
       {zh.heroResumeCta}
     </span>
   </a>
@@ -59,7 +61,7 @@ const sizeClass = size === "compact" ? "icon-action icon-action--compact" : "ico
         d="M10 2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 10 2Z"
       />
     </svg>
-    <span class="icon-tooltip">GitHub</span>
+    <span class={tooltipClass}>GitHub</span>
   </a>
 
   <!-- Email -->
@@ -86,6 +88,6 @@ const sizeClass = size === "compact" ? "icon-action icon-action--compact" : "ico
         stroke-linejoin="round"
       />
     </svg>
-    <span class="icon-tooltip">Email</span>
+    <span class={tooltipClass}>Email</span>
   </a>
 </div>
