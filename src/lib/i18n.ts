@@ -40,6 +40,7 @@ export const translations = {
     emailCopyTooltip: "复制邮箱",
     emailCopiedToast: "已复制邮箱：chenxiaoyou19@gmail.com",
     avatarAlt: "辰小右的头像",
+    heroPresenceLabel: "北京",
 
     // Hero Interactive Workbench
     wbTitle: "全栈与质量防线工作台",
@@ -127,6 +128,9 @@ export const translations = {
     blogUpdatedLabel: "更新于",
     blogCopyLinkAria: "复制小节链接",
     blogLinkCopied: "已复制链接",
+    blogCopyUrl: "复制链接",
+    blogCopyCite: "复制引用",
+    blogCiteCopied: "已复制 Markdown 引用",
     blogEditGithub: "在 GitHub 上编辑",
     blogReportIssue: "报告勘误",
     blogContributeHint: "发现错别字或表述问题？欢迎直接提交修改或 Issue。",
@@ -275,6 +279,7 @@ export const translations = {
     emailCopyTooltip: "Copy email",
     emailCopiedToast: "Copied: chenxiaoyou19@gmail.com",
     avatarAlt: "Chen Xiaoyou portrait",
+    heroPresenceLabel: "Beijing",
 
     // Hero Interactive Workbench
     wbTitle: "Full-stack & quality defense pipeline",
@@ -362,6 +367,9 @@ export const translations = {
     blogUpdatedLabel: "Updated",
     blogCopyLinkAria: "Copy section link",
     blogLinkCopied: "Link copied",
+    blogCopyUrl: "Copy link",
+    blogCopyCite: "Copy citation",
+    blogCiteCopied: "Markdown citation copied",
     blogEditGithub: "Edit on GitHub",
     blogReportIssue: "Report an issue",
     blogContributeHint: "Spotted a typo or inaccuracy? Feel free to propose an edit or open an issue.",

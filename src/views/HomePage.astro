@@ -76,13 +76,12 @@ const jsonLd = {
       description: t.homeDesc,
       author: { "@id": `${SITE_META.siteUrl}/#person` },
     },
-    ...PROJECTS.filter((p) => Boolean(p.href)).map((p) => ({
-      "@type": "SoftwareSourceCode",
+    ...PROJECTS.map((p) => ({
+      "@type": p.href ? "SoftwareSourceCode" : "CreativeWork",
       name: lang === "en" && p.nameEn ? p.nameEn : p.name,
       description: lang === "zh" ? p.summaryZh : p.summaryEn,
-      codeRepository: p.href,
+      ...(p.href ? { codeRepository: p.href, programmingLanguage: p.stack[0]?.label } : {}),
       url: new URL(localizePath(`/projects/${p.slug}/`, lang), SITE_META.siteUrl).toString(),
-      programmingLanguage: p.stack[0]?.label,
       author: { "@id": `${SITE_META.siteUrl}/#person` },
     })),
   ],
@@ -103,26 +102,37 @@ const jsonLd = {
   <section class="hero-backdrop -mt-[var(--nav-h)] pt-[calc(var(--nav-h)+2rem)] pb-9 sm:pb-10 border-b border-line">
     <div class="site-container relative z-10 space-y-6 sm:space-y-7">
       <div class="max-w-[52rem] space-y-4">
-        <div class="flex items-center gap-3.5 hero-enter">
-          <picture class="shrink-0">
-            <source srcset="/assets/profile-96.avif" type="image/avif" />
-            <source srcset="/assets/profile-96.webp" type="image/webp" />
-            <img
-              src="/assets/profile.png"
-              alt={t.avatarAlt}
-              width="48"
-              height="48"
-              class="w-12 h-12 rounded-full object-cover border border-line-strong shrink-0"
-              decoding="async"
-            />
-          </picture>
-          <div class="space-y-0.5 min-w-0">
-            <div class="text-body font-medium text-ink">
-              {lang === "zh" ? "字节跳动 · 全栈与质量工程" : "ByteDance · Full-Stack & Quality Engineering"}
+        <div class="flex flex-wrap items-center justify-between gap-3 hero-enter">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <span class="hero-avatar-ring shrink-0">
+              <picture class="shrink-0">
+                <source srcset="/assets/profile-96.avif" type="image/avif" />
+                <source srcset="/assets/profile-96.webp" type="image/webp" />
+                <img
+                  src="/assets/profile.png"
+                  alt={t.avatarAlt}
+                  width="48"
+                  height="48"
+                  class="w-12 h-12 rounded-full object-cover shrink-0"
+                  decoding="async"
+                />
+              </picture>
+            </span>
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-body font-medium text-ink">
+                {lang === "zh" ? "字节跳动 · 全栈与质量工程" : "ByteDance · Full-Stack & Quality Engineering"}
+              </div>
+              <div class="text-meta font-mono-code text-ink-subtle">
+                {t.aboutLocation}
+              </div>
             </div>
-            <div class="text-meta font-mono-code text-ink-subtle">
-              {t.aboutLocation}
-            </div>
+          </div>
+
+          <div class="presence-pill tabular shrink-0" aria-label={t.aboutLocation}>
+            <span class="presence-dot" aria-hidden="true"></span>
+            <span>{t.heroPresenceLabel}</span>
+            <span class="text-ink-subtle" aria-hidden="true">·</span>
+            <span class="text-ink font-medium" data-live-clock>UTC+8</span>
           </div>
         </div>
 
@@ -316,16 +326,22 @@ const jsonLd = {
             <span class="font-mono-code text-meta text-accent shrink-0">
               {post.data.category}
             </span>
-            <span class="text-body font-medium text-ink line-clamp-2 sm:line-clamp-1">
+            <span
+              class="text-body font-medium text-ink line-clamp-2 sm:line-clamp-1"
+              style={`view-transition-name: post-${post.id}`}
+            >
               {lang === "zh" ? post.data.title : post.data.titleEn}
             </span>
           </div>
 
-          <span class="font-mono-code text-meta text-ink-subtle tabular shrink-0">
-            <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-            <span aria-hidden="true"> · </span>
-            <span>{post.data.readTime}</span>{" "}
-            <span>{t.blogReadTimeSuffix}</span>
+          <span class="inline-flex items-center gap-2 font-mono-code text-meta text-ink-subtle tabular shrink-0">
+            <span>
+              <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+              <span aria-hidden="true"> · </span>
+              <span>{post.data.readTime}</span>{" "}
+              <span>{t.blogReadTimeSuffix}</span>
+            </span>
+            <span class="blog-row__arrow hidden sm:inline text-accent" aria-hidden="true">→</span>
           </span>
         </a>
       ))}
@@ -336,5 +352,18 @@ const jsonLd = {
 <style>
   .blog-row:hover {
     background-color: var(--surface-hover);
+  }
+
+  .blog-row__arrow {
+    opacity: 0;
+    transform: translateX(-4px);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .blog-row:hover .blog-row__arrow {
+    opacity: 1;
+    transform: translateX(0);
   }
 </style>

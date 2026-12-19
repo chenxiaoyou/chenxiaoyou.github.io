@@ -163,7 +163,10 @@ const jsonLd = {
           </span>
         </div>
 
-        <h1 class="text-display text-[clamp(1.75rem,2.6vw+0.85rem,2.5rem)] text-ink">
+        <h1
+          class="text-display text-[clamp(1.75rem,2.6vw+0.85rem,2.5rem)] text-ink"
+          style={`view-transition-name: post-${post.id}`}
+        >
           {titleText}
         </h1>
 
@@ -223,10 +226,27 @@ const jsonLd = {
             <Content />
           </div>
 
-          <!-- Contribute / Edit on GitHub -->
+          <!-- Contribute / Cite / Edit on GitHub -->
           <div class="article-contribute pt-5 mt-6 border-t border-line flex flex-wrap items-center justify-between gap-3 text-meta">
             <span class="text-ink-muted">{t.blogContributeHint}</span>
-            <div class="flex flex-wrap items-center gap-4 font-mono-code shrink-0">
+            <div class="flex flex-wrap items-center gap-3.5 font-mono-code shrink-0">
+              <button
+                type="button"
+                class="text-ink-muted hover:text-ink bg-transparent border-0 p-0 cursor-pointer transition-colors duration-150"
+                data-copy-article-url={canonicalUrl}
+                data-copied-toast={t.blogLinkCopied}
+              >
+                {t.blogCopyUrl}
+              </button>
+              <button
+                type="button"
+                class="text-ink-muted hover:text-ink bg-transparent border-0 p-0 cursor-pointer transition-colors duration-150"
+                data-copy-article-cite={`[${titleText}](${canonicalUrl}) — ${t.heroName} (${formatDate(post.data.pubDate)})`}
+                data-copied-toast={t.blogCiteCopied}
+              >
+                {t.blogCopyCite}
+              </button>
+              <span class="w-px h-3.5 bg-line" aria-hidden="true"></span>
               <a
                 href={editGithubUrl}
                 target="_blank"
@@ -503,5 +523,21 @@ const jsonLd = {
         window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
       });
     }
+
+    // 6. Copy article URL / Markdown citation buttons
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-copy-article-url], [data-copy-article-cite]")
+      .forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = btn.dataset.copyArticleUrl || btn.dataset.copyArticleCite || "";
+          if (!text || !navigator.clipboard?.writeText) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            window.dispatchEvent(
+              new CustomEvent("site-toast", { detail: btn.dataset.copiedToast || linkCopiedText })
+            );
+          } catch {}
+        });
+      });
   </script>
 </BaseLayout>

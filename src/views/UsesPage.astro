@@ -15,16 +15,26 @@ const ogImage = `/assets/og/uses-${lang}.png`;
 const pageUrl = new URL(localizePath("/uses/", lang), SITE_META.siteUrl).toString();
 const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
 
+const allTools = USES_GROUPS.flatMap((group) => group.items);
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "WebPage",
+      "@type": "CollectionPage",
       name: t.pageTitleUses,
       description: t.usesDesc,
       url: pageUrl,
       inLanguage: lang === "zh" ? "zh-CN" : "en",
       image: new URL(ogImage, SITE_META.siteUrl).toString(),
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: allTools.map((item, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: item.name,
+          description: lang === "zh" ? item.noteZh : item.noteEn,
+        })),
+      },
     },
     {
       "@type": "BreadcrumbList",

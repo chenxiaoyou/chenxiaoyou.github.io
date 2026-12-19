@@ -74,6 +74,11 @@ function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
 
+function lerpAngle(a: number, b: number, t: number) {
+  const delta = ((((b - a) % 360) + 540) % 360) - 180;
+  return a + delta * t;
+}
+
 function clampCamera(focusPctX: number, focusPctY: number, scale: number) {
   if (scale <= 1.001) return { scale: 1, tx: 0, ty: 0 };
   const maxShift = 50 * (1 - 1 / scale);
@@ -180,7 +185,10 @@ export function initCoordinatesPage() {
   let activeCityIdx = 0;
   let activeLandmark: LandmarkPayload = cities[0].landmarks[0];
   let prevLandmark: LandmarkPayload | null = null;
+  let renderedListCityId: CityPayload["id"] = cities[0].id;
   let isPlaying = false;
+  let tourLegToIndex: number | null = null;
+  let tourPreloaded = false;
   let tourRafId: number | null = null;
   let lightboxOpen = false;
   let lightboxPoster = false;
@@ -229,27 +237,39 @@ export function initCoordinatesPage() {
     viewport?.classList.toggle("is-touring", isPlaying);
   };
 
-  const syncMapState = () => {
-    const city = getCity();
+  const applyCrosshair = (x: number, y: number) => {
     if (xhairH) {
-      xhairH.setAttribute("y1", String(city.mapY));
-      xhairH.setAttribute("y2", String(city.mapY));
+      xhairH.setAttribute("y1", y.toFixed(2));
+      xhairH.setAttribute("y2", y.toFixed(2));
     }
     if (xhairV) {
-      xhairV.setAttribute("x1", String(city.mapX));
-      xhairV.setAttribute("x2", String(city.mapX));
+      xhairV.setAttribute("x1", x.toFixed(2));
+      xhairV.setAttribute("x2", x.toFixed(2));
+    }
+  };
+
+  const syncMapState = () => {
+    const city = getCity();
+    if (tourLegToIndex === null) {
+      applyCrosshair(city.mapX, city.mapY);
     }
     legGroups.forEach((group, idx) => {
       const leg = ROUTE_LEGS[idx];
       if (!leg) return;
       const state =
-        activeCityIdx === 0 && !isPlaying
-          ? "overview"
-          : leg.toIndex === activeCityIdx
+        tourLegToIndex !== null
+          ? leg.toIndex === tourLegToIndex
             ? "active"
-            : leg.toIndex < activeCityIdx
+            : leg.toIndex < tourLegToIndex
               ? "traveled"
-              : "upcoming";
+              : "upcoming"
+          : activeCityIdx === 0 && !isPlaying
+            ? "overview"
+            : leg.toIndex === activeCityIdx
+              ? "active"
+              : leg.toIndex < activeCityIdx
+                ? "traveled"
+                : "upcoming";
       group.setAttribute("class", `map-leg map-leg--${state}`);
     });
     mapPins.forEach((pin) => {
@@ -263,8 +283,9 @@ export function initCoordinatesPage() {
       tab.setAttribute("aria-selected", String(active));
       tab.tabIndex = active ? 0 : -1;
     });
+    const arrowLimit = tourLegToIndex !== null ? tourLegToIndex : activeCityIdx;
     seqArrows.forEach((arrow, idx) => {
-      const lit = (activeCityIdx === 0 && !isPlaying) || idx + 1 <= activeCityIdx;
+      const lit = (activeCityIdx === 0 && !isPlaying) || idx + 1 <= arrowLimit;
       arrow.classList.toggle("is-lit", lit);
     });
     stamps.forEach((stamp) => {
@@ -275,6 +296,16 @@ export function initCoordinatesPage() {
   const renderLandmarkList = () => {
     if (!lmList) return;
     const city = getCity();
+    if (renderedListCityId === city.id && lmList.children.length === city.landmarks.length) {
+      Array.from(lmList.children).forEach((li, idx) => {
+        const lm = city.landmarks[idx];
+        const isSelected = lm?.id === activeLandmark.id;
+        li.classList.toggle("is-selected", isSelected);
+        li.querySelector<HTMLButtonElement>(".landmark-row__trigger")?.setAttribute("aria-pressed", String(isSelected));
+      });
+      return;
+    }
+    renderedListCityId = city.id;
     lmList.replaceChildren(
       ...city.landmarks.map((lm) => {
         const isSelected = lm.id === activeLandmark.id;
@@ -385,18 +416,35 @@ export function initCoordinatesPage() {
     if (pushHistory) syncCityUrl(city.id);
   };
 
-  const stopTour = () => {
+  const preloadTourImages = () => {
+    if (tourPreloaded) return;
+    tourPreloaded = true;
+    const useMobile = window.innerWidth <= 640;
+    supportsAvif().then((hasAvif) => {
+      for (const item of flatLandmarks) {
+        const base = useMobile ? mobileUrl(item.landmark.image) : item.landmark.image;
+        const img = new window.Image();
+        img.decoding = "async";
+        img.src = hasAvif ? toAvif(base) : toWebp(base);
+      }
+    });
+  };
+
+  const stopTour = (completed = false) => {
     if (tourRafId !== null) {
       window.cancelAnimationFrame(tourRafId);
       tourRafId = null;
     }
+    tourLegToIndex = null;
     if (isPlaying) {
       isPlaying = false;
       syncPlayUi();
     }
     applyPlane(0, 0, 0, 0);
     applyCamera(1, 0, 0);
-    applyProgress(0);
+    if (!completed) {
+      applyProgress(0);
+    }
     syncMapState();
   };
 
@@ -406,12 +454,29 @@ export function initCoordinatesPage() {
       return;
     }
 
+    preloadTourImages();
+
     const [yz, nj, bj, sz] = cities;
     const [leg1, leg2, leg3] = ROUTE_LEGS;
+    const leg1Start = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 0);
+    const leg1End = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 1);
+    const leg2Start = sampleQuad(leg2.p0, leg2.p1, leg2.p2, 0);
+    const leg2End = sampleQuad(leg2.p0, leg2.p1, leg2.p2, 1);
+    const leg3Start = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 0);
+    const leg3End = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 1);
+
     const startMs = performance.now();
     isPlaying = true;
+    tourLegToIndex = null;
+    applyProgress(0);
     syncPlayUi();
     syncMapState();
+
+    const setTourLeg = (next: number | null) => {
+      if (tourLegToIndex === next) return;
+      tourLegToIndex = next;
+      syncMapState();
+    };
 
     const showTourLandmark = (cityIdx: number, rawIdx: number) => {
       const city = cities[cityIdx];
@@ -431,13 +496,15 @@ export function initCoordinatesPage() {
 
     showTourLandmark(0, 0);
 
-    const LM_MS = 1600;
+    const LM_MS = 1450;
+    const ZOOM_ARRIVE = 1.42;
+    const ZOOM_DEPART = 1.46;
     const T_YZ_HOLD = yz.landmarks.length * LM_MS;
-    const T_LEG1_END = T_YZ_HOLD + 1300;
+    const T_LEG1_END = T_YZ_HOLD + 1350;
     const T_NJ_HOLD = T_LEG1_END + nj.landmarks.length * LM_MS;
     const T_LEG2_END = T_NJ_HOLD + 2200;
     const T_BJ_HOLD = T_LEG2_END + bj.landmarks.length * LM_MS;
-    const T_LEG3_END = T_BJ_HOLD + 2400;
+    const T_LEG3_END = T_BJ_HOLD + 2350;
     const T_SZ_HOLD = T_LEG3_END + sz.landmarks.length * LM_MS;
     const T_TOTAL = T_SZ_HOLD + 1000;
 
@@ -449,67 +516,86 @@ export function initCoordinatesPage() {
     const tick = (now: number) => {
       const elapsed = now - startMs;
       if (elapsed >= T_TOTAL) {
-        stopTour();
+        applyProgress(1);
+        stopTour(true);
         return;
       }
 
       applyProgress(elapsed / T_TOTAL);
 
       if (elapsed < T_YZ_HOLD) {
+        setTourLeg(null);
         cycle(0, elapsed, 0, T_YZ_HOLD);
-        const p = easeInOutCubic(Math.min(1, elapsed / 900));
-        const pose = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 0.02);
-        applyPlane(pose.x, pose.y, pose.angle, p);
-        const cam = clampCamera(yz.pctX, yz.pctY, lerp(1, 1.44, p));
+        const intro = easeInOutCubic(Math.min(1, elapsed / 950));
+        const drift = elapsed > 950 ? (elapsed - 950) / Math.max(1, T_YZ_HOLD - 950) : 0;
+        const scale = elapsed <= 950 ? lerp(1, ZOOM_ARRIVE, intro) : lerp(ZOOM_ARRIVE, ZOOM_DEPART, drift);
+        applyPlane(leg1Start.x, leg1Start.y, leg1Start.angle, intro);
+        const cam = clampCamera(yz.pctX, yz.pctY, scale);
         applyCamera(cam.scale, cam.tx, cam.ty);
       } else if (elapsed < T_LEG1_END) {
-        const progress = easeInOutCubic((elapsed - T_YZ_HOLD) / (T_LEG1_END - T_YZ_HOLD));
+        setTourLeg(1);
+        const raw = (elapsed - T_YZ_HOLD) / (T_LEG1_END - T_YZ_HOLD);
+        const progress = easeInOutCubic(raw);
         const pt = sampleQuad(leg1.p0, leg1.p1, leg1.p2, progress);
+        const scale = lerp(ZOOM_DEPART, ZOOM_ARRIVE, progress) - Math.sin(raw * Math.PI) * 0.12;
         applyPlane(pt.x, pt.y, pt.angle, 1);
-        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, 1.44);
+        applyCrosshair(pt.x, pt.y);
+        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, scale);
         applyCamera(cam.scale, cam.tx, cam.ty);
-        if (progress > 0.85) showTourLandmark(1, 0);
       } else if (elapsed < T_NJ_HOLD) {
+        setTourLeg(null);
         cycle(1, elapsed, T_LEG1_END, T_NJ_HOLD);
-        const pose = sampleQuad(leg2.p0, leg2.p1, leg2.p2, 0.01);
-        applyPlane(pose.x, pose.y, pose.angle, 0.95);
-        const cam = clampCamera(nj.pctX, nj.pctY, 1.44);
+        const holdElapsed = elapsed - T_LEG1_END;
+        const holdRatio = holdElapsed / (T_NJ_HOLD - T_LEG1_END);
+        const turnT = easeInOutCubic(Math.min(1, holdElapsed / 650));
+        const angle = lerpAngle(leg1End.angle, leg2Start.angle, turnT);
+        applyPlane(leg2Start.x, leg2Start.y, angle, 1);
+        const cam = clampCamera(nj.pctX, nj.pctY, lerp(ZOOM_ARRIVE, ZOOM_DEPART, holdRatio));
         applyCamera(cam.scale, cam.tx, cam.ty);
       } else if (elapsed < T_LEG2_END) {
+        setTourLeg(2);
         const raw = (elapsed - T_NJ_HOLD) / (T_LEG2_END - T_NJ_HOLD);
         const progress = easeInOutCubic(raw);
         const pt = sampleQuad(leg2.p0, leg2.p1, leg2.p2, progress);
-        const zoomDip = 1.44 - Math.sin(raw * Math.PI) * 0.28;
+        const scale = lerp(ZOOM_DEPART, ZOOM_ARRIVE, progress) - Math.sin(raw * Math.PI) * 0.28;
         applyPlane(pt.x, pt.y, pt.angle, 1);
-        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, zoomDip);
+        applyCrosshair(pt.x, pt.y);
+        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, scale);
         applyCamera(cam.scale, cam.tx, cam.ty);
-        if (raw > 0.88) showTourLandmark(2, 0);
       } else if (elapsed < T_BJ_HOLD) {
+        setTourLeg(null);
         cycle(2, elapsed, T_LEG2_END, T_BJ_HOLD);
-        const pose = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 0.01);
-        applyPlane(pose.x, pose.y, pose.angle, 0.95);
-        const cam = clampCamera(bj.pctX, bj.pctY, 1.42);
+        const holdElapsed = elapsed - T_LEG2_END;
+        const holdRatio = holdElapsed / (T_BJ_HOLD - T_LEG2_END);
+        const turnT = easeInOutCubic(Math.min(1, holdElapsed / 750));
+        const angle = lerpAngle(leg2End.angle, leg3Start.angle, turnT);
+        applyPlane(leg3Start.x, leg3Start.y, angle, 1);
+        const cam = clampCamera(bj.pctX, bj.pctY, lerp(ZOOM_ARRIVE, ZOOM_DEPART, holdRatio));
         applyCamera(cam.scale, cam.tx, cam.ty);
       } else if (elapsed < T_LEG3_END) {
+        setTourLeg(3);
         const raw = (elapsed - T_BJ_HOLD) / (T_LEG3_END - T_BJ_HOLD);
         const progress = easeInOutCubic(raw);
         const pt = sampleQuad(leg3.p0, leg3.p1, leg3.p2, progress);
-        const zoomDip = 1.42 - Math.sin(raw * Math.PI) * 0.28;
+        const scale = lerp(ZOOM_DEPART, ZOOM_ARRIVE, progress) - Math.sin(raw * Math.PI) * 0.28;
         applyPlane(pt.x, pt.y, pt.angle, 1);
-        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, zoomDip);
+        applyCrosshair(pt.x, pt.y);
+        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, scale);
         applyCamera(cam.scale, cam.tx, cam.ty);
-        if (raw > 0.88) showTourLandmark(3, 0);
       } else if (elapsed < T_SZ_HOLD) {
+        setTourLeg(null);
         cycle(3, elapsed, T_LEG3_END, T_SZ_HOLD);
-        const pose = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 0.99);
-        const fade = Math.max(0, 1 - (elapsed - T_LEG3_END) / 900);
-        applyPlane(pose.x, pose.y, pose.angle, fade);
-        const cam = clampCamera(sz.pctX, sz.pctY, 1.42);
+        const holdElapsed = elapsed - T_LEG3_END;
+        const holdRatio = holdElapsed / (T_SZ_HOLD - T_LEG3_END);
+        const fade = Math.max(0, 1 - holdElapsed / 900);
+        applyPlane(leg3End.x, leg3End.y, leg3End.angle, fade);
+        const cam = clampCamera(sz.pctX, sz.pctY, lerp(ZOOM_ARRIVE, ZOOM_DEPART, holdRatio));
         applyCamera(cam.scale, cam.tx, cam.ty);
       } else {
+        setTourLeg(null);
         const p = easeInOutCubic((elapsed - T_SZ_HOLD) / (T_TOTAL - T_SZ_HOLD));
         applyPlane(0, 0, 0, 0);
-        const cam = clampCamera(sz.pctX, sz.pctY, lerp(1.42, 1, p));
+        const cam = clampCamera(sz.pctX, sz.pctY, lerp(ZOOM_DEPART, 1, p));
         applyCamera(cam.scale, cam.tx, cam.ty);
       }
 

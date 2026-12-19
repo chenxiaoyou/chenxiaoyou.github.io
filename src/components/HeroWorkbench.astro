@@ -76,8 +76,9 @@ const stages = [
             {stage.code}
           </span>
           {idx < stages.length - 1 ? (
-            <span class="hidden md:inline font-mono-code text-meta text-ink-subtle" aria-hidden="true">
-              →
+            <span class="wb-connector hidden md:inline-flex items-center gap-1 font-mono-code text-meta text-ink-subtle" aria-hidden="true">
+              <span class="wb-connector__rail"></span>
+              <span>→</span>
             </span>
           ) : (
             <span class="wb-stage__dot w-2 h-2 rounded-full" aria-hidden="true"></span>
@@ -129,28 +130,62 @@ const stages = [
   .wb-stage {
     border-color: var(--border);
     background-color: var(--bg);
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-med) var(--ease-out);
   }
   .wb-stage__code {
     color: var(--ink-subtle);
   }
   .wb-stage__dot {
     background-color: var(--border-strong);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-med) var(--ease-out);
+  }
+  .wb-connector__rail {
+    display: inline-block;
+    width: 18px;
+    height: 1.5px;
+    border-radius: 999px;
+    background-color: var(--border-strong);
+    position: relative;
+    overflow: hidden;
+  }
+  .wb-connector__rail::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    transform: translateX(-100%);
+    opacity: 0;
   }
 
   .wb-stage[aria-pressed="true"] {
     border-color: var(--accent);
     background-color: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--accent-soft);
   }
   .wb-stage[aria-pressed="true"] .wb-stage__code {
     color: var(--accent);
   }
   .wb-stage[aria-pressed="true"] .wb-stage__dot {
     background-color: var(--wb-tone);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .wb-stage[aria-pressed="true"] .wb-connector {
+    color: var(--accent);
+  }
+  .wb-stage[aria-pressed="true"] .wb-connector__rail::after {
+    opacity: 1;
+    animation: wb-signal 1.5s var(--ease-out) infinite;
   }
 
   [data-workbench][data-mode="fault"][data-phase="blocked"] .wb-stage[data-wb-stage="2"] {
     border-color: #ef4444;
     background-color: rgba(239, 68, 68, 0.08);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
   }
   [data-workbench][data-mode="fault"][data-phase="blocked"] .wb-stage[data-wb-stage="2"] .wb-stage__code {
     color: #ef4444;
@@ -159,6 +194,16 @@ const stages = [
   [data-workbench][data-mode="fault"][data-phase="feedback"] .wb-stage[data-wb-stage="1"] {
     border-color: #f59e0b;
     background-color: rgba(245, 158, 11, 0.08);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+  }
+
+  @keyframes wb-signal {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
   }
 </style>
 

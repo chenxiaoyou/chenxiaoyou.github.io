@@ -108,7 +108,10 @@ const jsonLd = {
           ) : null}
         </div>
 
-        <h1 class="text-display text-[clamp(1.85rem,3vw+0.8rem,2.75rem)] text-ink">
+        <h1
+          class="text-display text-[clamp(1.85rem,3vw+0.8rem,2.75rem)] text-ink"
+          style={`view-transition-name: project-${project.slug}`}
+        >
           {name}
         </h1>
 
