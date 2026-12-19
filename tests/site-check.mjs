@@ -306,6 +306,8 @@ expect(distHome.includes('rel="preload"') && distHome.includes("inter-latin-wght
 expect(distHome.includes('property="og:image:alt"') && distHome.includes('name="twitter:image:alt"'), "homepage should emit og:image:alt and twitter:image:alt");
 expect((distHome.match(/<link rel="stylesheet"/g) || []).length === 1, "homepage should emit only 1 external stylesheet");
 expect(distHome.includes("/projects/mewcode/") && distHome.includes("/uses/"), "homepage should link project case studies and /uses/");
+expect(distHome.includes("发布演示") && distHome.includes('href="/blog/ci-quality-gate-as-a-product/"'), "release demo should link to the gate design");
+expect(distHomeEn.includes("Release demo") && distHomeEn.includes('href="/en/blog/ci-quality-gate-as-a-product/"'), "English release demo should link to localized gate design");
 expect(distHome.includes("data-stage-status-1") && distHome.includes("data-blueprint-note"), "homepage workbench and project blueprints should render interactive readouts");
 expect(distHome.includes('id="lang-banner"') && distHome.includes("themeMode"), "homepage should include language suggestion banner and theme mode tracking");
 expect(distHome.includes("data-nav-section") && distHome.includes("data-copy-email"), "homepage should wire navbar scroll-spy and email click-to-copy");
@@ -361,6 +363,11 @@ expect(!astroPostMdx.includes("RSS") && !astroPostMdx.includes("⌘K") && !astro
 
 // Preserved /coordinates/ verification
 expect(coordinatesView.includes("map-flow-arrow") && coordinatesView.includes("animateMotion"), "coordinates view should render map route arrows");
+for (const html of [distCoordinates, distCoordinatesEn]) {
+  expect((html.match(/class="landmark-row__trigger"/g) || []).length === 12, "all twelve landmarks should be in static HTML");
+  expect(html.includes('aria-controls="coord-map"') && html.includes('aria-valuenow="0"'), "map toggle and initial tour progress must be accessible");
+  expect(!/<picture id="coord-lb-picture"[^>]*>[\s\S]*?\ssrc(?:set)?=/.test(html.split('id="coord-lb-next"')[0]), "closed lightbox should not preload a full-size image");
+}
 expect(distCoordinates.includes("人生的坐标"), "built /coordinates/ should render heading");
 expect(distCoordinatesEn.includes("The Coordinates of Life"), "built /en/coordinates/ should render English heading");
 expect(distCoordinates.includes('rel="canonical" href="https://www.chenxiaoyou.com/coordinates/"'), "/coordinates/ should have canonical URL");

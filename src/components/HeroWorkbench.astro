@@ -1,5 +1,12 @@
 ---
+import Replay from "feather-icons/dist/icons/rotate-cw.svg";
+import Arrow from "feather-icons/dist/icons/arrow-right.svg";
+import ReturnArrow from "feather-icons/dist/icons/chevron-up.svg";
+import Check from "feather-icons/dist/icons/disc.svg";
+import Blocked from "feather-icons/dist/icons/x-circle.svg";
+import Pending from "feather-icons/dist/icons/circle.svg";
 import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
 
 export interface Props {
   lang?: Lang;
@@ -7,350 +14,72 @@ export interface Props {
 
 const { lang = "zh" } = Astro.props;
 const t = translations[lang];
-
-const stages = [
-  { id: 1, title: t.wbStage1Title, sub: t.wbStage1Sub, code: "contracts.ts" },
-  { id: 2, title: t.wbStage2Title, sub: t.wbStage2Sub, code: "pytest -m gate" },
-  { id: 3, title: t.wbStage3Title, sub: t.wbStage3Sub, code: "langfuse.trace" },
-];
+const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
+const icons = [Check, Blocked, Pending];
 ---
 
-<div
-  class="precision-card p-4 sm:p-5 space-y-3.5"
+<section
+  class="workbench"
   data-workbench
-  data-mode="release"
-  data-phase="idle"
-  data-active-stage="1"
-  data-status-idle={t.wbStatusIdle}
-  data-status-blocked={t.wbStatusBlocked}
-  data-status-feedback={t.wbStatusFeedback}
-  data-status-recovered={t.wbStatusRecovered}
+  data-phase="blocked"
   data-stage-status-1={t.wbStage1Status}
   data-stage-status-2={t.wbStage2Status}
   data-stage-status-3={t.wbStage3Status}
-  data-telemetry-idle="p95 142ms · 0 regressions · #a4f9"
-  data-telemetry-stage-1="schemas 42/42 · drift 0 · 18ms"
-  data-telemetry-stage-2="checks 128/128 · cov 94% · 2m14s"
-  data-telemetry-stage-3="p95 340ms · recall 94.2% · 0 alerts"
-  data-telemetry-blocked="exit 1 · p99 +38% · gate blocked"
-  data-telemetry-feedback="patch +1 test · rerunning"
-  data-telemetry-recovered="checks 129/129 · 0 alerts · ok"
-  aria-label={t.wbTitle}
+  aria-labelledby="wb-heading"
 >
-  <!-- Workbench Header -->
-  <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <span
-        class="wb-tone-dot w-2 h-2 rounded-full shrink-0"
-        aria-hidden="true"
-      ></span>
-      <span class="text-meta font-medium truncate text-ink">
-        {t.wbTitle}
-      </span>
+  <header>
+    <h2 id="wb-heading">{t.wbTitle}</h2>
+    <button type="button" data-replay>
+      {t.wbRunAgain} <Replay width="1em" height="1em" aria-hidden="true" />
+    </button>
+  </header>
+  <div class="pipeline">
+    <div class="stages">
+      {stages.map((title, idx) => {
+        const Icon = icons[idx];
+        return (
+          <button type="button" aria-pressed={String(idx === 1)} data-wb-stage={idx + 1}>
+            {title}
+            <Icon class="node" stroke-width="1.6" aria-hidden="true" />
+          </button>
+        );
+      })}
+      <ReturnArrow class="return-arrow" width="1em" height="1em" aria-hidden="true" />
     </div>
-
-    <div class="segmented-control" role="group" aria-label={t.wbTitle}>
-      <span class="segmented-control__thumb" aria-hidden="true"></span>
-      <button
-        type="button"
-        class="segmented-control__item"
-        data-wb-mode="release"
-        aria-pressed="true"
-      >
-        {t.wbRunRelease}
-      </button>
-      <button
-        type="button"
-        class="segmented-control__item"
-        data-wb-mode="fault"
-        aria-pressed="false"
-      >
-        {t.wbInjectFault}
-      </button>
-    </div>
-  </div>
-
-  <!-- Interactive 3-Stage Pipeline Grid -->
-  <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-2.5">
-    {stages.map((stage, idx) => (
-      <button
-        type="button"
-        data-wb-stage={stage.id}
-        class="wb-stage text-left rounded-[10px] border p-3.5 cursor-pointer transition-colors duration-150 flex flex-col justify-between gap-2"
-        aria-pressed={stage.id === 1 ? "true" : "false"}
-      >
-        <div class="flex items-center justify-between gap-2 w-full">
-          <span class="wb-stage__code font-mono-code text-meta tabular">
-            {stage.code}
-          </span>
-          {idx < stages.length - 1 ? (
-            <span class="wb-connector hidden md:inline-flex items-center gap-1 font-mono-code text-meta text-ink-subtle" aria-hidden="true">
-              <span class="wb-connector__rail"></span>
-              <span>→</span>
-            </span>
-          ) : (
-            <span class="wb-stage__dot w-2 h-2 rounded-full" aria-hidden="true"></span>
-          )}
-        </div>
-        <div class="space-y-0.5">
-          <div class="text-body font-medium text-ink">
-            {stage.title}
-          </div>
-          <div class="text-meta text-ink-muted">
-            {stage.sub}
-          </div>
-        </div>
-      </button>
-    ))}
-  </div>
-
-  <!-- Closed-loop SVG Topology Rail (Desktop) -->
-  <div class="wb-loopback hidden md:block relative z-10 -mt-1 pb-1" aria-hidden="true">
-    <svg viewBox="0 0 900 36" class="w-full h-[36px] block overflow-visible" fill="none">
-      <!-- Base forward rail -->
-      <line x1="150" y1="8" x2="750" y2="8" class="wb-rail-base" />
-      <!-- Active forward segments -->
-      <line x1="150" y1="8" x2="450" y2="8" class="wb-rail-seg wb-rail-seg--12" />
-      <line x1="450" y1="8" x2="750" y2="8" class="wb-rail-seg wb-rail-seg--23" />
-      <!-- Fault loopback arc: Stage 2 -> Stage 1 -->
-      <path d="M 450 8 C 450 28, 150 28, 150 8" class="wb-loop-arc" />
-      <path d="M 145 13 L 150 8 L 156 13" class="wb-loop-head" />
-      <!-- Stage alignment anchor dots -->
-      <circle cx="150" cy="8" r="3" class="wb-anchor wb-anchor--1" />
-      <circle cx="450" cy="8" r="3" class="wb-anchor wb-anchor--2" />
-      <circle cx="750" cy="8" r="3" class="wb-anchor wb-anchor--3" />
+    <svg class="rail" viewBox="0 0 900 36" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <line x1="150" y1="8" x2="750" y2="8" />
+      <path d="M 450 8 C 450 28, 150 28, 150 8" />
     </svg>
-    <span class="wb-loop-label font-mono-code">feedback loop · retry guard</span>
-  </div>
-
-  <!-- Live Status Readout Line -->
-  <div
-    class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 px-3 py-2 rounded-[8px] border border-line bg-bg text-ink-muted font-mono-code text-meta"
-    role="status"
-    aria-live="polite"
-  >
-    <div class="flex items-start sm:items-center gap-2 min-w-0">
-      <span class="wb-tone-prompt shrink-0" aria-hidden="true">&gt;</span>
-      <span class="wb-status-text min-w-0 break-words leading-relaxed sm:leading-normal" data-wb-status>
-        {t.wbStatusIdle}
-      </span>
+    <div class="timeline font-mono-code" aria-hidden="true">
+      {["0s", "10s", "20s", "30s"].map((time) => <span>{time}</span>)}
     </div>
-    <span
-      class="wb-telemetry sm:ml-auto shrink-0 tabular"
-      data-wb-telemetry
-    >
-      p95 142ms · 0 regressions · #a4f9
-    </span>
   </div>
-</div>
-
-<style>
-  [data-workbench] {
-    --wb-tone: var(--status);
-  }
-  [data-workbench][data-mode="fault"][data-phase="blocked"] {
-    --wb-tone: #ef4444;
-  }
-  [data-workbench][data-mode="fault"][data-phase="feedback"] {
-    --wb-tone: #f59e0b;
-  }
-
-  .wb-tone-dot {
-    background-color: var(--wb-tone);
-  }
-  .wb-tone-prompt {
-    color: var(--wb-tone);
-  }
-
-  .wb-stage {
-    border-color: var(--border);
-    background-color: var(--bg);
-    transition:
-      border-color var(--dur-fast) var(--ease-out),
-      background-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-med) var(--ease-out);
-  }
-  .wb-stage__code {
-    color: var(--ink-subtle);
-  }
-  .wb-stage__dot {
-    background-color: var(--border-strong);
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-med) var(--ease-out);
-  }
-  .wb-connector__rail {
-    display: inline-block;
-    width: 18px;
-    height: 1.5px;
-    border-radius: 999px;
-    background-color: var(--border-strong);
-    position: relative;
-    overflow: hidden;
-  }
-  .wb-connector__rail::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-
-  .wb-stage[aria-pressed="true"] {
-    border-color: var(--accent);
-    background-color: var(--accent-soft);
-    box-shadow: 0 0 0 1px var(--accent-soft);
-  }
-  .wb-stage[aria-pressed="true"] .wb-stage__code {
-    color: var(--accent);
-  }
-  .wb-stage[aria-pressed="true"] .wb-stage__dot {
-    background-color: var(--wb-tone);
-    box-shadow: 0 0 0 4px var(--accent-soft);
-  }
-  .wb-stage[aria-pressed="true"] .wb-connector {
-    color: var(--accent);
-  }
-  .wb-stage[aria-pressed="true"] .wb-connector__rail::after {
-    opacity: 1;
-    animation: wb-signal 1.5s var(--ease-out) infinite;
-  }
-
-  [data-workbench][data-mode="fault"][data-phase="blocked"] .wb-stage[data-wb-stage="2"] {
-    border-color: #ef4444;
-    background-color: rgba(239, 68, 68, 0.08);
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
-  }
-  [data-workbench][data-mode="fault"][data-phase="blocked"] .wb-stage[data-wb-stage="2"] .wb-stage__code {
-    color: #ef4444;
-  }
-
-  [data-workbench][data-mode="fault"][data-phase="feedback"] .wb-stage[data-wb-stage="1"] {
-    border-color: #f59e0b;
-    background-color: rgba(245, 158, 11, 0.08);
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
-  }
-
-  @keyframes wb-signal {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
-  }
-</style>
+  <footer>
+    <span role="status" class="font-mono-code">{t.wbStage2Status}</span>
+    <a href={localizePath("/blog/ci-quality-gate-as-a-product/", lang)}>
+      {t.wbDesign} <Arrow width="1.1em" height="1.1em" aria-hidden="true" />
+    </a>
+  </footer>
+</section>
 
 <script>
+  import { prefersReducedMotion } from "@/lib/theme";
+
   document.querySelectorAll<HTMLElement>("[data-workbench]").forEach((root) => {
-    const modeBtns = root.querySelectorAll<HTMLButtonElement>("[data-wb-mode]");
-    const stageBtns = root.querySelectorAll<HTMLButtonElement>("[data-wb-stage]");
-    const statusEl = root.querySelector<HTMLElement>("[data-wb-status]");
-    const telemetryEl = root.querySelector<HTMLElement>("[data-wb-telemetry]");
-    const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    let timers: number[] = [];
-
-    const setStatus = (text: string, telemetry: string) => {
-      if (statusEl) {
-        statusEl.textContent = text;
-        if (!reduced()) {
-          statusEl.classList.remove("wb-status-swap");
-          void statusEl.offsetWidth;
-          statusEl.classList.add("wb-status-swap");
-        }
-      }
-      if (telemetryEl && telemetry) telemetryEl.textContent = telemetry;
-    };
-
-    const clearTimers = () => {
-      for (const id of timers) window.clearTimeout(id);
-      timers = [];
-    };
-
-    const setActiveStage = (stage: number) => {
-      root.dataset.activeStage = String(stage);
-      stageBtns.forEach((btn) => {
-        btn.setAttribute("aria-pressed", String(Number(btn.dataset.wbStage) === stage));
-      });
-    };
-
-    const setState = (mode: "release" | "fault", phase: "idle" | "blocked" | "feedback" | "recovered") => {
-      root.dataset.mode = mode;
+    const buttons = root.querySelectorAll<HTMLButtonElement>("[data-wb-stage]");
+    const status = root.querySelector<HTMLElement>('[role="status"]')!;
+    let timer: number;
+    const show = (stage: string, phase = "blocked") => {
+      clearTimeout(timer);
       root.dataset.phase = phase;
-      modeBtns.forEach((btn) => {
-        btn.setAttribute("aria-pressed", String(btn.dataset.wbMode === mode));
-      });
-      const statusKey =
-        mode === "release"
-          ? "statusIdle"
-          : phase === "blocked"
-            ? "statusBlocked"
-            : phase === "feedback"
-              ? "statusFeedback"
-              : "statusRecovered";
-      const telemetryKey =
-        mode === "release"
-          ? "telemetryIdle"
-          : phase === "blocked"
-            ? "telemetryBlocked"
-            : phase === "feedback"
-              ? "telemetryFeedback"
-              : "telemetryRecovered";
-      setStatus(root.dataset[statusKey] || "", root.dataset[telemetryKey] || "");
+      buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.wbStage === stage)));
+      status.textContent = root.getAttribute(`data-stage-status-${stage}`);
     };
-
-    modeBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        clearTimers();
-        if (btn.dataset.wbMode === "release") {
-          setState("release", "idle");
-          setActiveStage(1);
-          if (reduced()) {
-            setActiveStage(3);
-            return;
-          }
-          timers.push(
-            window.setTimeout(() => setActiveStage(2), 450),
-            window.setTimeout(() => setActiveStage(3), 950)
-          );
-        } else {
-          setState("fault", "blocked");
-          setActiveStage(2);
-          if (reduced()) {
-            setState("fault", "recovered");
-            setActiveStage(3);
-            return;
-          }
-          timers.push(
-            window.setTimeout(() => {
-              setState("fault", "feedback");
-              setActiveStage(1);
-            }, 1500),
-            window.setTimeout(() => {
-              setState("fault", "recovered");
-              setActiveStage(3);
-            }, 3100)
-          );
-        }
-      });
-    });
-
-    stageBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        clearTimers();
-        const stage = Number(btn.dataset.wbStage) || 1;
-        root.dataset.mode = "release";
-        root.dataset.phase = "idle";
-        modeBtns.forEach((m) => {
-          m.setAttribute("aria-pressed", String(m.dataset.wbMode === "release"));
-        });
-        setActiveStage(stage);
-        setStatus(
-          root.getAttribute(`data-stage-status-${stage}`) || root.dataset.statusIdle || "",
-          root.getAttribute(`data-telemetry-stage-${stage}`) || root.dataset.telemetryIdle || ""
-        );
-      });
+    buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.wbStage!)));
+    root.querySelector("[data-replay]")?.addEventListener("click", () => {
+      if (prefersReducedMotion()) return show("2");
+      show("1", "checking");
+      timer = window.setTimeout(() => show("2"), 1200);
     });
   });
 </script>

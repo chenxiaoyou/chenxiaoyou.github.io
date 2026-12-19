@@ -26,6 +26,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
     "@types/node": "^24.0.0",
+    "feather-icons": "^4.29.2",
     "typescript": "^5.9.0"
   }
 }

@@ -1,5 +1,8 @@
 ---
 import "@/styles/coordinates.css";
+import MapIcon from "feather-icons/dist/icons/map.svg";
+import ChevronLeft from "feather-icons/dist/icons/chevron-left.svg";
+import ChevronRight from "feather-icons/dist/icons/chevron-right.svg";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { COORDINATES, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
@@ -86,10 +89,13 @@ const initialLandmark = initialCity.landmarks[0];
 const totalLandmarks = COORDINATES.reduce((sum, c) => sum + c.landmarks.length, 0);
 const routeText = COORDINATES.map((c) => (lang === "zh" ? c.shortLabelZh : c.shortLabelEn)).join(" → ");
 
+const phoneMedia = "(max-width: 440px) and (max-resolution: 2dppx)";
+const firstPhoneImage = toAvif(mobileUrl(initialLandmark.image));
+const featureSizes = "(max-width: 640px) 100vw, (max-width: 960px) 93vw, 545px";
 const coordPayload = {
   cities: COORDINATES.map((city) => ({
     id: city.id,
-    tab: t[city.tabKey],
+    season: t[city.titleKey].split(" · ")[1],
     title: t[city.titleKey],
     period: t[city.periodKey],
     coordsLabel: city.coordsLabel,
@@ -111,6 +117,7 @@ const coordPayload = {
   labels: {
     play: t.coordPlay,
     pause: t.coordPause,
+    resume: t.coordResume,
     heading: t.coordHeading,
     filmTitle: t.coordFilmTitle,
     filmMeta: t.coordFilmMeta,
@@ -155,6 +162,8 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="coordinates"
 >
+  <link slot="head" rel="preload" as="image" type="image/avif" media={phoneMedia}
+    href={firstPhoneImage} fetchpriority="high" />
   <section
     class="coordinates-page"
     id="coordinates"
@@ -170,17 +179,40 @@ const jsonLd = {
       </header>
 
       <div class="coord-workbench">
-        <!-- LEFT COLUMN: Concrete City Landmarks -->
+        <div class="coord-route">
+          <div class="coord-map-sequence" role="tablist" aria-label={routeText}>
+            {coordPayload.cities.map((city, idx) => (
+              <button
+                id={`coord-tab-${city.id}`}
+                type="button"
+                role="tab"
+                tabindex={idx === 0 ? 0 : -1}
+                aria-selected={idx === 0 ? "true" : "false"}
+                aria-controls="coordinate-panel"
+                class="coord-map-sequence__btn"
+              >
+                {city.shortLabel}
+              </button>
+            ))}
+          </div>
+          <button id="coord-map-toggle" type="button" aria-controls="coord-map" aria-expanded="false">
+            <MapIcon width="19" height="19" stroke-width="1.6" aria-hidden="true" />
+            <span>{t.coordMap}</span><span>{t.coordArt}</span>
+          </button>
+        </div>
+
         <div
           class="coord-landmarks"
           id="coordinate-panel"
           role="tabpanel"
           aria-labelledby={`coord-tab-${initialCity.id}`}
-          aria-live="polite"
         >
           <div class="coord-city-head">
             <div class="coord-city-head__main">
-              <h2 class="section__title" id="coord-city-title">{t[initialCity.titleKey]}</h2>
+              <h2 class="section__title">
+                <span id="coord-city-title">{coordPayload.cities[0].shortLabel}</span>
+                <span id="coord-season">{coordPayload.cities[0].season}</span>
+              </h2>
               <p class="coord-city-head__period tabular" id="coord-city-period">{t[initialCity.periodKey]}</p>
             </div>
             <span class="coord-city-head__gps tabular" id="coord-city-gps">{initialCity.coordsLabel}</span>
@@ -201,11 +233,13 @@ const jsonLd = {
               title={t.coordExpandAria}
             >
               <picture id="coord-feature-prev" hidden>
-                <source type="image/avif" srcset="" sizes="(max-width: 640px) 100vw, 720px" />
-                <source type="image/webp" srcset="" sizes="(max-width: 640px) 100vw, 720px" />
+                <source media={phoneMedia} type="image/avif" />
+                <source media={phoneMedia} type="image/webp" />
+                <source type="image/avif" sizes={featureSizes} />
+                <source type="image/webp" sizes={featureSizes} />
                 <img
                   class="landmark-feature__img landmark-feature__img--preparing"
-                  src=""
+                  sizes={featureSizes}
                   alt=""
                   width="1440"
                   height="810"
@@ -214,21 +248,23 @@ const jsonLd = {
                 />
               </picture>
               <picture id="coord-feature-current">
+                <source media={phoneMedia} type="image/avif" srcset={firstPhoneImage} />
+                <source media={phoneMedia} type="image/webp" srcset={toWebp(mobileUrl(initialLandmark.image))} />
                 <source
                   type="image/avif"
                   srcset={`${toAvif(mobileUrl(initialLandmark.image))} 720w, ${toAvif(initialLandmark.image)} 1440w`}
-                  sizes="(max-width: 640px) 100vw, 720px"
+                  sizes={featureSizes}
                 />
                 <source
                   type="image/webp"
                   srcset={`${toWebp(mobileUrl(initialLandmark.image))} 720w, ${toWebp(initialLandmark.image)} 1440w`}
-                  sizes="(max-width: 640px) 100vw, 720px"
+                  sizes={featureSizes}
                 />
                 <img
                   class="landmark-feature__img landmark-feature__img--current"
                   src={initialLandmark.image}
                   srcset={`${mobileUrl(initialLandmark.image)} 720w, ${initialLandmark.image} 1440w`}
-                  sizes="(max-width: 640px) 100vw, 720px"
+                  sizes={featureSizes}
                   alt={t[initialLandmark.altKey]}
                   width="1440"
                   height="810"
@@ -255,12 +291,43 @@ const jsonLd = {
             </figcaption>
           </figure>
 
+          <div class="coord-player">
+            <button
+              type="button"
+              id="coord-play-btn"
+              class="coord-map-play"
+              aria-pressed="false"
+            >
+              <svg id="coord-play-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.2 2.8 13 8l-8.8 5.2Z" fill="currentColor" />
+              </svg>
+              <svg id="coord-pause-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" hidden>
+                <rect x="3.5" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
+                <rect x="9.3" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
+              </svg>
+              <span id="coord-play-label">{t.coordPlay}</span>
+            </button>
+            <div id="coord-progress-track" class="coord-tour-progress" role="progressbar"
+              aria-label={t.coordTourProgress} aria-valuenow="0">
+              <div class="coord-tour-progress__fill"></div>
+            </div>
+            <span class="font-mono-code" id="coord-counter" aria-live="polite">01 / {totalLandmarks}</span>
+            <div class="coord-steps">
+              <button type="button" id="coord-prev" aria-label={t.coordLightboxPrev}>
+                <ChevronLeft width="18" height="18" aria-hidden="true" />
+              </button>
+              <button type="button" id="coord-next" aria-label={t.coordLightboxNext}>
+                <ChevronRight width="18" height="18" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
           <ul class="landmark-list" id="coord-landmark-list" aria-label={t.coordLandmarksAria}>
-            {initialCity.landmarks.map((lm, idx) => {
+            {COORDINATES.flatMap((city) => city.landmarks).map((lm, idx) => {
               const isSelected = idx === 0;
               const tSrc = thumbUrl(lm.image);
               return (
-                <li class:list={["landmark-row", isSelected && "is-selected"]}>
+                <li hidden={!initialCity.landmarks.includes(lm)} class:list={["landmark-row", isSelected && "is-selected"]}>
                   <button
                     type="button"
                     class="landmark-row__trigger"
@@ -292,40 +359,10 @@ const jsonLd = {
         </div>
 
         <!-- RIGHT COLUMN: Sticky Interactive Geographic Map -->
-        <aside class="coord-map-aside">
+        <aside class="coord-map-aside" id="coord-map">
           <div class="coord-map-card">
             <div class="coord-map-card__head">
               <span class="coord-map-card__title">{t.coordMapTitle}</span>
-              <div class="coord-map-card__actions">
-                <button
-                  type="button"
-                  id="coord-play-btn"
-                  class="coord-map-play"
-                  aria-pressed="false"
-                >
-                  <svg id="coord-play-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M4.2 2.8 13 8l-8.8 5.2Z" fill="currentColor" />
-                  </svg>
-                  <svg id="coord-pause-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" hidden>
-                    <rect x="3.5" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
-                    <rect x="9.3" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
-                  </svg>
-                  <span id="coord-play-label">{t.coordPlay}</span>
-                </button>
-                <button type="button" id="coord-next-city-btn" class="coord-map-next">
-                  <span>{t.coordNextCity}</span>
-                  <span aria-hidden="true">→</span>
-                </button>
-              </div>
-            </div>
-
-            <div
-              id="coord-progress-track"
-              class="coord-tour-progress"
-              role="progressbar"
-              aria-label={t.coordTourProgress}
-            >
-              <div id="coord-progress-bar" class="coord-tour-progress__fill"></div>
             </div>
 
             <div class="coord-map-stage" role="region" aria-label={t.coordMapAria}>
@@ -452,26 +489,6 @@ const jsonLd = {
             </div>
 
             <div class="coord-map-card__foot">
-              <div class="coord-map-sequence" role="tablist" aria-label={t.coordMapHint}>
-                {COORDINATES.map((city, idx) => (
-                  <span class="coord-map-sequence__step">
-                    {idx > 0 ? (
-                      <span class="coord-map-sequence__arrow is-lit" aria-hidden="true">→</span>
-                    ) : null}
-                    <button
-                      id={`coord-tab-${city.id}`}
-                      type="button"
-                      role="tab"
-                      tabindex={idx === 0 ? 0 : -1}
-                      aria-selected={idx === 0 ? "true" : "false"}
-                      aria-controls="coordinate-panel"
-                      class:list={["coord-map-sequence__btn", idx === 0 && "is-active"]}
-                    >
-                      {lang === "zh" ? city.shortLabelZh : city.shortLabelEn}
-                    </button>
-                  </span>
-                ))}
-              </div>
               <p class="coord-map-card__source">{t.coordMapSource}</p>
             </div>
           </div>
@@ -491,18 +508,18 @@ const jsonLd = {
             <source
               type="image/avif"
               srcset="/assets/coordinates/mobile/poster.avif 720w, /assets/coordinates/poster.avif 1440w"
-              sizes="(max-width: 640px) 100vw, 720px"
+              sizes="(max-width: 960px) calc(100vw - 80px), 310px"
             />
             <source
               type="image/webp"
               srcset="/assets/coordinates/mobile/poster.webp 720w, /assets/coordinates/poster.webp 1440w"
-              sizes="(max-width: 640px) 100vw, 720px"
+              sizes="(max-width: 960px) calc(100vw - 80px), 310px"
             />
             <img
               class="mural__poster"
               src="/assets/coordinates/poster.jpg"
               srcset="/assets/coordinates/mobile/poster.jpg 720w, /assets/coordinates/poster.jpg 1440w"
-              sizes="(max-width: 640px) 100vw, 720px"
+              sizes="(max-width: 960px) calc(100vw - 80px), 310px"
               alt={t.coordPosterAlt}
               width="1440"
               height="810"
@@ -607,11 +624,10 @@ const jsonLd = {
 
           <div class="lightbox__frame">
             <picture id="coord-lb-picture">
-              <source type="image/avif" srcset={toAvif(initialLandmark.image)} />
-              <source type="image/webp" srcset={toWebp(initialLandmark.image)} />
+              <source type="image/avif" />
+              <source type="image/webp" />
               <img
                 class="lightbox__img"
-                src={initialLandmark.image}
                 alt={t[initialLandmark.altKey]}
                 width="1440"
                 height="810"
