@@ -20,7 +20,7 @@ function hasLighthouse() {
 }
 
 if (!hasLighthouse()) {
-  const msg = "Lighthouse CLI not found globally. Install with: npm i -g lighthouse";
+  const msg = "Lighthouse CLI not found. Run npm ci to install the locked development dependencies.";
   if (process.env.CI === "true") {
     console.error(msg);
     process.exit(1);
@@ -30,32 +30,46 @@ if (!hasLighthouse()) {
   process.exit(0);
 }
 
-const server = spawn("npx", ["astro", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
+const server = spawn(process.execPath, ["node_modules/astro/astro.js", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
   env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" },
   stdio: "ignore",
 });
 
 await new Promise((r) => setTimeout(r, 1500));
 
+function audit(route) {
+  const url = `http://127.0.0.1:${PORT}${route}`;
+  const out = execFileSync(
+    "lighthouse",
+    [
+      url,
+      "--quiet",
+      "--chrome-flags=--headless=new --no-sandbox --disable-gpu",
+      "--output=json",
+      "--only-categories=performance,accessibility,best-practices,seo",
+    ],
+    { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
+  );
+  const report = JSON.parse(out);
+  return Object.fromEntries(
+    Object.entries(report.categories).map(([key, category]) => [key, Math.round((category.score ?? 0) * 100)])
+  );
+}
+
 try {
   const failed = [];
   for (const route of ROUTES) {
-    const url = `http://127.0.0.1:${PORT}${route}`;
-    const out = execFileSync(
-      "lighthouse",
-      [
-        url,
-        "--quiet",
-        "--chrome-flags=--headless=new --no-sandbox --disable-gpu",
-        "--output=json",
-        "--only-categories=performance,accessibility,best-practices,seo",
-      ],
-      { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
-    );
-    const report = JSON.parse(out);
-    for (const [key, cat] of Object.entries(report.categories)) {
-      const score = Math.round((cat.score ?? 0) * 100);
+    const scores = audit(route);
+    const runs = [scores];
+    // Performance varies with runner load. Confirm a low score using the median of three runs.
+    if (scores.performance < THRESHOLD) runs.push(audit(route), audit(route));
+    for (const key of Object.keys(scores)) {
+      const values = runs.map((run) => run[key]).sort((a, b) => a - b);
+      const score = key === "performance" ? values[Math.floor(values.length / 2)] : values[0];
       console.log(`Lighthouse ${route} ${key}: ${score}`);
+      if (key === "performance" && runs.length > 1) {
+        console.log(`  performance samples: ${runs.map((run) => run.performance).join(", ")}`);
+      }
       if (score < THRESHOLD) failed.push(`${route} ${key}=${score} (<${THRESHOLD})`);
     }
   }

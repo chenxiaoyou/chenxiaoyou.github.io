@@ -62,7 +62,7 @@
 
 /* ==========================================================================
    Proposal B: Obsidian Precision (Linear-inspired Design System)
-   Light: Titanium Mist (#F6F7F9) · Carbon Ink (#0F1115) · Precision Sky (#0284C7)
+   Light: Titanium Mist (#F6F7F9) · Carbon Ink (#0F1115) · Precision Sky (#0369A1)
    Dark:  Obsidian (#08090A)      · Chalk Ink (#F7F8F8)  · Titanium Sky (#38BDF8)
    Typography: Strictly 2 font families (Inter Variable + Fira Code) + CJK sans
    Scale: Exempted Hero H1 & Navbar wordmark + 3 body steps (--text-heading / body / sm)
@@ -117,8 +117,8 @@
   --border-strong: #c8cfd9;
   --rule: #e2e5ec;
   --rule-strong: #c8cfd9;
-  --accent: #0284c7;
-  --accent-hover: #0369a1;
+  --accent: #0369a1;
+  --accent-hover: #075985;
   --accent-ink: #ffffff;
   --accent-soft: rgba(2, 132, 199, 0.09);
   --accent-ring: rgba(2, 132, 199, 0.28);
@@ -908,10 +908,6 @@
 .home-hero, .site-container:has(> .hero-cases),
 :root:has(.home-hero) .site-nav .site-container {
   --container: 1480px;
-}
-
-:root:not([data-theme="dark"]):has(.home-hero) {
-  --accent: #0369a1;
 }
 
 @media (min-width: 1024px) {

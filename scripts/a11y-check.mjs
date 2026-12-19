@@ -1,4 +1,7 @@
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
+import axe from "axe-core";
+import { launch } from "chrome-launcher";
+import puppeteer from "puppeteer-core";
 
 const PORT = 4323;
 const ROUTES = [
@@ -9,43 +12,44 @@ const ROUTES = [
   "/projects/mewcode/",
   "/uses/",
   "/coordinates/",
+  "/en/coordinates/",
 ];
 
-function hasAxe() {
-  try {
-    execFileSync("which", ["axe"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-if (!hasAxe()) {
-  const msg = "@axe-core/cli not found globally. Install with: npm i -g @axe-core/cli";
-  if (process.env.CI === "true") {
-    console.error(msg);
-    process.exit(1);
-  }
-  console.log(msg);
-  console.log("Skipping accessibility audit cleanly.");
-  process.exit(0);
-}
-
-const server = spawn("npx", ["astro", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
+const server = spawn(process.execPath, ["node_modules/astro/astro.js", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
   env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" },
   stdio: "ignore",
 });
 
-await new Promise((r) => setTimeout(r, 1500));
-
+let chrome;
+let browser;
 try {
-  const urls = ROUTES.map((route) => `http://127.0.0.1:${PORT}${route}`);
-  execFileSync(
-    "axe",
-    [...urls, "--chrome-options=headless=new,no-sandbox,disable-gpu", "--exit"],
-    { stdio: "inherit" }
-  );
-  console.log(`axe accessibility check passed across ${ROUTES.length} routes.`);
+  await new Promise((r) => setTimeout(r, 1500));
+  // Use the installed Chrome via DevTools, so no version-coupled ChromeDriver is needed.
+  chrome = await launch({ chromeFlags: ["--headless=new", "--no-sandbox", "--disable-gpu"] });
+  browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${chrome.port}` });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  await page.emulateMediaFeatures([
+    { name: "prefers-color-scheme", value: "light" },
+    { name: "prefers-reduced-motion", value: "reduce" },
+  ]);
+  let failures = 0;
+  for (const route of ROUTES) {
+    const response = await page.goto(`http://127.0.0.1:${PORT}${route}`, { waitUntil: "load" });
+    if (!response?.ok()) throw new Error(`Could not load ${route}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(axe.source);
+    const result = await page.evaluate(() => window.axe.run());
+    console.log(`axe ${route}: ${result.violations.length} violations`);
+    for (const violation of result.violations) {
+      console.error(`${violation.id}: ${violation.help}`);
+      for (const node of violation.nodes) console.error(`  ${node.target.join(" ")} ${node.failureSummary}`);
+    }
+    failures += result.violations.length;
+  }
+  if (failures) process.exitCode = 1;
 } finally {
+  await browser?.disconnect();
+  await chrome?.kill();
   server.kill("SIGTERM");
 }

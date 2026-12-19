@@ -49,8 +49,6 @@ jobs:
         run: npm ci
       - name: Build site
         run: npm run build
-      - name: Install Lighthouse and axe CLI
-        run: npm install -g lighthouse @axe-core/cli
       - name: Run Lighthouse budget checks
         run: npm run audit:lh
       - name: Run axe accessibility checks

@@ -164,6 +164,9 @@ const jsonLd = {
 >
   <link slot="head" rel="preload" as="image" type="image/avif" media={phoneMedia}
     href={firstPhoneImage} fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" type="image/avif" media={`not all and ${phoneMedia}`}
+    imagesrcset={`${firstPhoneImage} 720w, ${toAvif(initialLandmark.image)} 1440w`}
+    imagesizes={featureSizes} fetchpriority="high" />
   <section
     class="coordinates-page"
     id="coordinates"
@@ -268,7 +271,6 @@ const jsonLd = {
                   alt={t[initialLandmark.altKey]}
                   width="1440"
                   height="810"
-                  decoding="async"
                   fetchpriority="high"
                 />
               </picture>
@@ -343,6 +345,7 @@ const jsonLd = {
                           width="192"
                           height="108"
                           loading="lazy"
+                          fetchpriority="low"
                           decoding="async"
                         />
                       </picture>
@@ -524,6 +527,7 @@ const jsonLd = {
               width="1440"
               height="810"
               loading="lazy"
+              fetchpriority="low"
               decoding="async"
             />
           </picture>

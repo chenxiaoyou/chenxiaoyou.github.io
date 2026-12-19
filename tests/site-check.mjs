@@ -176,7 +176,7 @@ expect(
   "global.css should define metric-matched Inter Fallback font face"
 );
 expect(globalCss.includes("--bg: #f6f7f9"), "light theme should define Titanium Mist background");
-expect(globalCss.includes("--accent: #0284c7"), "light theme should define Precision Sky accent");
+expect(globalCss.includes("--accent: #0369a1"), "light theme should define an accessible Precision Sky accent");
 expect(globalCss.includes('[data-theme="dark"]'), "global.css should define dark theme");
 expect(globalCss.includes("--bg: #08090a"), "dark theme should define Obsidian background");
 expect(globalCss.includes("--accent: #38bdf8"), "dark theme should define Cold Titanium Sky accent");
@@ -367,6 +367,9 @@ expect(coordinatesView.includes("map-flow-arrow") && coordinatesView.includes("a
 for (const html of [distCoordinates, distCoordinatesEn]) {
   expect((html.match(/class="landmark-row__trigger"/g) || []).length === 12, "all twelve landmarks should be in static HTML");
   expect(html.includes('aria-controls="coord-map"') && html.includes('aria-valuenow="0"'), "map toggle and initial tour progress must be accessible");
+  const initialArt = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
+  expect(initialArt.includes('fetchpriority="high"') && !initialArt.includes('loading="lazy"'), "initial artwork should be eager and high priority");
+  expect(html.includes('rel="preload" as="image"') && html.includes('imagesrcset="/assets/coordinates/mobile/yangzhou.avif 720w'), "responsive initial artwork should be preloaded");
   expect(!/<picture id="coord-lb-picture"[^>]*>[\s\S]*?\ssrc(?:set)?=/.test(html.split('id="coord-lb-next"')[0]), "closed lightbox should not preload a full-size image");
 }
 expect(distCoordinates.includes("人生的坐标"), "built /coordinates/ should render heading");

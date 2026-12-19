@@ -118,7 +118,7 @@ export function initCoordinatesPage() {
   const compact = window.matchMedia("(max-width: 960px)");
   const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
   const canvas = root.querySelector<HTMLCanvasElement>(".season-canvas");
-  const atmosphere = canvas ? createSeasonAtmosphere(canvas, cities[0].id) : null;
+  let atmosphere: ReturnType<typeof createSeasonAtmosphere> | null = null;
 
   const panel = document.getElementById("coordinate-panel");
   const cityTitle = document.getElementById("coord-city-title");
@@ -194,8 +194,15 @@ export function initCoordinatesPage() {
   let lightboxOpener: HTMLElement | null = null;
   let touchStart: { x: number; y: number } | null = null;
 
-  const syncAtmosphere = () => atmosphere?.setPaused(lightboxOpen || pausedAt !== null || (compact.matches && !isPlaying));
+  const syncAtmosphere = () => {
+    const paused = motionMq.matches || lightboxOpen || pausedAt !== null || (compact.matches && !isPlaying);
+    if (!paused && canvas && !atmosphere) {
+      atmosphere = createSeasonAtmosphere(canvas, cities[activeCityIdx].id);
+    }
+    atmosphere?.setPaused(paused);
+  };
   compact.addEventListener("change", syncAtmosphere);
+  motionMq.addEventListener("change", syncAtmosphere);
   syncAtmosphere();
 
   const getCity = () => cities[activeCityIdx] ?? cities[0];
@@ -238,6 +245,7 @@ export function initCoordinatesPage() {
     pauseIcon?.toggleAttribute("hidden", !isPlaying);
     if (playLabel) playLabel.textContent = isPlaying ? payload.labels.pause
       : pausedAt !== null ? payload.labels.resume : payload.labels.play;
+    root.classList.toggle("is-playing", isPlaying);
     root.classList.toggle("is-paused", pausedAt !== null);
     viewport?.classList.toggle("is-touring", isPlaying || pausedAt !== null);
     syncAtmosphere();
