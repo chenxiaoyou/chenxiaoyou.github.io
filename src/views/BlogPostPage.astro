@@ -8,14 +8,23 @@ import { localizePath } from "@/lib/routes";
 export interface Props {
   lang: Lang;
   post: CollectionEntry<"blog">;
+  enEntry?: CollectionEntry<"blogEn"> | null;
+  relatedPosts?: CollectionEntry<"blog">[];
   prevPost: CollectionEntry<"blog"> | null;
   nextPost: CollectionEntry<"blog"> | null;
 }
 
-const { lang, post, prevPost, nextPost } = Astro.props;
-const { Content, headings } = await render(post);
+const { lang, post, enEntry = null, relatedPosts = [], prevPost, nextPost } = Astro.props;
+const activeEntry = lang === "en" && enEntry ? enEntry : post;
+const hasEnglishBody = lang === "en" && Boolean(enEntry);
+const { Content, headings } = await render(activeEntry);
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const t = translations[lang];
+
+const rawBody = activeEntry.body ?? "";
+const cjkCount = (rawBody.match(/[\u4e00-\u9fff]/g) ?? []).length;
+const latinWordCount = (rawBody.replace(/[\u4e00-\u9fff]/g, " ").match(/[A-Za-z0-9_]+/g) ?? []).length;
+const wordCount = Math.max(1, cjkCount + latinWordCount);
 
 const titleText = lang === "zh" ? post.data.title : post.data.titleEn;
 const descText = lang === "zh" ? post.data.description : post.data.descriptionEn;
@@ -42,8 +51,11 @@ const jsonLd = {
       description: descText,
       datePublished: post.data.pubDate.toISOString(),
       dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
-      inLanguage: "zh-CN",
+      inLanguage: hasEnglishBody ? "en" : "zh-CN",
       articleSection: post.data.category,
+      keywords: post.data.tags,
+      wordCount,
+      timeRequired: `PT${post.data.readTime}M`,
       image: new URL(ogImage, SITE_META.siteUrl).toString(),
       mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
       author: {
@@ -82,6 +94,16 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="blog"
 >
+  <Fragment slot="head">
+    <link
+      rel="preload"
+      href="/assets/fonts/fira-code-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+  </Fragment>
+
   <!-- Top Reading Progress Bar -->
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
 
@@ -135,7 +157,15 @@ const jsonLd = {
           {descText}
         </p>
 
-        {lang === "en" ? (
+        {post.data.tags.length > 0 ? (
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label="Tags">
+            {post.data.tags.map((tag) => (
+              <span class="blog-tag">#{tag}</span>
+            ))}
+          </div>
+        ) : null}
+
+        {lang === "en" && !hasEnglishBody ? (
           <p
             class="text-meta px-3.5 py-2.5 rounded-[8px] border"
             style="border-color: var(--border); background-color: var(--surface); color: var(--ink-muted);"
@@ -177,9 +207,41 @@ const jsonLd = {
             <Content />
           </div>
 
+          <!-- Related Reading -->
+          {relatedPosts.length > 0 ? (
+            <section
+              class="article-related pt-6 mt-7 border-t space-y-3"
+              style="border-color: var(--border);"
+              aria-labelledby="related-reading-heading"
+            >
+              <h2
+                id="related-reading-heading"
+                class="text-meta font-mono-code font-medium"
+                style="color: var(--ink-subtle);"
+              >
+                {t.blogRelatedHeading}
+              </h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {relatedPosts.map((rel) => (
+                  <a
+                    href={localizePath(`/blog/${rel.id}/`, lang)}
+                    class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1.5"
+                  >
+                    <span class="text-meta font-mono-code" style="color: var(--accent);">
+                      {rel.data.category}
+                    </span>
+                    <span class="text-body font-medium" style="color: var(--ink);">
+                      {lang === "zh" ? rel.data.title : rel.data.titleEn}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <!-- Prev / Next Navigation -->
           <nav
-            class="pt-6 mt-7 border-t grid grid-cols-1 sm:grid-cols-2 gap-3"
+            class="article-pagination pt-6 mt-7 border-t grid grid-cols-1 sm:grid-cols-2 gap-3"
             style="border-color: var(--border);"
             aria-label="Article pagination"
           >
@@ -234,6 +296,24 @@ const jsonLd = {
       </div>
     </div>
   </article>
+
+  <button
+    type="button"
+    id="back-to-top"
+    class="back-to-top"
+    aria-label={t.backToTopAria}
+    title={t.backToTopAria}
+  >
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M10 15.5V4.5M5.5 9 10 4.5 14.5 9"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
 
   <script>
     const isEn = document.documentElement.dataset.lang === "en";
@@ -341,6 +421,20 @@ const jsonLd = {
       };
       updateProgress();
       window.addEventListener("scroll", updateProgress, { passive: true });
+    }
+
+    // 5. Floating Back-to-Top button
+    const backTopBtn = document.getElementById("back-to-top");
+    if (backTopBtn) {
+      const updateBackTop = () => {
+        backTopBtn.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.75);
+      };
+      updateBackTop();
+      window.addEventListener("scroll", updateBackTop, { passive: true });
+      backTopBtn.addEventListener("click", () => {
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      });
     }
   </script>
 </BaseLayout>

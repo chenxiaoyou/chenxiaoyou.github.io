@@ -13,6 +13,10 @@ export function prefersReducedMotion(): boolean {
 export function applyTheme(next: Theme, persist = true): Theme {
   if (typeof document === "undefined") return next;
   document.documentElement.dataset.theme = next;
+  const metaTheme = document.getElementById("meta-theme-color");
+  if (metaTheme) {
+    metaTheme.setAttribute("content", next === "dark" ? "#08090a" : "#f6f7f9");
+  }
   if (persist) {
     try {
       localStorage.setItem("site-theme", next);

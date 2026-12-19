@@ -36,6 +36,15 @@ const jsonLd = {
       description: t.blogDesc,
       url: pageUrl,
       inLanguage: lang === "zh" ? "zh-CN" : "en",
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: posts.map((post, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: lang === "zh" ? post.data.title : post.data.titleEn,
+          url: new URL(localizePath(`/blog/${post.id}/`, lang), SITE_META.siteUrl).toString(),
+        })),
+      },
     },
     {
       "@type": "BreadcrumbList",
@@ -70,13 +79,19 @@ const jsonLd = {
       </div>
 
       <!-- Category Segmented Control -->
-      <div class="flex items-center justify-between gap-3 pt-1">
-        <div class="segmented-control overflow-x-auto max-w-full" role="tablist" aria-label="Blog category filter">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        <div
+          class="segmented-control blog-filter-control max-w-full"
+          role="tablist"
+          aria-label="Blog category filter"
+        >
           {categories.map((cat, idx) => (
             <button
               type="button"
               role="tab"
               aria-selected={idx === 0 ? "true" : "false"}
+              aria-controls="blog-list"
+              tabindex={idx === 0 ? 0 : -1}
               data-blog-filter={cat}
               class="segmented-control__item"
             >
@@ -84,8 +99,13 @@ const jsonLd = {
             </button>
           ))}
         </div>
-        <span class="font-mono-code text-meta tabular shrink-0" style="color: var(--ink-subtle);" id="blog-count">
-          {posts.length} posts
+        <span
+          class="font-mono-code text-meta tabular shrink-0"
+          style="color: var(--ink-subtle);"
+          id="blog-count"
+          data-count-suffix={t.blogCountSuffix}
+        >
+          {posts.length} {t.blogCountSuffix}
         </span>
       </div>
     </header>
@@ -133,26 +153,60 @@ const jsonLd = {
   </section>
 
   <script>
-    const filterButtons = document.querySelectorAll<HTMLButtonElement>("[data-blog-filter]");
-    const cards = document.querySelectorAll<HTMLElement>("[data-post-category]");
+    const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-blog-filter]"));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-post-category]"));
     const emptyEl = document.getElementById("blog-empty");
     const countEl = document.getElementById("blog-count");
+    const countSuffix = countEl?.dataset.countSuffix || "posts";
 
-    filterButtons.forEach((btn) => {
+    const selectCategory = (selected: string, syncUrl = true) => {
+      const valid = filterButtons.some((b) => b.dataset.blogFilter === selected) ? selected : "All";
+      filterButtons.forEach((b) => {
+        const active = b.dataset.blogFilter === valid;
+        b.setAttribute("aria-selected", String(active));
+        b.tabIndex = active ? 0 : -1;
+      });
+      let visible = 0;
+      cards.forEach((card) => {
+        const match = valid === "All" || card.dataset.postCategory === valid;
+        card.classList.toggle("hidden", !match);
+        if (match) visible += 1;
+      });
+      emptyEl?.classList.toggle("hidden", visible > 0);
+      if (countEl) countEl.textContent = `${visible} ${countSuffix}`;
+      if (syncUrl && window.history?.replaceState) {
+        const url = new URL(window.location.href);
+        if (valid === "All") {
+          url.searchParams.delete("category");
+        } else {
+          url.searchParams.set("category", valid);
+        }
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+    };
+
+    filterButtons.forEach((btn, idx) => {
       btn.addEventListener("click", () => {
-        const selected = btn.dataset.blogFilter || "All";
-        filterButtons.forEach((b) =>
-          b.setAttribute("aria-selected", String(b === btn))
-        );
-        let visible = 0;
-        cards.forEach((card) => {
-          const match = selected === "All" || card.dataset.postCategory === selected;
-          card.classList.toggle("hidden", !match);
-          if (match) visible += 1;
-        });
-        emptyEl?.classList.toggle("hidden", visible > 0);
-        if (countEl) countEl.textContent = `${visible} posts`;
+        selectCategory(btn.dataset.blogFilter || "All", true);
+      });
+      btn.addEventListener("keydown", (event) => {
+        let nextIdx = -1;
+        if (event.key === "ArrowRight") nextIdx = (idx + 1) % filterButtons.length;
+        else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + filterButtons.length) % filterButtons.length;
+        else if (event.key === "Home") nextIdx = 0;
+        else if (event.key === "End") nextIdx = filterButtons.length - 1;
+        if (nextIdx >= 0) {
+          event.preventDefault();
+          const targetBtn = filterButtons[nextIdx];
+          targetBtn.focus();
+          selectCategory(targetBtn.dataset.blogFilter || "All", true);
+        }
       });
     });
+
+    const initialCat = new URLSearchParams(window.location.search).get("category");
+    if (initialCat) {
+      selectCategory(initialCat, false);
+    }
   </script>
 </BaseLayout>

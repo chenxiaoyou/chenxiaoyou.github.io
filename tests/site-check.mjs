@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
@@ -41,6 +41,7 @@ const vercelConfig = readRequired("vercel.json");
 const globalCss = readRequired("src/styles/global.css");
 const coordinatesCss = readRequired("src/styles/coordinates.css");
 const layout = readRequired("src/layouts/BaseLayout.astro");
+const blogPostView = readRequired("src/views/BlogPostPage.astro");
 const i18n = readRequired("src/lib/i18n.ts");
 const nav = readRequired("src/components/SiteNav.astro");
 const footer = readRequired("src/components/SiteFooter.astro");
@@ -107,6 +108,8 @@ expect(globalCss.includes("overflow-x: clip"), "global.css should keep overflow-
 expect(globalCss.includes(":focus-visible"), "global.css should keep focus-visible styling");
 expect(globalCss.includes("prefers-reduced-motion"), "global.css should honor prefers-reduced-motion");
 expect(globalCss.includes("@view-transition"), "global.css should enable cross-document @view-transition");
+expect(globalCss.includes("@media print"), "global.css should define @media print styles");
+expect(globalCss.includes("content-visibility: auto"), "global.css should use content-visibility: auto for offscreen sections");
 expect(!globalCss.includes("transition: all"), "global.css should never use transition: all");
 expect(!coordinatesCss.includes("transition: all"), "coordinates.css should never use transition: all");
 expect(
@@ -114,8 +117,9 @@ expect(
   "/coordinates/ should restore the emerald accent palette"
 );
 
-// Self-hosted fonts (zero Google Fonts CDN)
-expect(layout.includes("/assets/fonts/fira-code-latin.woff2"), "layout should preload local Fira Code");
+// Self-hosted fonts (zero Google Fonts CDN; Fira Code preloaded on code-bearing article pages)
+expect(blogPostView.includes("/assets/fonts/fira-code-latin.woff2"), "BlogPostPage should preload local Fira Code");
+expect(!layout.includes("/assets/fonts/fira-code-latin.woff2"), "BaseLayout should not unconditionally preload Fira Code on every page");
 for (const [label, html] of [
   ["dist/index.html", distHome],
   ["dist/en/index.html", distHomeEn],
@@ -179,7 +183,9 @@ expect(!distHome.includes('id="contact"'), "homepage should not render removed #
 expect(distHome.includes('rel="canonical" href="https://www.chenxiaoyou.com/"'), "ZH homepage should have canonical URL");
 expect(distHomeEn.includes('rel="canonical" href="https://www.chenxiaoyou.com/en/"'), "EN homepage should have canonical URL");
 expect(distHome.includes('hreflang="zh-CN"') && distHome.includes('hreflang="en"') && distHome.includes('hreflang="x-default"'), "homepage should emit hreflang alternates");
-expect(distHome.includes('"@type":"Person"') && distHome.includes('"@type":"WebSite"'), "homepage should emit Person and WebSite JSON-LD");
+expect(distHome.includes('"@type":"Person"') && distHome.includes('"@type":"WebSite"') && distHome.includes('"knowsAbout"'), "homepage should emit enriched Person and WebSite JSON-LD");
+expect(distHome.includes('id="meta-theme-color"') && distHome.includes('rel="manifest"') && distHome.includes('type="speculationrules"'), "homepage should include dynamic theme-color, webmanifest, and speculationrules");
+expect(distHome.includes("data-nav-section") && distHome.includes("data-copy-email"), "homepage should wire navbar scroll-spy and email click-to-copy");
 expect(distHome.includes("profile-96.avif") && distHome.includes("profile-96.webp"), "homepage avatar should serve AVIF and WebP");
 expect(distHome.includes("mailto:chenxiaoyou19@gmail.com"), "homepage should link email");
 expect(distHome.includes('href="/assets/resume.pdf"'), "homepage should link resume PDF");
@@ -192,15 +198,17 @@ for (const token of ["辰小右", "字节跳动", "北京邮电大学", "南京�
 }
 expect(distHomeEn.includes("Chen Xiaoyou") && distHomeEn.includes("ByteDance"), "EN homepage should render English content");
 
-// MDX Blog, OG article tags, TOC & JSON-LD
-expect(distBlog.includes("coding-agent-architecture"), "blog index should link MDX posts");
+// MDX Blog, OG article tags, TOC, bilingual EN body & JSON-LD
+expect(distBlog.includes("coding-agent-architecture") && distBlog.includes('"@type":"ItemList"'), "blog index should link MDX posts and emit ItemList JSON-LD");
+expect(distBlog.includes("4 篇") && distBlogEn.includes("4 posts"), "blog index count should be localized in ZH and EN");
 expect(distBlogEn.includes("/en/blog/coding-agent-architecture/"), "EN blog index should link EN posts");
 expect(distPost.includes("Agent Loop") && distPost.includes("astro-code"), "MDX article should render Shiki code blocks");
 expect(distPost.includes('property="og:type" content="article"'), "blog post should set og:type=article");
-expect(distPost.includes('"@type":"BlogPosting"') && distPost.includes('"@type":"BreadcrumbList"'), "blog post should emit BlogPosting and BreadcrumbList JSON-LD");
+expect(distPost.includes('"@type":"BlogPosting"') && distPost.includes('"@type":"BreadcrumbList"') && distPost.includes('"timeRequired"') && distPost.includes('"wordCount"'), "blog post should emit enriched BlogPosting and BreadcrumbList JSON-LD");
+expect(distPostEn.includes('"inLanguage":"en"') && distPostEn.includes("Bounded State Machine") && !distPostEn.includes("written in Chinese"), "EN blog post should render native English article content");
 expect(distPost.includes("/assets/og/blog-coding-agent-architecture-zh.png"), "ZH blog post should use dedicated OG image");
 expect(distPostEn.includes("/assets/og/blog-coding-agent-architecture-en.png"), "EN blog post should use dedicated EN OG image");
-expect(distPost.includes("reading-progress") && distPost.includes("article-toc"), "blog post should render reading progress bar and TOC");
+expect(distPost.includes("reading-progress") && distPost.includes("article-toc") && distPost.includes("blog-tag") && distPost.includes("article-related") && distPost.includes("back-to-top"), "blog post should render progress bar, TOC, tags, related posts, and back-to-top");
 
 // robots.txt, sitemap & 404
 expect(distRobots.includes("Sitemap: https://www.chenxiaoyou.com/sitemap-index.xml"), "robots.txt should point to sitemap-index.xml");
@@ -243,8 +251,49 @@ for (const asset of [
   "public/assets/og/blog-coding-agent-architecture-en.png",
   "public/share.jpg",
   "public/robots.txt",
+  "public/site.webmanifest",
+  "public/favicon.ico",
 ]) {
   expect(existsSync(join(root, asset)), `${asset} should exist`);
+}
+
+// Static dead-link & internal asset integrity check across all built HTML files
+function collectHtmlFiles(dir) {
+  const results = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectHtmlFiles(full));
+    } else if (entry.name.endsWith(".html")) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+const distDir = join(root, "dist");
+if (existsSync(distDir)) {
+  const htmlFiles = collectHtmlFiles(distDir);
+  let checkedRefs = 0;
+  for (const htmlFile of htmlFiles) {
+    const relPage = relative(distDir, htmlFile);
+    const content = readFileSync(htmlFile, "utf8");
+    for (const m of content.matchAll(/\b(?:href|src)="(\/[^"]*)"/g)) {
+      const rawRef = m[1];
+      if (rawRef.startsWith("//")) continue;
+      const cleanPath = decodeURIComponent(rawRef.split(/[?#]/)[0]);
+      if (!cleanPath || cleanPath === "/") continue;
+      checkedRefs += 1;
+      const directFile = join(distDir, cleanPath.slice(1));
+      const indexFile = join(distDir, cleanPath.slice(1), "index.html");
+      expect(
+        existsSync(directFile) || existsSync(indexFile),
+        `broken internal link in dist/${relPage}: ${rawRef}`
+      );
+    }
+  }
+  expect(checkedRefs > 50, `dead-link checker should verify internal links (checked ${checkedRefs})`);
+  console.log(`Static dead-link check verified ${checkedRefs} internal references across ${htmlFiles.length} HTML files.`);
 }
 
 const resumePath = join(root, "public/assets/resume.pdf");

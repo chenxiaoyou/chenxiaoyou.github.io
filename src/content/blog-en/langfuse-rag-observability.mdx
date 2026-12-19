@@ -1,0 +1,32 @@
+---
+---
+
+The easiest trap when tuning a RAG system is prompt tweaking by gut feel: raising `top_k` improves sample A today, while quietly degrading sample B through extra context noise.
+
+## Breaking RAG into Independently Observable Spans
+
+With Langfuse, I split every user query into nested spans instead of logging only the final input and output:
+
+```python
+with langfuse.trace(name="rag-query", input={"question": query}) as trace:
+    with trace.span(name="retrieve", input={"top_k": 6}) as ret:
+        chunks = retriever.search(query, top_k=6)
+        ret.end(output={"chunk_ids": [c.id for c in chunks], "scores": [c.score for c in chunks]})
+
+    with trace.generation(name="synthesize", model="gpt-4o-mini") as gen:
+        answer = llm.complete(build_prompt(query, chunks))
+        gen.end(output=answer)
+```
+
+Whenever an answer hallucinates, ownership becomes obvious within seconds:
+- **Retrieval failure**: the right document never entered `top_k` — tune chunking granularity, hybrid search, or reranking first.
+- **Generation failure**: the right chunk was in context, yet the model failed to ground its answer — tighten prompt constraints.
+
+## Building a Compact Golden Evaluation Set
+
+You do not need thousands of labeled rows to start. Curate 40 to 60 real high-frequency questions and historical bad cases, and track three core metrics:
+1. **Recall@k**: whether the target evidence chunk was retrieved.
+2. **Faithfulness**: whether claims in the answer trace back to retrieved chunks.
+3. **End-to-End Latency**: whether retrieval plus time-to-first-token stay within budget.
+
+Wiring this evaluation script into pre-release checks turns RAG iteration from guesswork into a measurable, reversible engineering workflow.

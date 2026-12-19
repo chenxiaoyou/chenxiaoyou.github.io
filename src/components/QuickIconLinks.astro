@@ -61,11 +61,13 @@ const tooltipClass = tooltipPosition === "bottom" ? "icon-tooltip icon-tooltip--
     <span class={tooltipClass}>GitHub</span>
   </a>
 
-  <!-- Email -->
+  <!-- Email (left-click copies with toast; right-click / no-JS keeps mailto:) -->
   <a
     href={`mailto:${SITE_META.email}`}
+    data-copy-email={SITE_META.email}
+    data-copied-toast={t.emailCopiedToast}
     class={sizeClass}
-    aria-label="Email"
+    aria-label={t.emailCopyTooltip}
   >
     <svg width={iconSize} height={iconSize} viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <rect
@@ -85,6 +87,6 @@ const tooltipClass = tooltipPosition === "bottom" ? "icon-tooltip icon-tooltip--
         stroke-linejoin="round"
       />
     </svg>
-    <span class={tooltipClass}>Email</span>
+    <span class={tooltipClass}>{t.emailCopyTooltip}</span>
   </a>
 </div>

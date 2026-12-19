@@ -46,6 +46,15 @@ const jsonLd = {
         { "@type": "CollegeOrUniversity", name: lang === "zh" ? "北京邮电大学" : "Beijing University of Posts and Telecommunications" },
         { "@type": "CollegeOrUniversity", name: lang === "zh" ? "南京邮电大学" : "Nanjing University of Posts and Telecommunications" },
       ],
+      knowsAbout: [
+        "Full-Stack Engineering",
+        "TypeScript",
+        "Python",
+        "AI Coding Agents",
+        "RAG Evaluation",
+        "Quality Engineering",
+        "CI/CD Quality Gates",
+      ],
       sameAs: [SITE_META.githubUrl],
     },
     {
@@ -166,7 +175,7 @@ const jsonLd = {
   <TechStackSection lang={lang} />
 
   <!-- 6. EXPERIENCE: Vertical Timeline with City Coordinate Jump Links -->
-  <section id="experience" class="site-container py-7 sm:py-8 space-y-4 sm:space-y-5" aria-labelledby="experience-heading">
+  <section id="experience" class="cv-section site-container py-7 sm:py-8 space-y-4 sm:space-y-5" aria-labelledby="experience-heading">
     <div class="space-y-1">
       <h2 id="experience-heading" class="section-heading">
         {t.experienceHeading}
@@ -193,8 +202,7 @@ const jsonLd = {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-3.5 min-w-0">
                 <span
-                  class="w-10 h-10 rounded-[9px] border flex items-center justify-center p-1.5 shrink-0"
-                  style="border-color: var(--border); background-color: #ffffff;"
+                  class="exp-logo-badge w-10 h-10 rounded-[9px] border flex items-center justify-center p-1.5 shrink-0"
                 >
                   <img
                     src={item.logo}
@@ -203,6 +211,7 @@ const jsonLd = {
                     height="28"
                     class="w-7 h-7 object-contain"
                     loading="lazy"
+                    decoding="async"
                   />
                 </span>
                 <div class="min-w-0">
@@ -251,7 +260,7 @@ const jsonLd = {
   </section>
 
   <!-- 7. BLOG: Latest MDX Technical Articles -->
-  <section id="blog" class="site-container pt-7 pb-10 sm:pt-8 sm:pb-12 space-y-4 sm:space-y-5" aria-labelledby="blog-heading">
+  <section id="blog" class="cv-section site-container pt-7 pb-10 sm:pt-8 sm:pb-12 space-y-4 sm:space-y-5" aria-labelledby="blog-heading">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="space-y-1">
         <h2 id="blog-heading" class="section-heading">

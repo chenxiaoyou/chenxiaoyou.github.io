@@ -17,11 +17,11 @@ const homeHref = localizePath("/", lang);
 const switchHref = mode === "none" ? localizePath("/", nextLang) : localizePath(canonicalBasePath, nextLang);
 
 const navLinks = [
-  { href: localizePath("/#projects", lang), label: t.navProjects, active: false },
-  { href: localizePath("/#stack", lang), label: t.navStack, active: false },
-  { href: localizePath("/#experience", lang), label: t.navExperience, active: false },
-  { href: localizePath("/blog/", lang), label: t.navBlog, active: mode === "blog" },
-  { href: localizePath("/coordinates/", lang), label: t.navCoordinates, active: mode === "coordinates" },
+  { href: localizePath("/#projects", lang), label: t.navProjects, active: false, section: "projects" },
+  { href: localizePath("/#stack", lang), label: t.navStack, active: false, section: "stack" },
+  { href: localizePath("/#experience", lang), label: t.navExperience, active: false, section: "experience" },
+  { href: localizePath("/blog/", lang), label: t.navBlog, active: mode === "blog", section: undefined },
+  { href: localizePath("/coordinates/", lang), label: t.navCoordinates, active: mode === "coordinates", section: undefined },
 ];
 ---
 
@@ -53,13 +53,9 @@ const navLinks = [
       {navLinks.map((item) => (
         <a
           href={item.href}
+          data-nav-section={mode === "home" ? item.section : undefined}
           aria-current={item.active ? "page" : undefined}
-          class="px-3 py-1.5 rounded-[7px] text-meta font-medium no-underline transition-colors duration-150 nav-link"
-          style={
-            item.active
-              ? "color: var(--ink); background-color: var(--surface-2);"
-              : "color: var(--ink-muted);"
-          }
+          class:list={["px-3 py-1.5 rounded-[7px] text-meta font-medium no-underline transition-colors duration-150 nav-link", item.active && "is-active"]}
         >
           {item.label}
         </a>
@@ -188,8 +184,13 @@ const navLinks = [
 </header>
 
 <style>
-  .nav-link:hover {
-    color: var(--ink) !important;
+  .nav-link {
+    color: var(--ink-muted);
+  }
+
+  .nav-link:hover,
+  .nav-link.is-active {
+    color: var(--ink);
     background-color: var(--surface-2);
   }
 

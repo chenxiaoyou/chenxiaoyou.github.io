@@ -1,0 +1,52 @@
+---
+---
+
+After reading through the source code of several representative open-source Coding Agents, the biggest takeaway is not how clever their prompts are, but **how clearly their engineering boundaries are drawn**. What makes an agent reliable in a real codebase usually comes down to four unglamorous mechanisms.
+
+## 1. An Agent Loop Is a Bounded State Machine
+
+It is tempting to imagine an agent as an open-ended reasoning loop, yet in production an unbounded loop amplifies token burn and drift. A maintainable loop explicitly separates four states:
+
+```ts
+type StepOutcome =
+  | { kind: "tool_calls"; calls: ToolCall[] }
+  | { kind: "final_answer"; text: string }
+  | { kind: "budget_exceeded"; reason: string };
+
+export async function runAgentLoop(session: Session, maxSteps = 24): Promise<StepOutcome> {
+  for (let step = 0; step < maxSteps; step += 1) {
+    const response = await session.model.next(session.messages);
+    if (!response.toolCalls.length) {
+      return { kind: "final_answer", text: response.text };
+    }
+    const results = await executeWithGuard(response.toolCalls, session.policy);
+    session.appendToolResults(results);
+    await session.compactIfNeeded();
+  }
+  return { kind: "budget_exceeded", reason: "Max reasoning turns reached" };
+}
+```
+
+Keeping step inputs, tool side effects, and exit conditions inside one state machine makes replay debugging and regression evaluation straightforward.
+
+## 2. Tiered Tool Permissions: Read-Only by Default, Minimal Writes
+
+Coding Agents make teams nervous because they can mutate files and run shell commands. The most practical safeguard is splitting tools into explicit risk tiers:
+
+- **Read-only inspection** (`read_file`, `grep`, `git status`): auto-approved by default and tuned for minimal latency.
+- **Workspace mutations** (`edit_file`, `write_file`): strictly scoped to the repository root, validated with exact anchor matching, and rolled back atomically on mismatch.
+- **External side effects** (network installs, background processes, remote pushes): isolated in a sandbox and gated behind human confirmation.
+
+> A sound security model does not rely on prompts hoping the model behaves; it makes out-of-bounds actions impossible at the tool layer.
+
+## 3. Context Memory Trade-Offs
+
+A larger context window does not mean dumping every raw log into the prompt. Past a threshold, noisy tool output visibly dilutes model attention.
+
+A steadier approach is **two-tier memory**:
+1. **Hot context**: preserves user goals, key architectural decisions, and the most recent exact file slices.
+2. **Cold summaries**: compresses older test logs or broad search results into structured pointers with file paths, line numbers, and conclusions.
+
+## 4. Closing the Loop with Deterministic Verification
+
+From a quality engineering standpoint, the best upgrade for a Coding Agent is not a longer chain of thought, but **executable deterministic feedback**: type checks, unit tests, build output, and rendered UI checks. Once the end of the loop is anchored by deterministic verification, overall reliability jumps immediately.

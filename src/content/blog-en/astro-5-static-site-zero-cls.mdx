@@ -1,0 +1,33 @@
+---
+---
+
+A personal homepage is fundamentally **85% content and brand, 15% interactive islands**. Shipping a full SPA framework feels convenient during development, but bundling an entire client runtime for every static article is wasteful on slower networks.
+
+## Why Astro Islands Architecture
+
+Astro 5's core advantage is **zero client JavaScript by default**. The navigation bar, bio, experience timeline, and MDX article body compile down to pure HTML and CSS at build time, while only genuinely interactive surfaces hydrate on demand:
+
+- **Static & pure CSS controls**: project filters and tech stack matrices can run on native CSS `:has()` with zero React hydration.
+- **Lightweight vanilla scripts**: the hero workbench and reading helpers stay under a few kilobytes gzipped.
+- **Scoped React islands**: reserved exclusively for rich interactive views like `/coordinates/`.
+
+## Zero-Flash Theme and Language Bootstrap
+
+To eliminate First-Paint Flash of Unstyled Content (FOUC) and Cumulative Layout Shift (CLS), theme resolution must run synchronously inside `<head>`:
+
+```html
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var saved = localStorage.getItem("site-theme");
+    var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light";
+  })();
+</script>
+```
+
+Combined with explicit image dimensions (`width`, `height`, `aspect-ratio`), AVIF/WebP assets, and self-hosted fonts (`@fontsource-variable/inter` and local `Fira Code`), pages render smoothly with near-zero shift without waiting on third-party CDNs.
+
+## Long-Term Maintainability with MDX Content Collections
+
+With Astro 5's `glob()` Content Layer, publishing a new post only requires adding an `.mdx` file under `src/content/blog/`. Build-time schemas validate titles, dates, categories, tags, and read times while automatically updating article pages and the sitemap.

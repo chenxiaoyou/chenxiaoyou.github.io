@@ -1,0 +1,32 @@
+---
+---
+
+Many teams build automated test pipelines that quietly turn into ignored red badges six months later. The root cause is rarely a shortage of test scripts; it is that **the quality gate itself was never designed as a product for engineers**.
+
+## Three Classic Signs of a Failing Gate
+
+1. **Slow feedback**: waiting 25 minutes for a regression run means developers have already context-switched to the next task.
+2. **High noise**: once flaky environments or stale fixtures cause over 10% false positives, bypassing the gate becomes habit.
+3. **Poor diagnostics**: printing a bare `AssertionError: 500 != 200` leaves no clue whether an API contract drifted or a downstream dependency failed.
+
+## Layered Regression and a 3-Minute Budget
+
+In `api_auto_test`, suites are strictly partitioned into three layers with a hard 3-minute budget on pull requests:
+
+```python
+@pytest.mark.gate_p0
+@pytest.mark.parametrize("case", load_contract_cases("checkout"))
+def test_checkout_contract_guard(api_client, case):
+    resp = api_client.send(case.request)
+    assert resp.status_code == case.expected_status
+    assert_schema_match(resp.json(), case.schema)
+    assert resp.elapsed_ms < case.p99_budget_ms
+```
+
+- **P0 Contracts & Critical Paths (< 3 min)**: merge-blocking guard covering authentication, core write paths, and schema drift detection.
+- **P1 Full Scenario Regression (scheduled / pre-release)**: parallel execution across full business branches with Allure trend and latency reporting.
+- **Production Patrols**: low-frequency probes on critical read endpoints that automatically feed anomalies back as new P0 guard tests.
+
+## Making Failure Reports Self-Diagnosing
+
+Every blocking failure should attach **the request snapshot, sanitized context, Trace ID, and minimal reproduction command**. When an engineer can pinpoint the root cause within 30 seconds, the quality gate stops feeling like friction and becomes the team's most trusted safety net.
