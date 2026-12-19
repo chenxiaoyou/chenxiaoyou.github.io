@@ -16,6 +16,12 @@ const t = translations[lang];
   class="cv-section stack-section site-container py-7 sm:py-8 space-y-4 sm:space-y-5"
   aria-labelledby="stack-heading"
 >
+  <div class="section-eyebrow" aria-hidden="true">
+    <span class="section-eyebrow__num">03</span>
+    <span class="section-eyebrow__label">/ TECH MATRIX</span>
+    <span class="section-eyebrow__rule"></span>
+  </div>
+
   <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <div class="space-y-1">
       <h2 id="stack-heading" class="section-heading">
@@ -35,6 +41,7 @@ const t = translations[lang];
 
     <!-- 100% Zero-JS Pure CSS :has() Segmented Filter -->
     <div class="segmented-control self-start sm:self-auto overflow-x-auto max-w-full" role="radiogroup" aria-label={t.stackHeading}>
+      <span class="segmented-control__thumb" aria-hidden="true"></span>
       <label class="segmented-control__item">
         <input type="radio" name="stack-filter" value="all" class="sr-only" checked />
         <span>{t.stackAll}</span>

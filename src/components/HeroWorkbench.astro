@@ -28,6 +28,13 @@ const stages = [
   data-stage-status-1={t.wbStage1Status}
   data-stage-status-2={t.wbStage2Status}
   data-stage-status-3={t.wbStage3Status}
+  data-telemetry-idle="p95 142ms · 0 regressions · #a4f9"
+  data-telemetry-stage-1="schemas 42/42 · drift 0 · 18ms"
+  data-telemetry-stage-2="checks 128/128 · cov 94% · 2m14s"
+  data-telemetry-stage-3="p95 340ms · recall 94.2% · 0 alerts"
+  data-telemetry-blocked="exit 1 · p99 +38% · gate blocked"
+  data-telemetry-feedback="patch +1 test · rerunning"
+  data-telemetry-recovered="checks 129/129 · 0 alerts · ok"
   aria-label={t.wbTitle}
 >
   <!-- Workbench Header -->
@@ -43,6 +50,7 @@ const stages = [
     </div>
 
     <div class="segmented-control" role="group" aria-label={t.wbTitle}>
+      <span class="segmented-control__thumb" aria-hidden="true"></span>
       <button
         type="button"
         class="segmented-control__item"
@@ -96,15 +104,42 @@ const stages = [
     ))}
   </div>
 
+  <!-- Closed-loop SVG Topology Rail (Desktop) -->
+  <div class="wb-loopback hidden md:block relative z-10 -mt-1 pb-1" aria-hidden="true">
+    <svg viewBox="0 0 900 36" class="w-full h-[36px] block overflow-visible" fill="none">
+      <!-- Base forward rail -->
+      <line x1="150" y1="8" x2="750" y2="8" class="wb-rail-base" />
+      <!-- Active forward segments -->
+      <line x1="150" y1="8" x2="450" y2="8" class="wb-rail-seg wb-rail-seg--12" />
+      <line x1="450" y1="8" x2="750" y2="8" class="wb-rail-seg wb-rail-seg--23" />
+      <!-- Fault loopback arc: Stage 2 -> Stage 1 -->
+      <path d="M 450 8 C 450 28, 150 28, 150 8" class="wb-loop-arc" />
+      <path d="M 145 13 L 150 8 L 156 13" class="wb-loop-head" />
+      <!-- Stage alignment anchor dots -->
+      <circle cx="150" cy="8" r="3" class="wb-anchor wb-anchor--1" />
+      <circle cx="450" cy="8" r="3" class="wb-anchor wb-anchor--2" />
+      <circle cx="750" cy="8" r="3" class="wb-anchor wb-anchor--3" />
+    </svg>
+    <span class="wb-loop-label font-mono-code">feedback loop · retry guard</span>
+  </div>
+
   <!-- Live Status Readout Line -->
   <div
-    class="relative z-10 flex items-start sm:items-center gap-2.5 px-3 py-2 rounded-[8px] border border-line bg-bg text-ink-muted font-mono-code text-meta"
+    class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 px-3 py-2 rounded-[8px] border border-line bg-bg text-ink-muted font-mono-code text-meta"
     role="status"
     aria-live="polite"
   >
-    <span class="wb-tone-prompt shrink-0" aria-hidden="true">&gt;</span>
-    <span class="min-w-0 break-words leading-relaxed sm:leading-normal" data-wb-status>
-      {t.wbStatusIdle}
+    <div class="flex items-start sm:items-center gap-2 min-w-0">
+      <span class="wb-tone-prompt shrink-0" aria-hidden="true">&gt;</span>
+      <span class="wb-status-text min-w-0 break-words leading-relaxed sm:leading-normal" data-wb-status>
+        {t.wbStatusIdle}
+      </span>
+    </div>
+    <span
+      class="wb-telemetry sm:ml-auto shrink-0 tabular"
+      data-wb-telemetry
+    >
+      p95 142ms · 0 regressions · #a4f9
     </span>
   </div>
 </div>
@@ -212,8 +247,21 @@ const stages = [
     const modeBtns = root.querySelectorAll<HTMLButtonElement>("[data-wb-mode]");
     const stageBtns = root.querySelectorAll<HTMLButtonElement>("[data-wb-stage]");
     const statusEl = root.querySelector<HTMLElement>("[data-wb-status]");
+    const telemetryEl = root.querySelector<HTMLElement>("[data-wb-telemetry]");
     const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let timers: number[] = [];
+
+    const setStatus = (text: string, telemetry: string) => {
+      if (statusEl) {
+        statusEl.textContent = text;
+        if (!reduced()) {
+          statusEl.classList.remove("wb-status-swap");
+          void statusEl.offsetWidth;
+          statusEl.classList.add("wb-status-swap");
+        }
+      }
+      if (telemetryEl && telemetry) telemetryEl.textContent = telemetry;
+    };
 
     const clearTimers = () => {
       for (const id of timers) window.clearTimeout(id);
@@ -233,17 +281,23 @@ const stages = [
       modeBtns.forEach((btn) => {
         btn.setAttribute("aria-pressed", String(btn.dataset.wbMode === mode));
       });
-      if (statusEl) {
-        const key =
-          mode === "release"
-            ? "statusIdle"
-            : phase === "blocked"
-              ? "statusBlocked"
-              : phase === "feedback"
-                ? "statusFeedback"
-                : "statusRecovered";
-        statusEl.textContent = root.dataset[key] || "";
-      }
+      const statusKey =
+        mode === "release"
+          ? "statusIdle"
+          : phase === "blocked"
+            ? "statusBlocked"
+            : phase === "feedback"
+              ? "statusFeedback"
+              : "statusRecovered";
+      const telemetryKey =
+        mode === "release"
+          ? "telemetryIdle"
+          : phase === "blocked"
+            ? "telemetryBlocked"
+            : phase === "feedback"
+              ? "telemetryFeedback"
+              : "telemetryRecovered";
+      setStatus(root.dataset[statusKey] || "", root.dataset[telemetryKey] || "");
     };
 
     modeBtns.forEach((btn) => {
@@ -292,10 +346,10 @@ const stages = [
           m.setAttribute("aria-pressed", String(m.dataset.wbMode === "release"));
         });
         setActiveStage(stage);
-        if (statusEl) {
-          statusEl.textContent =
-            root.getAttribute(`data-stage-status-${stage}`) || root.dataset.statusIdle || "";
-        }
+        setStatus(
+          root.getAttribute(`data-stage-status-${stage}`) || root.dataset.statusIdle || "",
+          root.getAttribute(`data-telemetry-stage-${stage}`) || root.dataset.telemetryIdle || ""
+        );
       });
     });
   });

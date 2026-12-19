@@ -40,6 +40,12 @@ const spotlightCards = [
   class="cv-section projects-section site-container py-7 sm:py-8 space-y-4 sm:space-y-5"
   aria-labelledby="projects-heading"
 >
+  <div class="section-eyebrow" aria-hidden="true">
+    <span class="section-eyebrow__num">02</span>
+    <span class="section-eyebrow__label">/ SELECTED WORK</span>
+    <span class="section-eyebrow__rule"></span>
+  </div>
+
   <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <div class="space-y-1">
       <h2 id="projects-heading" class="section-heading">
@@ -52,6 +58,7 @@ const spotlightCards = [
 
     <!-- Pure CSS :has() Segmented Filter -->
     <div class="segmented-control self-start sm:self-auto" role="radiogroup" aria-label={t.projectsHeading}>
+      <span class="segmented-control__thumb" aria-hidden="true"></span>
       <label class="segmented-control__item">
         <input type="radio" name="projects-filter" value="all" class="sr-only" checked />
         <span>{t.filterAll}</span>
@@ -152,6 +159,7 @@ const spotlightCards = [
             <div
               class="rounded-[10px] border border-line bg-bg p-3.5 space-y-2.5 blueprint-box"
               data-blueprint
+              data-active-node="1"
               data-stage-prefix={t.projectStagePrefix}
             >
               <div class="flex items-center justify-between gap-2 text-meta font-mono-code">
@@ -161,23 +169,38 @@ const spotlightCards = [
                 </span>
               </div>
 
-              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label={getProjectName(project)}>
-                {nodes.map((node, idx) => (
-                  <label class="blueprint-node text-left px-3 py-2 rounded-[8px] border text-meta font-medium cursor-pointer transition-colors duration-150 flex items-center justify-between gap-2">
-                    <input
-                      type="radio"
-                      name={radioName}
-                      value={idx + 1}
-                      data-note={nodeNotes[idx]}
-                      class="sr-only"
-                      checked={idx === 0}
-                    />
-                    <span class="leading-snug">{node}</span>
-                    <span class="blueprint-node__idx font-mono-code text-meta tabular shrink-0">
-                      0{idx + 1}
-                    </span>
-                  </label>
-                ))}
+              <div class="relative blueprint-graph">
+                <svg
+                  viewBox="0 0 200 100"
+                  preserveAspectRatio="none"
+                  class="blueprint-wires"
+                  aria-hidden="true"
+                >
+                  <path d="M 50 24 L 150 24" class="bp-wire bp-wire--base" />
+                  <path d="M 150 24 L 150 50 L 50 50 L 50 76" class="bp-wire bp-wire--base" />
+                  <path d="M 50 76 L 150 76" class="bp-wire bp-wire--base" />
+                  <path d="M 50 24 L 150 24" class="bp-wire bp-wire--active bp-wire--1" />
+                  <path d="M 150 24 L 150 50 L 50 50 L 50 76" class="bp-wire bp-wire--active bp-wire--2" />
+                  <path d="M 50 76 L 150 76" class="bp-wire bp-wire--active bp-wire--3" />
+                </svg>
+                <div class="relative z-10 grid grid-cols-2 gap-2" role="radiogroup" aria-label={getProjectName(project)}>
+                  {nodes.map((node, idx) => (
+                    <label class="blueprint-node text-left px-3 py-2 rounded-[8px] border text-meta font-medium cursor-pointer transition-colors duration-150 flex items-center justify-between gap-2">
+                      <input
+                        type="radio"
+                        name={radioName}
+                        value={idx + 1}
+                        data-note={nodeNotes[idx]}
+                        class="sr-only"
+                        checked={idx === 0}
+                      />
+                      <span class="leading-snug">{node}</span>
+                      <span class="blueprint-node__idx font-mono-code text-meta tabular shrink-0">
+                        0{idx + 1}
+                      </span>
+                    </label>
+                  ))}
+                </div>
               </div>
 
               <p
@@ -278,7 +301,6 @@ const spotlightCards = [
 </section>
 
 <style>
-  /* Blueprint node radio styling */
   .blueprint-node {
     border-color: var(--border);
     background-color: var(--surface);
@@ -335,6 +357,7 @@ const spotlightCards = [
     const inputs = box.querySelectorAll<HTMLInputElement>('input[type="radio"]');
 
     const sync = (input: HTMLInputElement) => {
+      box.dataset.activeNode = input.value;
       if (counter) counter.textContent = `${prefix} ${input.value}/4`;
       if (noteEl && input.dataset.note) noteEl.textContent = input.dataset.note;
     };

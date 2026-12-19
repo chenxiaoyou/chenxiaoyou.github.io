@@ -157,8 +157,12 @@ function renderCardSvg({ badge, category, title, description, meta }) {
   <rect x="44" y="44" width="1112" height="2" rx="1" fill="url(#accentLine)"/>
 
   <!-- Top Brand Row -->
-  <rect x="96" y="94" width="38" height="38" rx="9" fill="#f7f8f8"/>
-  <text x="115" y="120" text-anchor="middle" fill="#08090a" font-family="${monoStack}" font-size="20" font-weight="700">C</text>
+  <rect x="96" y="94" width="38" height="38" rx="9" fill="#0d0f12" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+  <g transform="translate(100 98) scale(1.25)">
+    <path d="M16.6 7.8a6.2 6.2 0 1 0 0 8.4" stroke="#f7f8f8" stroke-width="2.15" stroke-linecap="round" fill="none"/>
+    <path d="M12.4 7.8v1.5M12.4 14.7v1.5M15.8 12h1.6" stroke="#f7f8f8" stroke-width="1.25" stroke-linecap="round" opacity="0.45"/>
+    <circle cx="12.4" cy="12" r="1.75" fill="#38bdf8"/>
+  </g>
   <text x="150" y="120" fill="#f7f8f8" font-family="${monoStack}" font-size="20" font-weight="500">${escapeXml(badge)}</text>
   <text x="1104" y="120" text-anchor="end" fill="#38bdf8" font-family="${monoStack}" font-size="19" font-weight="500">${escapeXml(category)}</text>
 
@@ -206,8 +210,12 @@ async function writeCoordinatesCard(filename, { badge, category, title, descript
   <rect width="1200" height="630" fill="url(#scrim)"/>
   <rect x="40" y="40" width="1120" height="550" rx="20" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
   <rect x="40" y="40" width="1120" height="2" rx="1" fill="url(#emeraldLine)"/>
-  <rect x="84" y="80" width="36" height="36" rx="9" fill="#eef2f0"/>
-  <text x="102" y="105" text-anchor="middle" fill="#0c1012" font-family="${monoStack}" font-size="19" font-weight="700">C</text>
+  <rect x="84" y="80" width="36" height="36" rx="9" fill="#0c1012" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+  <g transform="translate(87 83) scale(1.25)">
+    <path d="M16.6 7.8a6.2 6.2 0 1 0 0 8.4" stroke="#eef2f0" stroke-width="2.15" stroke-linecap="round" fill="none"/>
+    <path d="M12.4 7.8v1.5M12.4 14.7v1.5M15.8 12h1.6" stroke="#eef2f0" stroke-width="1.25" stroke-linecap="round" opacity="0.45"/>
+    <circle cx="12.4" cy="12" r="1.75" fill="#34d399"/>
+  </g>
   <text x="134" y="105" fill="#eef2f0" font-family="${monoStack}" font-size="19" font-weight="500">${escapeXml(badge)}</text>
   <text x="1116" y="105" text-anchor="end" fill="#4ade9f" font-family="${monoStack}" font-size="18" font-weight="500">${escapeXml(category)}</text>
   <text x="84" y="428" fill="#ffffff" font-family="${fontStack}" font-size="52" font-weight="600" letter-spacing="-1">${escapeXml(title)}</text>
