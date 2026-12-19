@@ -24,7 +24,7 @@ export const translations = {
     themeSystemToast: "已恢复跟随系统主题",
     themeToggleSystemTitle: "切换主题（当前跟随系统）",
     themeToggleManualTitle: "切换主题（再次切回可恢复跟随系统）",
-    langToggleAria: "Switch to English",
+    langToggleAria: "EN · Switch to English",
     langToggleLabel: "EN",
     langBannerPrompt: "Prefer reading in English?",
     langBannerCta: "Read in English",

@@ -239,6 +239,7 @@ expect(nav.includes('"/coordinates/"'), "navigation should link to /coordinates/
 expect(nav.includes('"/blog/"'), "navigation should link to /blog/");
 expect(nav.includes("data-theme-toggle"), "navigation should expose theme toggle");
 expect(nav.includes("data-lang-toggle"), "navigation should expose bilingual switcher");
+expect(distHome.includes('aria-label="EN · Switch to English"') && distCoordinates.includes('aria-label="EN · Switch to English"'), "Chinese language switchers should include their visible EN label in the accessible name");
 expect(!nav.includes("data-cmd-open"), "navigation should not expose removed command palette trigger");
 expect(!layout.includes("CommandPalette"), "layout should not mount removed CommandPalette");
 expect(!layout.includes("translations.zh") && !layout.includes("applyLang("), "BaseLayout runtime should not bundle i18n dictionary");
