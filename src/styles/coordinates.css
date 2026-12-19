@@ -996,135 +996,306 @@
   line-height: 1.45;
 }
 
-/* Closing Signature Postcard */
-.mural {
-  display: grid;
-  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr) auto;
+/* The V44 closing scene: a dark cinema frame around the warm original artwork. */
+.coord-film-jump {
+  display: inline-flex;
   align-items: center;
-  gap: clamp(18px, 2.8vw, 30px);
-  margin: clamp(24px, 3.2vw, 38px) 0 0;
-  padding: clamp(14px, 2vw, 18px);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--accent-hover);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
-.mural__frame {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  padding: 0;
+.coord-film-jump .tabular { color: var(--ink-muted); font-weight: 400; }
+.coord-film-jump:hover { text-decoration: underline; }
+
+@media (min-width: 961px) {
+  .coordinates-page__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .coordinates-page__head > :not(.coord-film-jump) { grid-column: 1; }
+  .coord-film-jump { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+.coord-film {
+  --film-bg: #101817;
+  --film-ink: #f7e8c8;
+  --film-muted: #bfc3b6;
+  --film-accent: #9de1c6;
+  --film-rule: #596660;
+  --film-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+  margin: clamp(34px, 5vw, 64px) 0 0;
+  background: var(--film-bg);
+  color: var(--film-ink);
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid var(--rule);
-  background-color: var(--surface-subtle);
-  cursor: zoom-in;
-  transition: border-color var(--dur-fast) var(--ease-out);
+  scroll-margin-top: 8px;
 }
 
-.mural__frame:hover {
-  border-color: var(--accent);
+.coord-film [hidden] { display: none; }
+.coord-film :focus-visible { outline: 2px solid var(--film-accent); outline-offset: 3px; }
+.coord-film__stage { position: relative; background: #080e0d; }
+
+@media (min-width: 1100px) {
+  .coord-film {
+    width: min(calc(100vw - 2 * var(--gutter)), 1240px);
+    margin-inline: calc((100% - min(calc(100vw - 2 * var(--gutter)), 1240px)) / 2);
+  }
 }
 
-.mural__frame:hover .landmark-feature__expand,
-.mural__frame:focus-visible .landmark-feature__expand {
-  opacity: 1;
+.coord-film__cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  aspect-ratio: 16 / 9;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--film-bg);
 }
 
-.mural__poster {
+.coord-film__art img {
+  position: absolute;
+  inset: 0 0 0 auto;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--dur-med) var(--ease-out);
+  object-position: center;
+  z-index: -2;
 }
 
-.mural__frame:hover .mural__poster {
-  transform: scale(1.03);
+.coord-film__cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #101817 0%, #101817 31%, rgba(16, 24, 23, 0.99) 40%, rgba(16, 24, 23, 0.38) 54%, transparent 70%),
+    linear-gradient(0deg, #101817, transparent 13%);
+  z-index: -1;
+  pointer-events: none;
 }
 
-.mural__meta {
+.coord-film__copy {
+  position: relative;
+  width: 49%;
+  padding: clamp(24px, 4.4vw, 55px);
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  min-width: 0;
+  align-items: flex-start;
+  gap: clamp(17px, 2.5vw, 32px);
 }
 
-.mural__title {
-  font-family: var(--font-display);
-  font-size: var(--text-body);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.mural__quote {
-  font-size: var(--text-body);
-  color: var(--ink-muted);
-  line-height: 1.55;
-}
-
-.mural__route {
-  margin-top: 2px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.mural__stamps {
+.coord-film__eyebrow {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-left: clamp(16px, 2.4vw, 26px);
-  border-left: 1px solid var(--rule);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 13px;
+  color: var(--film-ink);
+  font-family: var(--film-serif);
+  font-size: clamp(13px, 1.5vw, 16px);
 }
 
-.mural__stamp {
+.coord-film__eyebrow span { color: var(--film-muted); }
+.coord-film__copy h2 {
+  font: 500 clamp(42px, 6.2vw, 72px)/1.08 var(--film-serif);
+  letter-spacing: 0.025em;
+  color: var(--film-ink);
+  margin: 0;
+}
+
+.coord-film__copy h2:lang(en) { font-size: clamp(34px, 4.7vw, 58px); letter-spacing: -0.025em; }
+.coord-film__quote {
+  margin: 0;
+  font: 500 clamp(17px, 2vw, 24px)/1.7 var(--film-serif);
+  color: var(--film-ink);
+}
+.coord-film__quote:lang(en) { font-size: clamp(16px, 1.7vw, 20px); }
+
+.coord-film__return {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--film-ink);
+  font-family: var(--film-serif);
+  font-size: 0.95rem;
+}
+
+.coord-film__return img {
+  width: clamp(72px, 9vw, 118px);
+  height: auto;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid var(--film-rule);
+}
+
+.coord-film__return span {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--film-rule);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+.coord-film__return:hover span { color: var(--film-accent); border-color: var(--film-accent); }
+.coord-film__expand, .coord-film__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
   display: grid;
-  grid-template-columns: 24px minmax(76px, auto) auto;
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  padding: 5px 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background-color: transparent;
-  text-align: left;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #101817;
+  color: var(--film-ink);
+  border: 1px solid var(--film-rule);
+  border-radius: 4px;
   cursor: pointer;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+}
+.coord-film__expand:hover, .coord-film__close:hover { color: var(--film-accent); }
+.coord-film__stage video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #080e0d;
 }
 
-.mural__stamp:hover {
-  background-color: var(--surface-subtle);
+.coord-film__controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 2.5vw, 34px);
+  padding: 15px clamp(18px, 4vw, 46px) 12px;
 }
 
-.mural__stamp.is-active {
-  background-color: var(--accent-soft);
-}
-
-.mural__stamp-idx {
-  font-size: var(--text-sm);
-  color: var(--ink-muted);
-}
-
-.mural__stamp-city {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--ink);
+.coord-film__play {
+  display: inline-flex;
+  gap: 11px;
+  align-items: center;
+  font-family: var(--film-serif);
+  font-size: 1.05rem;
+  color: var(--film-ink);
+  min-height: 44px;
+  cursor: pointer;
   white-space: nowrap;
 }
 
-.mural__stamp.is-active .mural__stamp-city,
-.mural__stamp.is-active .mural__stamp-idx {
-  color: var(--accent);
-  opacity: 1;
+.coord-film__play-icon {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--film-ink);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
 }
 
-.mural__stamp-gps {
-  font-size: var(--text-sm);
-  color: var(--ink-muted);
-  white-space: nowrap;
+.coord-film__play:hover { color: var(--film-accent); }
+.coord-film__play[aria-pressed="true"] .coord-film__play-icon { border-color: var(--film-accent); color: var(--film-accent); }
+.coord-film__track {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--film-muted);
+  font-size: 0.83rem;
+}
+.coord-film__track span { min-width: 38px; }
+
+#coord-film-seek {
+  --film-progress: 0%;
+  width: 100%;
+  margin: 0;
+  height: 32px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--film-accent);
+}
+#coord-film-seek::-webkit-slider-runnable-track {
+  height: 5px;
+  background: linear-gradient(90deg, var(--film-accent) var(--film-progress), transparent var(--film-progress)), repeating-linear-gradient(90deg, var(--film-rule) 0 1px, transparent 1px 18px), linear-gradient(transparent 3px, var(--film-rule) 3px 4px, transparent 4px);
+}
+#coord-film-seek::-moz-range-track { height: 5px; background: var(--film-rule); }
+#coord-film-seek::-moz-range-progress { height: 5px; background: var(--film-accent); }
+#coord-film-seek::-webkit-slider-thumb { appearance: none; width: 5px; height: 18px; margin-top: -7px; background: var(--film-accent); border-radius: 2px; }
+#coord-film-seek::-moz-range-thumb { width: 5px; height: 18px; border: 0; background: var(--film-accent); border-radius: 2px; }
+
+.coord-film__chapters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: -4px 48px 0;
+  padding: 0;
+  list-style: none;
+}
+.coord-film__chapters button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  color: var(--film-muted);
+  border-top: 1px solid var(--film-rule);
+  font-family: var(--film-serif);
+  font-size: 0.98rem;
+  cursor: pointer;
+}
+.coord-film__chapters button:hover, .coord-film__chapters button[aria-current="true"] {
+  color: var(--film-accent);
+  border-color: var(--film-accent);
+}
+.coord-film__chapter-time { font: 400 0.72rem var(--font-mono); color: var(--film-muted); }
+
+@media (min-width: 961px) {
+  .coord-film__chapters { display: block; position: relative; height: 53px; margin-top: -11px; }
+  .coord-film__chapters li { position: absolute; left: var(--chapter-position); transform: translateX(-50%); }
+  .coord-film__chapters button { width: max-content; border-top: 0; position: relative; padding: 11px 7px 2px; }
+  .coord-film__chapters button::before { content: ""; position: absolute; top: 0; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+}
+
+.coord-film__notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, auto);
+  align-items: start;
+  gap: 16px 28px;
+  border-top: 1px solid #384541;
+  margin: 0 clamp(18px, 4vw, 46px);
+  padding: 18px 0 23px;
+  font-size: 0.85rem;
+  color: var(--film-muted);
+}
+.coord-film__notes h3 { font: 600 0.9rem/1.5 var(--font-sans); color: var(--film-ink); margin-bottom: 4px; }
+.coord-film__notes h3 span { margin-left: 6px; color: var(--film-muted); font-size: 0.75rem; font-weight: 400; white-space: nowrap; }
+.coord-film__notes summary { cursor: pointer; color: var(--film-ink); min-height: 34px; line-height: 1.8; }
+.coord-film__notes details[open] { grid-column: 1 / -1; }
+.coord-film__notes details ul { list-style: none; padding: 0; display: grid; gap: 6px; }
+.coord-film__notes details li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; }
+.coord-film__notes details button { text-align: left; color: var(--film-accent); text-decoration: underline; cursor: pointer; min-height: 32px; }
+.coord-film__error { padding: 0 18px 14px; color: var(--film-ink); font-size: var(--text-sm); }
+.coord-film__error a, .coord-film__notes noscript a { color: var(--film-accent); text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .coord-film { margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
+  .coord-film__cover { display: flex; flex-direction: column; aspect-ratio: auto; align-items: stretch; }
+  .coord-film__art img { position: relative; inset: auto; z-index: auto; width: 100%; height: auto; aspect-ratio: 1.4; object-position: 50% 16%; }
+  .coord-film__cover::before { display: none; }
+  .coord-film__copy { width: 100%; gap: 15px; padding: 25px var(--gutter) 19px; }
+  .coord-film__copy h2 { font-size: clamp(38px, 11vw, 50px); }
+  .coord-film__copy h2:lang(en) { font-size: clamp(32px, 9vw, 45px); }
+  .coord-film__quote { font-size: 19px; }
+  .coord-film__return img { width: 84px; }
+  .coord-film__controls { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 6px var(--gutter) 15px; }
+  .coord-film__chapters { margin-inline: 0; }
+  .coord-film__chapters button:lang(en) { font-size: 0.88rem; }
+  .coord-film__notes { grid-template-columns: minmax(0, 1fr); margin-inline: var(--gutter); gap: 10px; }
 }
 
 .lightbox__stage--single {
@@ -1393,13 +1564,6 @@
     padding: 0;
   }
 
-  .mural { grid-template-columns: 1fr; }
-  .mural__stamps {
-    padding-left: 0;
-    padding-top: 14px;
-    border-left: 0;
-    border-top: 1px solid var(--rule);
-  }
 }
 
 @media (max-width: 640px) {

@@ -371,6 +371,15 @@ for (const html of [distCoordinates, distCoordinatesEn]) {
   expect(initialArt.includes('fetchpriority="high"') && !initialArt.includes('loading="lazy"'), "initial artwork should be eager and high priority");
   expect(html.includes('rel="preload" as="image"') && html.includes('imagesrcset="/assets/coordinates/mobile/yangzhou.avif 720w'), "responsive initial artwork should be preloaded");
   expect(!/<picture id="coord-lb-picture"[^>]*>[\s\S]*?\ssrc(?:set)?=/.test(html.split('id="coord-lb-next"')[0]), "closed lightbox should not preload a full-size image");
+  const video = html.match(/<video id="coord-film-video"[^>]*>/)?.[0] ?? "";
+  expect(video.includes('preload="none"') && !video.includes("autoplay") && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), "the V44 film should be discoverable without preloading or autoplay");
+  expect((html.match(/<track kind="captions"/g) || []).length === 2, "the film should have both caption languages");
+  expect((html.match(/data-film-time=/g) || []).length === 7, "the film should have four chapter markers and three viewing cues");
+  const schema = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
+  const film = schema.find((node) => node["@type"] === "VideoObject");
+  expect(film?.duration === "PT1M" && film.contentUrl.endsWith("/life-coordinates-v44.mp4") && film.thumbnailUrl.endsWith("/still-1440.jpg"), "VideoObject should describe the published film and its thumbnail");
+  const cover = html.match(/<div class="coord-film__cover"[\s\S]*?<\/picture>/)?.[0] ?? "";
+  expect(cover.includes('loading="lazy"') && cover.includes('fetchpriority="low"'), "the closing cover should remain below-the-fold lazy imagery");
 }
 expect(distCoordinates.includes("人生的坐标"), "built /coordinates/ should render heading");
 expect(distCoordinatesEn.includes("The Coordinates of Life"), "built /en/coordinates/ should render English heading");
@@ -378,7 +387,7 @@ expect(distCoordinates.includes('rel="canonical" href="https://www.chenxiaoyou.c
 expect(distCoordinatesEn.includes('rel="canonical" href="https://www.chenxiaoyou.com/en/coordinates/"'), "/en/coordinates/ should have canonical URL");
 expect(distCoordinates.includes("/assets/og/coordinates-zh.jpg"), "/coordinates/ should use compressed JPEG ZH OG image");
 expect(distCoordinatesEn.includes("/assets/og/coordinates-en.jpg"), "/en/coordinates/ should use compressed JPEG EN OG image");
-expect(distCoordinates.includes("map-light.avif") && distCoordinates.includes("/assets/coordinates/poster.jpg"), "/coordinates/ should reference AVIF map and poster");
+expect(distCoordinates.includes("map-light.avif") && distCoordinates.includes("/assets/coordinates/film/finale-720.avif"), "/coordinates/ should reference AVIF map and film cover");
 
 // Compressed asset size budgets
 expect(!existsSync(join(root, "public/assets/og/coordinates-zh.png")), "old 1.24MB coordinates-zh.png should be removed");
@@ -389,6 +398,9 @@ for (const [asset, maxBytes] of [
   ["public/assets/apple-touch-icon.png", 30 * 1024],
   ["public/assets/profile.png", 30 * 1024],
   ["public/assets/resume.pdf", 400 * 1024],
+  ["public/assets/coordinates/film/life-coordinates-v44.mp4", 16 * 1024 * 1024],
+  ["public/assets/coordinates/film/finale-720.avif", 45 * 1024],
+  ["public/assets/coordinates/film/finale-1440.avif", 100 * 1024],
 ]) {
   const full = join(root, asset);
   expect(existsSync(full), `${asset} should exist`);

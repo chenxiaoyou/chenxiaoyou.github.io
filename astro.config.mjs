@@ -79,6 +79,8 @@ export default defineConfig({
         const match = item.url.match(/\/(?:en\/)?blog\/([^/]+)\/$/);
         if (match && blogLastMod.has(match[1])) {
           item.lastmod = blogLastMod.get(match[1]);
+        } else if (/\/(?:en\/)?coordinates\/$/.test(item.url)) {
+          item.lastmod = "2026-12-19T00:00:00.000Z";
         } else if (latestSiteLastMod) {
           item.lastmod = latestSiteLastMod;
         }

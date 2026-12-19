@@ -55,7 +55,7 @@ const ROUTE_LEGS: readonly RouteLeg[] = [
   { id: "coord-leg-bj-sz", toIndex: 3, p0: [305.14, 167.47], p1: [648, 420], p2: [599.52, 759.13] },
 ];
 
-const POSTER_IMG = "/assets/coordinates/poster.jpg";
+const POSTER_IMG = "/assets/coordinates/film/still-1440.jpg";
 
 function sampleQuad(p0: Point, p1: Point, p2: Point, t: number) {
   const mt = 1 - t;
@@ -148,7 +148,7 @@ export function initCoordinatesPage() {
   const legGroups = Array.from(root.querySelectorAll<SVGGElement>(".map-leg"));
   const mapPins = Array.from(root.querySelectorAll<HTMLButtonElement>(".map-pin"));
   const seqTabs = Array.from(root.querySelectorAll<HTMLButtonElement>(".coord-map-sequence__btn"));
-  const stamps = Array.from(root.querySelectorAll<HTMLButtonElement>(".mural__stamp"));
+  const filmVideo = root.querySelector<HTMLVideoElement>("#coord-film-video");
 
   const lightbox = document.getElementById("coord-lightbox");
   const lbCity = document.getElementById("coord-lb-city");
@@ -195,11 +195,12 @@ export function initCoordinatesPage() {
   let touchStart: { x: number; y: number } | null = null;
 
   const syncAtmosphere = () => {
-    const paused = motionMq.matches || lightboxOpen || pausedAt !== null || (compact.matches && !isPlaying);
+    const paused = motionMq.matches || lightboxOpen || pausedAt !== null ||
+      (filmVideo && !filmVideo.hidden && !isPlaying) || (compact.matches && !isPlaying);
     if (!paused && canvas && !atmosphere) {
       atmosphere = createSeasonAtmosphere(canvas, cities[activeCityIdx].id);
     }
-    atmosphere?.setPaused(paused);
+    atmosphere?.setPaused(Boolean(paused));
   };
   compact.addEventListener("change", syncAtmosphere);
   motionMq.addEventListener("change", syncAtmosphere);
@@ -298,9 +299,6 @@ export function initCoordinatesPage() {
       tab.classList.toggle("is-active", active);
       tab.setAttribute("aria-selected", String(active));
       tab.tabIndex = active ? 0 : -1;
-    });
-    stamps.forEach((stamp) => {
-      stamp.classList.toggle("is-active", stamp.dataset.city === city.id);
     });
   };
 
@@ -420,6 +418,7 @@ export function initCoordinatesPage() {
   };
 
   const startTour = () => {
+    if (filmVideo && !filmVideo.paused) filmVideo.pause();
     const [yz, nj, bj, sz] = cities;
     const [leg1, leg2, leg3] = ROUTE_LEGS;
     const leg1Start = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 0);
@@ -594,11 +593,15 @@ export function initCoordinatesPage() {
     }
     if (lbTitle) lbTitle.textContent = lightboxPoster ? payload.labels.filmTitle : activeLandmark.name;
     if (lbDesc) lbDesc.textContent = lightboxPoster ? payload.labels.filmMeta : activeLandmark.caption;
-    if (lbQuote) lbQuote.textContent = city.inscription;
+    if (lbQuote) {
+      lbQuote.hidden = lightboxPoster;
+      lbQuote.textContent = city.inscription;
+    }
   };
 
   const openLightbox = (poster: boolean) => {
     pauseTour();
+    if (filmVideo && !filmVideo.paused) filmVideo.pause();
     if (!lightbox) return;
     lightboxOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     lightboxPoster = poster;
@@ -634,7 +637,10 @@ export function initCoordinatesPage() {
   // Bind controls
   playBtn?.addEventListener("click", () => (isPlaying ? pauseTour() : startTour()));
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pauseTour();
+    if (document.hidden) {
+      pauseTour();
+      if (filmVideo && !filmVideo.paused) filmVideo.pause();
+    }
   });
   mapToggle?.addEventListener("click", () => {
     const open = root.classList.toggle("map-open");
@@ -692,15 +698,82 @@ export function initCoordinatesPage() {
     });
   });
 
-  stamps.forEach((stamp) => {
-    stamp.addEventListener("click", () => {
-      const idx = cities.findIndex((c) => c.id === stamp.dataset.city);
-      if (idx >= 0) {
-        selectCityByIndex(idx);
-        root.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
-      }
-    });
+  document.getElementById("coord-film-return")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (filmVideo && !filmVideo.paused) filmVideo.pause();
+    selectCityByIndex(0, false);
+    window.history.pushState({ city: "yangzhou" }, "", (event.currentTarget as HTMLAnchorElement).href);
+    root.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    seqTabs[0]?.focus({ preventScroll: true });
   });
+
+  if (filmVideo) {
+    const cover = document.getElementById("coord-film-cover");
+    const close = document.getElementById("coord-film-close");
+    const play = root.querySelector<HTMLButtonElement>("#coord-film-play");
+    const label = document.getElementById("coord-film-play-label");
+    const seek = root.querySelector<HTMLInputElement>("#coord-film-seek");
+    const time = document.getElementById("coord-film-time");
+    const error = document.getElementById("coord-film-error");
+    const icons = play?.querySelectorAll("svg");
+    const chapters = Array.from(root.querySelectorAll<HTMLButtonElement>(".coord-film__chapters button"));
+
+    const syncFilm = () => {
+      const playing = !filmVideo.paused;
+      const seconds = filmVideo.currentTime;
+      const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const remainder = String(Math.floor(seconds % 60)).padStart(2, "0");
+      if (time) time.textContent = `${minutes}:${remainder}`;
+      if (seek) {
+        seek.value = String(seconds);
+        seek.style.setProperty("--film-progress", `${seconds / 60 * 100}%`);
+        seek.setAttribute("aria-valuetext", `${minutes}:${remainder} / 01:00`);
+      }
+      play?.setAttribute("aria-pressed", String(playing));
+      if (label && play) label.textContent = (playing ? play.dataset.pause : filmVideo.ended ? play.dataset.replay : seconds > 0 ? play.dataset.resume : play.dataset.play) ?? "";
+      icons?.[0]?.toggleAttribute("hidden", playing);
+      icons?.[1]?.toggleAttribute("hidden", !playing);
+      const active = chapters.findLastIndex((chapter) => Number(chapter.dataset.filmTime) <= seconds);
+      chapters.forEach((chapter, index) => chapter.setAttribute("aria-current", String(index === active)));
+    };
+
+    const playFilm = (offset?: number) => {
+      pauseTour();
+      const opening = filmVideo.hidden;
+      filmVideo.hidden = false;
+      if (cover) cover.hidden = true;
+      if (close) close.hidden = false;
+      if (error) error.hidden = true;
+      if (filmVideo.error) filmVideo.load();
+      if (offset !== undefined) filmVideo.currentTime = offset;
+      else if (filmVideo.ended) filmVideo.currentTime = 0;
+      syncAtmosphere();
+      void filmVideo.play().catch((reason: DOMException) => { if (error && reason.name !== "AbortError") error.hidden = false; });
+      if (opening) filmVideo.scrollIntoView({ block: "nearest" });
+    };
+
+    play?.addEventListener("click", () => filmVideo.paused ? playFilm() : filmVideo.pause());
+    close?.addEventListener("click", () => {
+      filmVideo.pause();
+      filmVideo.hidden = true;
+      if (cover) cover.hidden = false;
+      close.hidden = true;
+      syncAtmosphere();
+      play?.focus({ preventScroll: true });
+    });
+    seek?.addEventListener("change", () => {
+      const offset = Number(seek.value);
+      if (filmVideo.hidden) playFilm(offset);
+      else filmVideo.currentTime = offset;
+    });
+    root.querySelectorAll<HTMLButtonElement>("[data-film-time]").forEach((button) => {
+      button.addEventListener("click", () => playFilm(Number(button.dataset.filmTime)));
+    });
+    filmVideo.addEventListener("play", () => { pauseTour(); syncAtmosphere(); });
+    for (const event of ["play", "pause", "timeupdate", "seeked", "ended"]) filmVideo.addEventListener(event, syncFilm);
+    filmVideo.addEventListener("error", () => { if (error) error.hidden = false; });
+    syncFilm();
+  }
 
   rows.forEach((row, idx) => {
     row.querySelector("button")?.addEventListener("click", () => {
