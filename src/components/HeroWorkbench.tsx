@@ -179,13 +179,13 @@ export default function HeroWorkbench() {
 
       {/* Live Status Readout Line */}
       <div
-        className="relative z-10 flex items-center gap-2.5 px-3 py-2 rounded-[8px] border font-mono-code text-meta overflow-x-auto"
+        className="relative z-10 flex items-start sm:items-center gap-2.5 px-3 py-2 rounded-[8px] border font-mono-code text-meta"
         style={{ borderColor: "var(--border)", backgroundColor: "var(--bg)", color: "var(--ink-muted)" }}
         role="status"
         aria-live="polite"
       >
-        <span style={{ color: statusTone }} aria-hidden="true">&gt;</span>
-        <span className="whitespace-nowrap sm:whitespace-normal">{statusText}</span>
+        <span className="shrink-0" style={{ color: statusTone }} aria-hidden="true">&gt;</span>
+        <span className="min-w-0 break-words leading-relaxed sm:leading-normal">{statusText}</span>
       </div>
     </div>
   );

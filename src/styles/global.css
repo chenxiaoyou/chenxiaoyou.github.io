@@ -83,7 +83,7 @@
   --hero-glow: rgba(2, 132, 199, 0.08);
   --grid-line: rgba(15, 17, 21, 0.045);
   --grid-dot: rgba(15, 17, 21, 0.075);
-  --nav-backdrop: rgba(246, 247, 249, 0.94);
+  --nav-backdrop: rgba(246, 247, 249, 0.96);
   --map-label-bg: rgba(255, 255, 255, 0.92);
   --card-sheen: rgba(255, 255, 255, 0.65);
 
@@ -120,7 +120,7 @@
   --surface-hover: #181c22;
   --ink: #f7f8f8;
   --ink-muted: #989fa9;
-  --ink-subtle: #7c8491;
+  --ink-subtle: #9098a6;
   --border: rgba(255, 255, 255, 0.085);
   --border-strong: rgba(255, 255, 255, 0.17);
   --rule: rgba(255, 255, 255, 0.085);
@@ -138,14 +138,14 @@
   --hero-glow: rgba(56, 189, 248, 0.105);
   --grid-line: rgba(255, 255, 255, 0.035);
   --grid-dot: rgba(247, 248, 248, 0.07);
-  --nav-backdrop: rgba(8, 9, 10, 0.92);
+  --nav-backdrop: rgba(8, 9, 10, 0.94);
   --map-label-bg: rgba(16, 18, 21, 0.9);
   --card-sheen: rgba(255, 255, 255, 0.045);
 
   --footer-bg: #050607;
   --footer-surface: #0d0f12;
   --footer-ink: #f7f8f8;
-  --footer-muted: #8a919b;
+  --footer-muted: #989fa9;
   --footer-rule: rgba(255, 255, 255, 0.08);
   --footer-accent: #38bdf8;
 }
@@ -477,7 +477,7 @@
 
 .icon-tooltip--bottom {
   bottom: auto;
-  top: calc(100% + 8px);
+  top: calc(100% + 5px);
   transform: translate(-50%, -4px);
 }
 
@@ -541,8 +541,8 @@
 .site-nav.is-scrolled {
   border-bottom-color: var(--border);
   background-color: var(--nav-backdrop);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 
 /* Shiki Dual Theme for MDX Code Blocks */
@@ -632,6 +632,63 @@
   color: var(--ink);
 }
 
+.mdx-prose .code-block {
+  position: relative;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.mdx-prose .code-block__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface-2);
+}
+
+.mdx-prose .code-block__lang {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: lowercase;
+  color: var(--ink-subtle);
+}
+
+.mdx-prose .code-block__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.mdx-prose .code-block__copy:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+  background-color: var(--surface-hover);
+}
+
+.mdx-prose .code-block pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .mdx-prose pre {
   padding: 1rem 1.15rem;
   border-radius: var(--radius-md);
@@ -674,8 +731,8 @@
 /* Subtle Hero Entrance (visible at rest, respectful of reduced motion) */
 @keyframes hero-fade-up {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.92;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -684,15 +741,15 @@
 }
 
 .hero-enter {
-  animation: hero-fade-up 420ms var(--ease-out) both;
+  animation: hero-fade-up 160ms var(--ease-out) both;
 }
 
 .hero-enter-delay-1 {
-  animation: hero-fade-up 460ms var(--ease-out) 60ms both;
+  animation: hero-fade-up 160ms var(--ease-out) 30ms both;
 }
 
 .hero-enter-delay-2 {
-  animation: hero-fade-up 500ms var(--ease-out) 120ms both;
+  animation: hero-fade-up 160ms var(--ease-out) 60ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -861,6 +861,22 @@
   top: calc(100% + 6px);
 }
 
+@media (max-width: 639px) {
+  .map-pin__label {
+    padding: 2px 6px;
+    font-size: 0.75rem;
+  }
+
+  .map-pin--top-right .map-pin__label {
+    bottom: calc(100% + 7px);
+    transform: translateX(-20%);
+  }
+
+  .map-pin--left .map-pin__label {
+    right: calc(100% + 8px);
+  }
+}
+
 .coord-map-card__foot {
   display: flex;
   flex-direction: column;

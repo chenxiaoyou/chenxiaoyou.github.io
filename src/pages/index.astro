@@ -25,14 +25,14 @@ function formatDate(date: Date) {
 <BaseLayout
   titleZh={zh.pageTitleHome}
   titleEn={en.pageTitleHome}
-  description="辰小右的个人主页: 全栈工程师, 专注现代 Web 应用, 自动化质量基础设施, AI Agent 源码拆解与技术博客, 以及「人生的坐标」四城四季画卷."
+  description="辰小右的个人主页：全栈工程师，专注现代 Web 应用、自动化质量基础设施、AI Agent 源码拆解与技术博客，以及「人生的坐标」四城四季画卷。"
   canonicalPath="/"
   navMode="home"
 >
   <!-- 2. HERO: Full-width architectural opening bleeding smoothly behind navbar -->
   <section class="hero-backdrop -mt-[var(--nav-h)] pt-[calc(var(--nav-h)+2rem)] pb-9 sm:pb-10 border-b" style="border-color: var(--border);">
     <div class="site-container relative z-10 space-y-6 sm:space-y-7">
-      <div class="max-w-3xl space-y-4">
+      <div class="max-w-[52rem] space-y-4">
         <div class="flex items-center gap-3.5 hero-enter">
           <img
             src="/assets/profile.png"
@@ -278,7 +278,7 @@ function formatDate(date: Date) {
   </section>
 
   <!-- 7. BLOG: Latest MDX Technical Articles -->
-  <section id="blog" class="site-container py-7 sm:py-8 space-y-4 sm:space-y-5" aria-labelledby="blog-heading">
+  <section id="blog" class="site-container pt-7 pb-10 sm:pt-8 sm:pb-12 space-y-4 sm:space-y-5" aria-labelledby="blog-heading">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="space-y-1">
         <h2
@@ -326,7 +326,7 @@ function formatDate(date: Date) {
               {post.data.category}
             </span>
             <span
-              class="text-body font-medium truncate"
+              class="text-body font-medium line-clamp-2 sm:line-clamp-1"
               style="color: var(--ink);"
               data-i18n-zh={post.data.title}
               data-i18n-en={post.data.titleEn}

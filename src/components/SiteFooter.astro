@@ -11,8 +11,8 @@ const en = translations.en;
   style="border-color: var(--border); background-color: var(--bg-elevated);"
 >
   <div class="site-container py-5 sm:py-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
+    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-5 gap-y-3">
+      <div class="order-1 flex items-center gap-3">
         <span
           class="w-5 h-5 rounded-[5px] flex items-center justify-center font-mono-code text-[12px] font-bold"
           style="background-color: var(--btn-bg); color: var(--btn-ink);"
@@ -30,50 +30,49 @@ const en = translations.en;
         </span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <nav class="flex flex-wrap items-center gap-x-5 gap-y-2 text-meta" aria-label="Footer navigation">
-          <a
-            href="/"
-            class="footer-link no-underline transition-colors duration-150"
-            data-i18n-zh={zh.footerHome}
-            data-i18n-en={en.footerHome}
-          >
-            {zh.footerHome}
-          </a>
-          <a
-            href="/blog/"
-            class="footer-link no-underline transition-colors duration-150"
-            data-i18n-zh={zh.footerBlog}
-            data-i18n-en={en.footerBlog}
-          >
-            {zh.footerBlog}
-          </a>
-          <a
-            href="/coordinates/"
-            class="footer-link no-underline transition-colors duration-150"
-            data-i18n-zh={zh.footerCoordinates}
-            data-i18n-en={en.footerCoordinates}
-          >
-            {zh.footerCoordinates}
-          </a>
-          <a
-            href="/rss.xml"
-            class="footer-link no-underline font-mono-code transition-colors duration-150"
-          >
-            {zh.footerRss}
-          </a>
-          <a
-            href="#top"
-            class="footer-link no-underline transition-colors duration-150"
-            data-i18n-zh={`${zh.footerTop} ↑`}
-            data-i18n-en={`${en.footerTop} ↑`}
-          >
-            {zh.footerTop} ↑
-          </a>
-        </nav>
+      <nav class="order-3 sm:order-2 w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-x-5 gap-y-2 text-meta" aria-label="Footer navigation">
+        <a
+          href="/"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={zh.footerHome}
+          data-i18n-en={en.footerHome}
+        >
+          {zh.footerHome}
+        </a>
+        <a
+          href="/blog/"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={zh.footerBlog}
+          data-i18n-en={en.footerBlog}
+        >
+          {zh.footerBlog}
+        </a>
+        <a
+          href="/coordinates/"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={zh.footerCoordinates}
+          data-i18n-en={en.footerCoordinates}
+        >
+          {zh.footerCoordinates}
+        </a>
+        <a
+          href="/rss.xml"
+          class="footer-link no-underline font-mono-code transition-colors duration-150"
+        >
+          {zh.footerRss}
+        </a>
+        <a
+          href="#top"
+          class="footer-link no-underline transition-colors duration-150"
+          data-i18n-zh={`${zh.footerTop} ↑`}
+          data-i18n-en={`${en.footerTop} ↑`}
+        >
+          {zh.footerTop} ↑
+        </a>
+      </nav>
 
+      <div class="order-2 sm:order-3 flex items-center gap-4 shrink-0">
         <span class="hidden sm:inline-block w-px h-4" style="background-color: var(--border-strong);" aria-hidden="true"></span>
-
         <QuickIconLinks size="compact" />
       </div>
     </div>

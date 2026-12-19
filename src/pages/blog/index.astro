@@ -22,15 +22,15 @@ function formatDate(date: Date) {
 <BaseLayout
   titleZh={zh.pageTitleBlog}
   titleEn={en.pageTitleBlog}
-  description="辰小右的技术博客与开发笔记: 全栈架构, Coding Agent 源码拆解, CI 质量门禁与 AI 工程评测实践."
+  description="辰小右的技术博客与开发笔记：全栈架构、Coding Agent 源码拆解、CI 质量门禁与 AI 工程评测实践。"
   canonicalPath="/blog/"
   navMode="blog"
 >
   <section class="site-container pt-8 pb-6 space-y-6">
     <!-- Page Masthead -->
     <header class="pb-5 border-b space-y-3" style="border-color: var(--border);">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div class="space-y-2">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-3">
           <h1
             class="text-display"
             style="color: var(--ink);"
@@ -39,26 +39,27 @@ function formatDate(date: Date) {
           >
             {zh.blogHeading}
           </h1>
-          <p
-            class="text-body max-w-2xl"
-            style="color: var(--ink-muted);"
-            data-i18n-zh={zh.blogLead}
-            data-i18n-en={en.blogLead}
+
+          <a
+            href="/rss.xml"
+            class="btn-surface shrink-0 font-mono-code"
           >
-            {zh.blogLead}
-          </p>
+            RSS ↗
+          </a>
         </div>
 
-        <a
-          href="/rss.xml"
-          class="btn-surface self-start sm:self-auto font-mono-code"
+        <p
+          class="text-body max-w-2xl"
+          style="color: var(--ink-muted);"
+          data-i18n-zh={zh.blogLead}
+          data-i18n-en={en.blogLead}
         >
-          RSS ↗
-        </a>
+          {zh.blogLead}
+        </p>
       </div>
 
       <!-- Category Segmented Control -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <div class="flex items-center justify-between gap-3 pt-1">
         <div class="segmented-control overflow-x-auto max-w-full" role="tablist" aria-label="Blog category filter">
           {categories.map((cat, idx) => (
             <button
@@ -74,7 +75,7 @@ function formatDate(date: Date) {
             </button>
           ))}
         </div>
-        <span class="font-mono-code text-meta tabular" style="color: var(--ink-subtle);" id="blog-count">
+        <span class="font-mono-code text-meta tabular shrink-0" style="color: var(--ink-subtle);" id="blog-count">
           {posts.length} posts
         </span>
       </div>

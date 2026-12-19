@@ -40,9 +40,9 @@ export const PROJECTS: readonly ProjectItem[] = [
     roleEn: "Coding Agent internals & runtime",
     statusZh: "持续拆解",
     statusEn: "Active study",
-    summaryZh: "从源码层面逐个拆解 Coding Agent 的核心机制与工程边界.",
+    summaryZh: "从源码层面逐个拆解 Coding Agent 的核心机制与工程边界。",
     summaryEn: "Dissecting the runtime mechanics of a Coding Agent from source code.",
-    detailZh: "聚焦 agent loop, 工具调用与权限边界, 上下文记忆压缩以及多智能体协作链路.",
+    detailZh: "聚焦 agent loop、工具调用与权限边界、上下文记忆压缩以及多智能体协作链路。",
     detailEn: "Covers the agent loop, tool calls and permission boundaries, context compaction, and multi-agent coordination.",
     nodesZh: ["Agent Loop", "工具与权限", "记忆压缩", "多智能体协作"],
     nodesEn: ["Agent loop", "Tools & guards", "Context memory", "Multi-agent"],
@@ -61,9 +61,9 @@ export const PROJECTS: readonly ProjectItem[] = [
     roleEn: "Layered API regression framework",
     statusZh: "建设中",
     statusEn: "In progress",
-    summaryZh: "自建接口自动化回归框架, 采用 pytest 分层与数据驱动设计.",
+    summaryZh: "自建接口自动化回归框架，采用 pytest 分层与数据驱动设计。",
     summaryEn: "A self-built API regression framework with layered, data-driven pytest architecture.",
-    detailZh: "打通 Allure 测试报告与 Jenkins 定时及触发调度, 形成一体化接口回归与发布前门禁能力.",
+    detailZh: "打通 Allure 测试报告与 Jenkins 定时及触发调度，形成一体化接口回归与发布前门禁能力。",
     detailEn: "Connects Allure reporting and Jenkins scheduling into a unified automated regression and CI gate workflow.",
     nodesZh: ["数据驱动用例", "Pytest 分层", "Jenkins 调度", "Allure 报告"],
     nodesEn: ["Data-driven cases", "Layered Pytest", "Jenkins pipeline", "Allure report"],
@@ -82,9 +82,9 @@ export const PROJECTS: readonly ProjectItem[] = [
     roleEn: "Observable RAG assistant",
     statusZh: "学习中",
     statusEn: "Learning",
-    summaryZh: "拆解 RAG 知识库助手的完整全栈检索与生成链路.",
+    summaryZh: "拆解 RAG 知识库助手的完整全栈检索与生成链路。",
     summaryEn: "Tracing the full-stack ingestion, retrieval, and generation pipeline of a RAG assistant.",
-    detailZh: "覆盖文档切片, 语义检索召回与增强生成, 并接入 Langfuse 追踪每一次检索质量与延迟.",
+    detailZh: "覆盖文档切片、语义检索召回与增强生成，并接入 Langfuse 追踪每一次检索质量与延迟。",
     detailEn: "Follows document ingestion, semantic retrieval recall, and grounded generation monitored end-to-end with Langfuse.",
     nodesZh: ["知识库构建", "语义检索召回", "增强生成", "Langfuse 追踪"],
     nodesEn: ["Knowledge base", "Retrieval recall", "Grounded reply", "Langfuse traces"],
@@ -104,9 +104,9 @@ export const PROJECTS: readonly ProjectItem[] = [
     roleEn: "AI agent evaluation practice",
     statusZh: "规划中",
     statusEn: "Planned",
-    summaryZh: "用测试开发的工程方法为 AI Agent 建立可重复的效果评测基线.",
+    summaryZh: "用测试开发的工程方法为 AI Agent 建立可重复的效果评测基线。",
     summaryEn: "Applying test development engineering discipline to evaluate AI agents.",
-    detailZh: "先建立场景评测集与量化指标体系, 再落地 LLM-as-judge 与版本间的效果回归门禁.",
+    detailZh: "先建立场景评测集与量化指标体系，再落地 LLM-as-judge 与版本间的效果回归门禁。",
     detailEn: "Starts with curated eval datasets and metric suites before landing LLM-as-judge and cross-version regression gates.",
     nodesZh: ["场景评测集", "核心指标体系", "LLM-as-judge", "版本效果回归"],
     nodesEn: ["Eval datasets", "Metric suite", "LLM-as-judge", "Quality regression"],
@@ -121,6 +121,8 @@ export const PROJECTS: readonly ProjectItem[] = [
 
 export type StackGroupKey = "frontend" | "backend" | "ai-quality";
 
+export type StackIconKey = "astro" | "react" | "tailwind" | "agent" | "eval";
+
 export type StackGroup = {
   key: StackGroupKey;
   titleZh: string;
@@ -132,6 +134,7 @@ export type StackGroup = {
     noteZh: string;
     noteEn: string;
     icon?: string;
+    iconKey?: StackIconKey;
   }[];
 };
 
@@ -140,20 +143,20 @@ export const TECH_STACK: readonly StackGroup[] = [
     key: "frontend",
     titleZh: "前端与界面工程",
     titleEn: "Frontend & UI",
-    descZh: "构建零布局偏移, 响应迅速且可访问的现代 Web 界面.",
+    descZh: "打造零布局偏移、响应迅速的现代 Web 界面。",
     descEn: "Zero-CLS, fast, and accessible web interfaces with clean design tokens.",
     items: [
       { name: "TypeScript", noteZh: "端到端类型约束", noteEn: "End-to-end strict typing", icon: "/assets/icons/typescript.svg" },
-      { name: "Astro 5 & MDX", noteZh: "内容驱动静态极速渲染", noteEn: "Zero-JS static & MDX publishing" },
-      { name: "React 19", noteZh: "交互岛屿与复杂状态", noteEn: "Interactive islands & state" },
-      { name: "Tailwind CSS", noteZh: "语义化设计变量系统", noteEn: "Tokenized utility architecture" },
+      { name: "Astro 5 & MDX", noteZh: "内容驱动静态极速渲染", noteEn: "Zero-JS static & MDX publishing", iconKey: "astro" },
+      { name: "React 19", noteZh: "交互岛屿与复杂状态", noteEn: "Interactive islands & state", iconKey: "react" },
+      { name: "Tailwind CSS", noteZh: "语义化设计变量系统", noteEn: "Tokenized utility architecture", iconKey: "tailwind" },
     ],
   },
   {
     key: "backend",
     titleZh: "后端与基础设施",
     titleEn: "Backend & Infra",
-    descZh: "可靠的 API 服务, 容器化部署与自动化构建流水线.",
+    descZh: "可靠的 API 服务、容器化部署与 CI 流水线。",
     descEn: "Reliable services, reproducible containers, and automated pipelines.",
     items: [
       { name: "Python", noteZh: "服务端工具与自动化核心", noteEn: "Services & automation backbone", icon: "/assets/icons/python.svg" },
@@ -166,13 +169,13 @@ export const TECH_STACK: readonly StackGroup[] = [
     key: "ai-quality",
     titleZh: "AI 工程与质量体系",
     titleEn: "AI & Quality Engineering",
-    descZh: "把可验证, 可观测的工程方法引入大模型与 Agent 开发.",
+    descZh: "将可验证、可观测的工程方法引入 Agent 开发。",
     descEn: "Bringing verifiable, observable engineering rigor to LLM & agent systems.",
     items: [
-      { name: "Coding Agents", noteZh: "Agent Loop, 工具与记忆架构", noteEn: "Loop, tool guards & memory" },
+      { name: "Coding Agents", noteZh: "Agent Loop、工具与记忆架构", noteEn: "Loop, tool guards & memory", iconKey: "agent" },
       { name: "Langfuse & RAG", noteZh: "全链路 Trace 与召回评测", noteEn: "End-to-end trace & recall eval", icon: "/assets/icons/langfuse.svg" },
       { name: "Pytest & Playwright", noteZh: "分层接口与端到端回归", noteEn: "Layered API & E2E suites", icon: "/assets/icons/playwright.svg" },
-      { name: "LLM-as-judge", noteZh: "版本效果基线与回归校验", noteEn: "Version quality regression gates" },
+      { name: "LLM-as-judge", noteZh: "版本效果基线与回归校验", noteEn: "Version quality regression gates", iconKey: "eval" },
     ],
   },
 ];
@@ -208,12 +211,12 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
     periodZh: "2021.06 至今",
     periodEn: "2021.06 to Present",
     logo: "/assets/logo-bytedance.svg",
-    summaryZh: "五年多专注构建可维护的自动化回归框架, 可执行的 CI 质量门禁与可追踪的线上稳定性巡检体系, 并延伸至全栈效能工具与 AI 评测实践.",
+    summaryZh: "五年多专注构建可维护的自动化回归框架、可执行的 CI 质量门禁与可追踪的线上稳定性巡检体系，并延伸至全栈效能工具与 AI 评测实践。",
     summaryEn: "Five years building maintainable regression frameworks, enforceable CI quality gates, and traceable reliability patrols alongside full-stack developer tooling and AI evaluation.",
     highlightsZh: [
-      "以分层与数据驱动构建接口自动化回归体系, 让日常变更在提测前完成核心链路校验.",
-      "把自动化用例, 构建报告与调度流水线收口到发布前门禁, 高风险改动直接阻断放行.",
-      "覆盖线上关键路径的常态化巡检与异常追踪, 缩短故障发现与定位链路.",
+      "以分层与数据驱动构建接口自动化回归体系，让日常变更在提测前完成核心链路校验。",
+      "把自动化用例、构建报告与调度流水线收口到发布前门禁，高风险改动直接阻断放行。",
+      "覆盖线上关键路径的常态化巡检与异常追踪，缩短故障发现与定位链路。",
     ],
     highlightsEn: [
       "Layered, data-driven API regression suites verifying critical paths before changes reach release.",
@@ -233,7 +236,7 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
     periodZh: "2018-2021",
     periodEn: "2018-2021",
     logo: "/assets/logo-bupt.png",
-    summaryZh: "系统学习通信网络, 协议架构与工程方法, 奠定复杂分布式系统的分析视角.",
+    summaryZh: "系统学习通信网络、协议架构与工程方法，奠定复杂分布式系统的分析视角。",
     summaryEn: "Graduate studies in communication networks and systems engineering, building analytical depth for complex software systems.",
     cityId: "beijing",
     coordsShort: "39.96°N",
@@ -248,7 +251,7 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
     periodZh: "2012-2016",
     periodEn: "2012-2016",
     logo: "/assets/logo-njupt.png",
-    summaryZh: "主修信息安全与计算机基础, 养成边界防御, 风险建模与系统安全思维.",
+    summaryZh: "主修信息安全与计算机基础，养成边界防御、风险建模与系统安全思维。",
     summaryEn: "Undergraduate degree in Information Security, grounding my engineering practice in threat modeling and system reliability.",
     cityId: "nanjing",
     coordsShort: "32.05°N",

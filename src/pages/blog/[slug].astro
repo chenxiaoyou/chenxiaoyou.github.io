@@ -164,4 +164,56 @@ function formatDate(date: Date) {
       </nav>
     </div>
   </article>
+
+  <script>
+    const isEn = () => document.documentElement.dataset.lang === "en";
+    const copyLabel = () => (isEn() ? "Copy" : "复制");
+    const copiedLabel = () => (isEn() ? "Copied" : "已复制");
+
+    const copyButtons: HTMLButtonElement[] = [];
+
+    document.querySelectorAll<HTMLPreElement>(".mdx-prose pre.astro-code").forEach((pre) => {
+      if (pre.parentElement?.classList.contains("code-block")) return;
+      const wrapper = document.createElement("div");
+      wrapper.className = "code-block";
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "code-block__toolbar";
+
+      const langEl = document.createElement("span");
+      langEl.className = "code-block__lang";
+      langEl.textContent = pre.dataset.language || "code";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "code-block__copy";
+      copyBtn.textContent = copyLabel();
+      copyButtons.push(copyBtn);
+
+      let timerId: number | undefined;
+      copyBtn.addEventListener("click", async () => {
+        const text = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = copiedLabel();
+          if (timerId) window.clearTimeout(timerId);
+          timerId = window.setTimeout(() => {
+            copyBtn.textContent = copyLabel();
+          }, 1600);
+        } catch {
+          copyBtn.textContent = isEn() ? "Failed" : "复制失败";
+        }
+      });
+
+      toolbar.append(langEl, copyBtn);
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.append(toolbar, pre);
+    });
+
+    window.addEventListener("site-lang-change", () => {
+      copyButtons.forEach((btn) => {
+        btn.textContent = copyLabel();
+      });
+    });
+  </script>
 </BaseLayout>
