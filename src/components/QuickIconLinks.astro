@@ -16,7 +16,7 @@ const sizeClass = size === "compact" ? "icon-action icon-action--compact" : "ico
 const tooltipClass = tooltipPosition === "bottom" ? "icon-tooltip icon-tooltip--bottom" : "icon-tooltip";
 ---
 
-<div class={`inline-flex items-center ${gapClass}`} role="group" aria-label="Quick links">
+<div class={`inline-flex items-center ${gapClass}`} role="group" aria-label={t.quickLinksAria}>
   <!-- Resume PDF Download -->
   <a
     href={SITE_META.resumePdf}

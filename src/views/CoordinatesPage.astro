@@ -3,7 +3,7 @@ import "@/styles/coordinates.css";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import LifeCoordinates from "@/components/LifeCoordinates";
 import { SITE_META } from "@/lib/site-data";
-import { translations, type Lang } from "@/lib/i18n";
+import { getCoordinatesCopy, translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
 
 export interface Props {
@@ -12,6 +12,8 @@ export interface Props {
 
 const { lang } = Astro.props;
 const t = translations[lang];
+const copy = getCoordinatesCopy(lang);
+const ogImage = `/assets/og/coordinates-${lang}.png`;
 
 const pageUrl = new URL(localizePath("/coordinates/", lang), SITE_META.siteUrl).toString();
 const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
@@ -24,7 +26,7 @@ const jsonLd = {
       description: t.coordDesc,
       url: pageUrl,
       inLanguage: lang === "zh" ? "zh-CN" : "en",
-      image: new URL("/assets/coordinates/poster.jpg", SITE_META.siteUrl).toString(),
+      image: new URL(ogImage, SITE_META.siteUrl).toString(),
     },
     {
       "@type": "BreadcrumbList",
@@ -42,11 +44,12 @@ const jsonLd = {
   title={t.pageTitleCoordinates}
   description={t.coordDesc}
   canonicalBasePath="/coordinates/"
-  ogImage="/assets/coordinates/poster.jpg"
-  ogImageWidth={1440}
-  ogImageHeight={810}
+  ogImage={ogImage}
+  ogImageAlt={t.coordPosterAlt}
+  ogImageWidth={1200}
+  ogImageHeight={630}
   jsonLd={jsonLd}
   navMode="coordinates"
 >
-  <LifeCoordinates client:load initialLang={lang} />
+  <LifeCoordinates client:load lang={lang} copy={copy} />
 </BaseLayout>

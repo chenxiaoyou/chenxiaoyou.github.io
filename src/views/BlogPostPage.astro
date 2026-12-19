@@ -1,4 +1,5 @@
 ---
+import "@/styles/blog.css";
 import { render, type CollectionEntry } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
@@ -49,6 +50,7 @@ const jsonLd = {
       "@type": "BlogPosting",
       headline: titleText,
       description: descText,
+      url: canonicalUrl,
       datePublished: post.data.pubDate.toISOString(),
       dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
       inLanguage: hasEnglishBody ? "en" : "zh-CN",
@@ -58,13 +60,16 @@ const jsonLd = {
       timeRequired: `PT${post.data.readTime}M`,
       image: new URL(ogImage, SITE_META.siteUrl).toString(),
       mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
+      isPartOf: { "@id": `${SITE_META.siteUrl}/#website` },
       author: {
         "@type": "Person",
+        "@id": `${SITE_META.siteUrl}/#person`,
         name: t.heroName,
         url: SITE_META.siteUrl,
       },
       publisher: {
         "@type": "Person",
+        "@id": `${SITE_META.siteUrl}/#person`,
         name: t.heroName,
         url: SITE_META.siteUrl,
       },
@@ -88,6 +93,7 @@ const jsonLd = {
   canonicalBasePath={`/blog/${post.id}/`}
   ogType="article"
   ogImage={ogImage}
+  ogImageAlt={titleText}
   publishedTime={post.data.pubDate.toISOString()}
   modifiedTime={post.data.updatedDate?.toISOString()}
   articleSection={post.data.category}
@@ -165,9 +171,14 @@ const jsonLd = {
         </p>
 
         {post.data.tags.length > 0 ? (
-          <div class="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label="Tags">
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label={t.blogTagsAria}>
             {post.data.tags.map((tag) => (
-              <span class="blog-tag">#{tag}</span>
+              <a
+                href={`${localizePath("/blog/", lang)}?tag=${encodeURIComponent(tag)}`}
+                class="blog-tag"
+              >
+                #{tag}
+              </a>
             ))}
           </div>
         ) : null}
@@ -250,7 +261,7 @@ const jsonLd = {
           <nav
             class="article-pagination pt-6 mt-7 border-t grid grid-cols-1 sm:grid-cols-2 gap-3"
             style="border-color: var(--border);"
-            aria-label="Article pagination"
+            aria-label={t.blogPaginationAria}
           >
             {prevPost ? (
               <a
@@ -402,39 +413,50 @@ const jsonLd = {
         const url = `${window.location.origin}${window.location.pathname}#${heading.id}`;
         try {
           await navigator.clipboard.writeText(url);
-          anchor.title = linkCopiedText;
-          window.setTimeout(() => {
-            anchor.removeAttribute("title");
-          }, 1500);
+          window.dispatchEvent(new CustomEvent("site-toast", { detail: linkCopiedText }));
         } catch {}
       });
       heading.appendChild(anchor);
     });
 
-    // 3. Active heading tracking in sticky desktop TOC
+    // 3. Active heading tracking in sticky desktop TOC (handles upward scroll & bottom-of-page)
     const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
-    if (tocLinks.length > 0 && "IntersectionObserver" in window) {
-      const linkById = new Map(tocLinks.map((el) => [el.dataset.tocLink || "", el]));
+    if (tocLinks.length > 0) {
+      const tocHeadings = tocLinks
+        .map((el) => document.getElementById(el.dataset.tocLink || ""))
+        .filter((el): el is HTMLElement => Boolean(el));
+
       const setActive = (id: string) => {
         tocLinks.forEach((el) => el.classList.toggle("is-active", el.dataset.tocLink === id));
       };
-      setActive(tocLinks[0].dataset.tocLink || "");
 
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-          if (visible[0]?.target.id && linkById.has(visible[0].target.id)) {
-            setActive(visible[0].target.id);
+      let tocRaf = 0;
+      const updateToc = () => {
+        tocRaf = 0;
+        if (tocHeadings.length === 0) return;
+        const nearBottom =
+          window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+        if (nearBottom) {
+          setActive(tocHeadings[tocHeadings.length - 1].id);
+          return;
+        }
+        let activeId = tocHeadings[0].id;
+        for (const h of tocHeadings) {
+          if (h.getBoundingClientRect().top <= 112) {
+            activeId = h.id;
           }
-        },
-        { rootMargin: "-76px 0px -65% 0px", threshold: 0 }
-      );
+        }
+        setActive(activeId);
+      };
 
-      document.querySelectorAll<HTMLHeadingElement>(".mdx-prose h2[id], .mdx-prose h3[id]").forEach((h) => {
-        if (linkById.has(h.id)) observer.observe(h);
-      });
+      const scheduleToc = () => {
+        if (tocRaf) return;
+        tocRaf = window.requestAnimationFrame(updateToc);
+      };
+
+      updateToc();
+      window.addEventListener("scroll", scheduleToc, { passive: true });
+      window.addEventListener("resize", scheduleToc, { passive: true });
     }
 
     // 4. Fallback scroll progress bar when CSS scroll-driven animations are unavailable

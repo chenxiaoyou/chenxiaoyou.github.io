@@ -78,14 +78,20 @@ function createParticle(season: SeasonId, width: number, height: number, scatter
   };
 }
 
-export default function SeasonAtmosphere({ season }: { season: SeasonId }) {
+export default function SeasonAtmosphere({
+  season,
+  paused = false,
+}: {
+  season: SeasonId;
+  paused?: boolean;
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const seasonRef = useRef<SeasonId>(season);
   seasonRef.current = season;
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || paused) return;
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (motionQuery.matches) return;
@@ -202,16 +208,29 @@ export default function SeasonAtmosphere({ season }: { season: SeasonId }) {
       }
     };
 
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+        ctx.clearRect(0, 0, width, height);
+      } else if (!document.hidden && !rafId) {
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(drawFrame);
+      }
+    };
+
     window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", onVisibility);
+    motionQuery.addEventListener?.("change", onMotionChange);
     rafId = window.requestAnimationFrame(drawFrame);
 
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
+      motionQuery.removeEventListener?.("change", onMotionChange);
     };
-  }, [season]);
+  }, [season, paused]);
 
   return <canvas ref={canvasRef} className="season-canvas" aria-hidden="true" />;
 }

@@ -1,10 +1,9 @@
 import type { JSX } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import SeasonAtmosphere from "@/components/SeasonAtmosphere";
-import { useSite } from "@/lib/useSite";
 import { COORDINATES } from "@/lib/site-data";
 import type { CityCoordinate, CityLandmark } from "@/lib/site-data";
-import type { Lang } from "@/lib/i18n";
+import type { CoordinatesCopy, CoordinatesKey, Lang } from "@/lib/i18n";
 import { prefersReducedMotion } from "@/lib/theme";
 
 type Point = readonly [number, number];
@@ -140,6 +139,21 @@ function toAvif(src: string): string {
   return src.replace(/\.jpe?g$/i, ".avif");
 }
 
+let avifSupportPromise: Promise<boolean> | null = null;
+function supportsAvif(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (!avifSupportPromise) {
+    avifSupportPromise = new Promise((resolve) => {
+      const img = new window.Image();
+      img.onload = () => resolve(img.width > 0);
+      img.onerror = () => resolve(false);
+      img.src =
+        "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgANogQEAwgMg8f8D///8WfhwB8+ErK42A=";
+    });
+  }
+  return avifSupportPromise;
+}
+
 function syncCityUrl(cityId: CityCoordinate["id"]) {
   try {
     const url = new URL(window.location.href);
@@ -154,8 +168,14 @@ type CameraPose = { scale: number; tx: number; ty: number };
 
 const REST_CAMERA: CameraPose = { scale: 1, tx: 0, ty: 0 };
 
-export default function LifeCoordinates({ initialLang = "zh" }: { initialLang?: Lang }) {
-  const { lang, t } = useSite(initialLang);
+export default function LifeCoordinates({
+  lang = "zh",
+  copy,
+}: {
+  lang?: Lang;
+  copy: CoordinatesCopy;
+}) {
+  const t = useCallback((key: CoordinatesKey) => copy[key], [copy]);
   const [activeCityId, setActiveCityId] = useState<CityCoordinate["id"]>("yangzhou");
   const [activeLandmarkId, setActiveLandmarkId] = useState<string>(COORDINATES[0].landmarks[0].id);
   const [prevLandmark, setPrevLandmark] = useState<CityLandmark | null>(null);
@@ -335,15 +355,22 @@ export default function LifeCoordinates({ initialLang = "zh" }: { initialLang?: 
     };
   }, [closeLightbox, lightboxOpen, lightboxPoster, stepLightbox]);
 
-  // Preload adjacent lightbox artworks to prevent flicker when stepping
+  // Preload adjacent lightbox artworks using the single format the browser renders
   useEffect(() => {
     if (!lightboxOpen || lightboxPoster) return;
+    let cancelled = false;
     const prevItem = ALL_LANDMARKS[(flatIndex - 1 + ALL_LANDMARKS.length) % ALL_LANDMARKS.length];
     const nextItem = ALL_LANDMARKS[(flatIndex + 1) % ALL_LANDMARKS.length];
-    for (const item of [prevItem, nextItem]) {
-      const img = new window.Image();
-      img.src = toWebp(item.landmark.image);
-    }
+    supportsAvif().then((hasAvif) => {
+      if (cancelled) return;
+      for (const item of [prevItem, nextItem]) {
+        const img = new window.Image();
+        img.src = hasAvif ? toAvif(item.landmark.image) : toWebp(item.landmark.image);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [flatIndex, lightboxOpen, lightboxPoster]);
 
   // Guided paper-plane journey playback across Yangzhou -> Nanjing -> Beijing -> Suzhou
@@ -513,7 +540,7 @@ export default function LifeCoordinates({ initialLang = "zh" }: { initialLang?: 
       data-season={activeCity.id}
       aria-labelledby="coord-h"
     >
-      <SeasonAtmosphere season={activeCity.id} />
+      <SeasonAtmosphere season={activeCity.id} paused={lightboxOpen} />
 
       <div className="container coordinates-page__inner">
         <header className="coordinates-page__head">
@@ -734,6 +761,7 @@ export default function LifeCoordinates({ initialLang = "zh" }: { initialLang?: 
                       alt=""
                       width="800"
                       height="920"
+                      loading="lazy"
                       decoding="async"
                       draggable={false}
                     />
@@ -747,6 +775,7 @@ export default function LifeCoordinates({ initialLang = "zh" }: { initialLang?: 
                       alt=""
                       width="800"
                       height="920"
+                      loading="lazy"
                       decoding="async"
                       draggable={false}
                     />

@@ -39,6 +39,7 @@ const astroConfig = readRequired("astro.config.mjs");
 const workflow = readRequired(".github/workflows/ci.yml");
 const vercelConfig = readRequired("vercel.json");
 const globalCss = readRequired("src/styles/global.css");
+const blogCss = readRequired("src/styles/blog.css");
 const coordinatesCss = readRequired("src/styles/coordinates.css");
 const layout = readRequired("src/layouts/BaseLayout.astro");
 const blogPostView = readRequired("src/views/BlogPostPage.astro");
@@ -60,6 +61,7 @@ const distArchive = readRequired("dist/archive/index.html");
 const dist404 = readRequired("dist/404.html");
 const distRobots = readRequired("dist/robots.txt");
 const distSitemap = readRequired("dist/sitemap-0.xml");
+const distLlms = readRequired("dist/llms.txt");
 
 // Framework & build invariants
 expect(pkg.includes('"astro"'), "package.json should depend on Astro 5");
@@ -82,8 +84,15 @@ expect(vercelConfig.includes("/_astro/(.*)") && vercelConfig.includes("immutable
 expect(
   vercelConfig.includes("X-Content-Type-Options") &&
     vercelConfig.includes("Referrer-Policy") &&
+    vercelConfig.includes("Strict-Transport-Security") &&
+    vercelConfig.includes("Cross-Origin-Opener-Policy") &&
+    vercelConfig.includes("form-action 'self'") &&
     vercelConfig.includes("Content-Security-Policy"),
-  "vercel.json should declare security headers"
+  "vercel.json should declare hardened security headers"
+);
+expect(
+  vercelConfig.includes('"/archive/"') && vercelConfig.includes('"permanent": true'),
+  "vercel.json should permanently redirect /archive/ to /"
 );
 expect(!existsSync(join(root, ".github/workflows/deploy.yml")), "duplicate deploy.yml workflow should be removed");
 expect(
@@ -119,7 +128,9 @@ expect(globalCss.includes("@view-transition"), "global.css should enable cross-d
 expect(globalCss.includes("@media print"), "global.css should define @media print styles");
 expect(globalCss.includes("content-visibility: auto"), "global.css should use content-visibility: auto for offscreen sections");
 expect(!globalCss.includes("transition: all"), "global.css should never use transition: all");
+expect(!blogCss.includes("transition: all"), "blog.css should never use transition: all");
 expect(!coordinatesCss.includes("transition: all"), "coordinates.css should never use transition: all");
+expect(!globalCss.includes(".lang-only-") && !globalCss.includes(".mdx-prose"), "global.css should omit dead lang-only rules and split blog styles");
 expect(
   coordinatesCss.includes(":root:has(.coordinates-page)") && coordinatesCss.includes("--accent: #0d7a5f"),
   "/coordinates/ should restore the emerald accent palette"
@@ -142,9 +153,13 @@ for (const [label, html] of [
 
 // Copy & privacy hygiene
 expect(!i18n.includes("——") && !i18n.includes("—") && !i18n.includes(" – "), "i18n copy should contain zero em-dashes");
+for (const deadKey of ["wbReplay", "projectFeaturedLabel", "expCurrentTag"]) {
+  expect(!i18n.includes(deadKey), `i18n.ts should omit unused key: ${deadKey}`);
+}
+expect(!existsSync(join(root, "src/lib/useSite.ts")), "unused src/lib/useSite.ts should be removed");
 for (const forbidden of ["Yanlord", "Riverbay", "C 260 L", "Mercedes", "奔驰"]) {
   expect(
-    !i18n.includes(forbidden) && !distHome.includes(forbidden) && !distCoordinates.includes(forbidden),
+    !i18n.includes(forbidden) && !distHome.includes(forbidden) && !distCoordinates.includes(forbidden) && !distLlms.includes(forbidden),
     `copy should not expose private detail: ${forbidden}`
   );
 }
@@ -178,10 +193,14 @@ const postJs = measureReferencedJsGzip(distPost);
 const coordsJs = measureReferencedJsGzip(distCoordinates);
 expect(homeJs.total <= 12 * 1024, `homepage JS gzip (${homeJs.total} B) should be <= 12 KB`);
 expect(postJs.total <= 10 * 1024, `blog post JS gzip (${postJs.total} B) should be <= 10 KB`);
-expect(coordsJs.total <= 35 * 1024, `coordinates JS gzip (${coordsJs.total} B) should be <= 35 KB with Preact`);
+expect(coordsJs.total <= 20 * 1024, `coordinates JS gzip (${coordsJs.total} B) should be <= 20 KB with Preact and scoped copy`);
 for (const f of homeJs.files) {
   const txt = readFileSync(join(root, "dist/_astro", f.file), "utf8");
   expect(!txt.includes("coordMapSource"), `homepage JS bundle ${f.file} should not include coordinates i18n dictionary`);
+}
+for (const f of coordsJs.files) {
+  const txt = readFileSync(join(root, "dist/_astro", f.file), "utf8");
+  expect(!txt.includes("aboutBody1") && !txt.includes("heroHeadline"), `coordinates JS bundle ${f.file} should not include homepage i18n copy`);
 }
 
 // Inter font subset hygiene (Latin only; no cyrillic/greek/vietnamese/latin-ext)
@@ -203,6 +222,11 @@ expect(distHomeEn.includes('rel="canonical" href="https://www.chenxiaoyou.com/en
 expect(distHome.includes('hreflang="zh-CN"') && distHome.includes('hreflang="en"') && distHome.includes('hreflang="x-default"'), "homepage should emit hreflang alternates");
 expect(distHome.includes('"@type":"Person"') && distHome.includes('"@type":"WebSite"') && distHome.includes('"@type":"ProfilePage"') && distHome.includes('"knowsAbout"'), "homepage should emit enriched Person, ProfilePage, and WebSite JSON-LD");
 expect(distHome.includes('id="meta-theme-color"') && distHome.includes('rel="manifest"') && distHome.includes('type="speculationrules"'), "homepage should include dynamic theme-color, webmanifest, and speculationrules");
+expect(distHome.includes("/coordinates/*") && distHome.includes("/en/coordinates/*"), "speculationrules should exclude heavy coordinates routes");
+expect(distHome.includes('rel="preload"') && distHome.includes("inter-latin-wght-normal"), "homepage should preload Inter Latin woff2");
+expect(distHome.includes('property="og:image:alt"') && distHome.includes('name="twitter:image:alt"'), "homepage should emit og:image:alt and twitter:image:alt");
+expect((distHome.match(/<link rel="stylesheet"/g) || []).length === 1, "homepage should emit only 1 external stylesheet");
+expect(distHome.includes("data-stage-status-1") && distHome.includes("data-blueprint-note"), "homepage workbench and project blueprints should render interactive readouts");
 expect(distHome.includes('id="lang-banner"') && distHome.includes("themeMode"), "homepage should include language suggestion banner and theme mode tracking");
 expect(distHome.includes("data-nav-section") && distHome.includes("data-copy-email"), "homepage should wire navbar scroll-spy and email click-to-copy");
 expect(distHome.includes("profile-96.avif") && distHome.includes("profile-96.webp"), "homepage avatar should serve AVIF and WebP");
@@ -233,11 +257,25 @@ expect(distPost.includes("/assets/og/blog-coding-agent-architecture-zh.png"), "Z
 expect(distPostEn.includes("/assets/og/blog-coding-agent-architecture-en.png"), "EN blog post should use dedicated EN OG image");
 expect(distPost.includes("reading-progress") && distPost.includes("article-toc") && distPost.includes("blog-tag") && distPost.includes("article-related") && distPost.includes("back-to-top"), "blog post should render progress bar, TOC, tags, related posts, and back-to-top");
 
-// robots.txt, sitemap & 404
+// robots.txt, sitemap, llms.txt & 404
 expect(distRobots.includes("Sitemap: https://www.chenxiaoyou.com/sitemap-index.xml"), "robots.txt should point to sitemap-index.xml");
 expect(distSitemap.includes("https://www.chenxiaoyou.com/en/") && distSitemap.includes("<lastmod>"), "sitemap should include /en/ URLs and lastmod");
+expect(distSitemap.includes('hreflang="x-default"'), "sitemap should include hreflang x-default alternates");
+expect(distSitemap.includes("<loc>https://www.chenxiaoyou.com/</loc><lastmod>"), "sitemap homepage entry should include lastmod");
 expect(!distSitemap.includes("/archive/"), "sitemap should exclude /archive/");
+expect(distLlms.includes("# Chen Xiaoyou") && distLlms.includes("coding-agent-architecture"), "llms.txt should summarize profile and articles");
 expect(dist404.includes("404") && dist404.includes("noindex"), "404.html should render styled 404 page with noindex");
+
+// Bilingual blog slug & OG parity check
+const zhSlugs = readdirSync(join(root, "src/content/blog")).filter((f) => /\.(md|mdx)$/i.test(f)).map((f) => f.replace(/\.(md|mdx)$/i, "")).sort();
+const enSlugs = readdirSync(join(root, "src/content/blog-en")).filter((f) => /\.(md|mdx)$/i.test(f)).map((f) => f.replace(/\.(md|mdx)$/i, "")).sort();
+expect(JSON.stringify(zhSlugs) === JSON.stringify(enSlugs), `blog and blog-en slugs should match 1:1 (${zhSlugs.join(",")} vs ${enSlugs.join(",")})`);
+for (const slug of zhSlugs) {
+  expect(existsSync(join(root, `public/assets/og/blog-${slug}-zh.png`)), `OG card missing: blog-${slug}-zh.png`);
+  expect(existsSync(join(root, `public/assets/og/blog-${slug}-en.png`)), `OG card missing: blog-${slug}-en.png`);
+}
+const astroPostMdx = readRequired("src/content/blog/astro-5-static-site-zero-cls.mdx");
+expect(!astroPostMdx.includes("RSS") && !astroPostMdx.includes("⌘K"), "Astro 5 blog post should not mention removed RSS or Cmd+K");
 
 // Preserved /coordinates/ verification
 expect(coordinates.includes("SeasonAtmosphere"), "coordinates should render SeasonAtmosphere");
@@ -246,6 +284,8 @@ expect(distCoordinates.includes("人生的坐标"), "built /coordinates/ should 
 expect(distCoordinatesEn.includes("The Coordinates of Life"), "built /en/coordinates/ should render English heading");
 expect(distCoordinates.includes('rel="canonical" href="https://www.chenxiaoyou.com/coordinates/"'), "/coordinates/ should have canonical URL");
 expect(distCoordinatesEn.includes('rel="canonical" href="https://www.chenxiaoyou.com/en/coordinates/"'), "/en/coordinates/ should have canonical URL");
+expect(distCoordinates.includes("/assets/og/coordinates-zh.png"), "/coordinates/ should use dedicated ZH OG image");
+expect(distCoordinatesEn.includes("/assets/og/coordinates-en.png"), "/en/coordinates/ should use dedicated EN OG image");
 expect(distCoordinates.includes("map-light.avif") || coordinates.includes("map-light.avif"), "/coordinates/ should reference AVIF map");
 expect(distCoordinates.includes("/assets/coordinates/poster.jpg"), "/coordinates/ should reference closing poster");
 expect(distArchive.includes('http-equiv="refresh" content="0;url=/"'), "/archive/ should redirect to /");
@@ -272,6 +312,8 @@ for (const asset of [
   "public/assets/og/home-en.png",
   "public/assets/og/blog-zh.png",
   "public/assets/og/blog-en.png",
+  "public/assets/og/coordinates-zh.png",
+  "public/assets/og/coordinates-en.png",
   "public/assets/og/blog-coding-agent-architecture-zh.png",
   "public/assets/og/blog-coding-agent-architecture-en.png",
   "public/robots.txt",

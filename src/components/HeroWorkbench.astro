@@ -25,6 +25,9 @@ const stages = [
   data-status-blocked={t.wbStatusBlocked}
   data-status-feedback={t.wbStatusFeedback}
   data-status-recovered={t.wbStatusRecovered}
+  data-stage-status-1={t.wbStage1Status}
+  data-stage-status-2={t.wbStage2Status}
+  data-stage-status-3={t.wbStage3Status}
   aria-label={t.wbTitle}
 >
   <!-- Workbench Header -->
@@ -237,7 +240,18 @@ const stages = [
 
     stageBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        setActiveStage(Number(btn.dataset.wbStage) || 1);
+        clearTimers();
+        const stage = Number(btn.dataset.wbStage) || 1;
+        root.dataset.mode = "release";
+        root.dataset.phase = "idle";
+        modeBtns.forEach((m) => {
+          m.setAttribute("aria-pressed", String(m.dataset.wbMode === "release"));
+        });
+        setActiveStage(stage);
+        if (statusEl) {
+          statusEl.textContent =
+            root.getAttribute(`data-stage-status-${stage}`) || root.dataset.statusIdle || "";
+        }
       });
     });
   });

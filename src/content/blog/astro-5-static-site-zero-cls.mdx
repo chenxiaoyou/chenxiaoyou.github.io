@@ -1,8 +1,8 @@
 ---
-title: "Astro 5 与 React Islands 实战: 个人主页如何做到零 CLS 与极速加载"
-titleEn: "Astro 5 & React Islands in Practice: Achieving Zero CLS on a Personal Site"
-description: "记录个人主页迁移到 Astro 5, Tailwind CSS v4 与 MDX 的核心决策: 静态内容零 JS 下发, 本地字体自托管与双语防闪烁方案."
-descriptionEn: "Engineering notes from migrating a personal homepage to Astro 5, Tailwind CSS v4, and MDX: zero-JS static markup, self-hosted fonts, and zero-flash bilingual switching."
+title: "Astro 5 与 Preact Islands 实战: 个人主页如何做到零 CLS 与极速加载"
+titleEn: "Astro 5 & Preact Islands in Practice: Achieving Zero CLS on a Personal Site"
+description: "记录个人主页迁移到 Astro 5, Tailwind CSS v4 与 MDX 的核心决策: 纯 CSS 交互, 局部 Preact 岛屿, 字体子集自托管与静态双语方案."
+descriptionEn: "Engineering notes from migrating a personal homepage to Astro 5, Tailwind CSS v4, and MDX: pure CSS controls, scoped Preact islands, subsetted fonts, and static bilingual routing."
 pubDate: 2026-09-04
 updatedDate: 2026-12-19
 category: "Full-Stack"
@@ -17,9 +17,9 @@ featured: true
 
 Astro 5 的核心优势在于**默认零客户端 JavaScript**. 导航栏, 个人简介, 职业经历与 MDX 博客正文全部在构建期编译为纯 HTML 与 CSS; 只有真正需要客户端状态的模块才按需注水:
 
-- `client:load`: 首屏交互工作台, `/coordinates/` 地图画卷.
-- `client:visible`: 滚入视口后才激活的项目筛选器与技术栈矩阵.
-- `client:idle`: 全局 `⌘K` 命令面板, 浏览器空闲后再加载, 不阻塞首屏渲染.
+- **零框架水合的原生 CSS 交互**: 项目筛选器与技术栈矩阵直接基于 CSS `:has()` 与单选框实现, 零客户端框架开销.
+- **轻量原生脚本**: 首屏交互工作台, 导航 Scroll-Spy 与文章目录追踪仅约 3 KB gzip.
+- **按需挂载 Preact Islands**: 仅在 `/coordinates/` 四城四季交互地图与画卷灯箱中使用轻量 Preact 岛屿, 首页与博客页零岛屿下发.
 
 ## 防闪烁的深浅主题与双语启动
 
@@ -36,8 +36,8 @@ Astro 5 的核心优势在于**默认零客户端 JavaScript**. 导航栏, 个�
 </script>
 ```
 
-搭配静态预渲染尺寸明确的图像容器 (`width`, `height`, `aspect-ratio`) 和本地自托管可变字体 (`@fontsource-variable/inter` 与自托管 `Fira Code`), 页面在大陆网络环境下无需等待第三方 CDN, 即可实现近乎零偏移的流畅呈现.
+搭配静态预渲染尺寸明确的图像容器 (`width`, `height`, `aspect-ratio`), AVIF/WebP 响应式图片以及本地自托管可变字体 (Latin 子集 `Inter Variable` 与按文章页预加载的 `Fira Code`), 页面无需等待第三方 CDN, 即可实现近乎零偏移的流畅呈现.
 
 ## MDX 内容集合的长期维护优势
 
-使用 Astro 5 的 `glob()` Content Layer 后, 每篇文章只需要在 `src/content/blog/` 下新增一个 `.mdx` 文件. Schema 会在构建期自动校验标题, 日期, 分类与阅读时长, 并同步生成文章页, 站点地图与 RSS 订阅源.
+使用 Astro 5 的 `glob()` Content Layer 后, 每篇文章只需要在 `src/content/blog/` 与 `src/content/blog-en/` 下新增对应的 `.mdx` 文件. Schema 会在构建期自动校验标题, 日期, 分类与阅读时长, 并同步生成中英文静态文章页, JSON-LD 结构化数据, `sitemap` 以及面向 AI 搜索的 `/llms.txt`.

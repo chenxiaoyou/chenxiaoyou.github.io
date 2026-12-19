@@ -1,4 +1,5 @@
 ---
+import "@/styles/blog.css";
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
@@ -63,6 +64,7 @@ const jsonLd = {
   description={t.blogDesc}
   canonicalBasePath="/blog/"
   ogImage={`/assets/og/blog-${lang}.png`}
+  ogImageAlt={t.pageTitleBlog}
   jsonLd={jsonLd}
   navMode="blog"
 >
@@ -78,12 +80,12 @@ const jsonLd = {
         </p>
       </div>
 
-      <!-- Category Segmented Control -->
+      <!-- Category Segmented Control + Search -->
       <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
         <div
           class="segmented-control blog-filter-control max-w-full"
           role="tablist"
-          aria-label="Blog category filter"
+          aria-label={t.blogFilterAria}
         >
           {categories.map((cat, idx) => (
             <button
@@ -99,48 +101,83 @@ const jsonLd = {
             </button>
           ))}
         </div>
-        <span
-          class="font-mono-code text-meta tabular shrink-0"
-          style="color: var(--ink-subtle);"
-          id="blog-count"
-          data-count-suffix={t.blogCountSuffix}
+
+        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <input
+            type="search"
+            id="blog-search"
+            class="blog-search-input"
+            placeholder={t.blogSearchPlaceholder}
+            aria-label={t.blogSearchAria}
+            autocomplete="off"
+          />
+          <span
+            class="font-mono-code text-meta tabular shrink-0"
+            style="color: var(--ink-subtle);"
+            id="blog-count"
+            data-count-suffix={t.blogCountSuffix}
+          >
+            {posts.length} {t.blogCountSuffix}
+          </span>
+        </div>
+      </div>
+
+      <div
+        id="blog-active-tag"
+        class="blog-active-tag"
+        data-prefix={t.blogTagFilterPrefix}
+        hidden
+      >
+        <span id="blog-active-tag-label"></span>
+        <button
+          type="button"
+          id="blog-active-tag-clear"
+          class="blog-active-tag__clear"
+          aria-label={t.blogClearTagAria}
         >
-          {posts.length} {t.blogCountSuffix}
-        </span>
+          ×
+        </button>
       </div>
     </header>
 
     <!-- Post Index -->
     <div class="space-y-3" id="blog-list">
-      {posts.map((post) => (
-        <a
-          href={localizePath(`/blog/${post.id}/`, lang)}
-          data-post-category={post.data.category}
-          class="precision-card precision-card--interactive block p-4 sm:p-5 no-underline group"
-        >
-          <div class="relative z-10 flex flex-col gap-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
-              <span class="font-mono-code font-medium" style="color: var(--accent);">
-                {post.data.category}
-              </span>
-              <span class="font-mono-code tabular" style="color: var(--ink-subtle);">
-                <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-                <span aria-hidden="true"> · </span>
-                <span>{post.data.readTime}</span>{" "}
-                <span>{t.blogReadTimeSuffix}</span>
-              </span>
+      {posts.map((post) => {
+        const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
+        const postDesc = lang === "zh" ? post.data.description : post.data.descriptionEn;
+        const searchIndex = `${postTitle} ${postDesc} ${post.data.category} ${post.data.tags.join(" ")}`.toLowerCase();
+        return (
+          <a
+            href={localizePath(`/blog/${post.id}/`, lang)}
+            data-post-category={post.data.category}
+            data-post-tags={post.data.tags.join("|")}
+            data-post-search={searchIndex}
+            class="precision-card precision-card--interactive block p-4 sm:p-5 no-underline group"
+          >
+            <div class="relative z-10 flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
+                <span class="font-mono-code font-medium" style="color: var(--accent);">
+                  {post.data.category}
+                </span>
+                <span class="font-mono-code tabular" style="color: var(--ink-subtle);">
+                  <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+                  <span aria-hidden="true"> · </span>
+                  <span>{post.data.readTime}</span>{" "}
+                  <span>{t.blogReadTimeSuffix}</span>
+                </span>
+              </div>
+
+              <h2 class="section-heading group-hover:underline decoration-1 underline-offset-4">
+                {postTitle}
+              </h2>
+
+              <p class="text-body max-w-3xl" style="color: var(--ink-muted);">
+                {postDesc}
+              </p>
             </div>
-
-            <h2 class="section-heading group-hover:underline decoration-1 underline-offset-4">
-              {lang === "zh" ? post.data.title : post.data.titleEn}
-            </h2>
-
-            <p class="text-body max-w-3xl" style="color: var(--ink-muted);">
-              {lang === "zh" ? post.data.description : post.data.descriptionEn}
-            </p>
-          </div>
-        </a>
-      ))}
+          </a>
+        );
+      })}
     </div>
 
     <p
@@ -155,34 +192,73 @@ const jsonLd = {
   <script>
     const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-blog-filter]"));
     const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-post-category]"));
+    const searchInput = document.getElementById("blog-search") as HTMLInputElement | null;
+    const activeTagPill = document.getElementById("blog-active-tag");
+    const activeTagLabel = document.getElementById("blog-active-tag-label");
+    const activeTagClear = document.getElementById("blog-active-tag-clear");
     const emptyEl = document.getElementById("blog-empty");
     const countEl = document.getElementById("blog-count");
     const countSuffix = countEl?.dataset.countSuffix || "posts";
+    const tagPrefix = activeTagPill?.dataset.prefix || "Tag";
 
-    const selectCategory = (selected: string, syncUrl = true) => {
-      const valid = filterButtons.some((b) => b.dataset.blogFilter === selected) ? selected : "All";
+    let activeCategory = "All";
+    let activeTag = "";
+    let searchQuery = "";
+
+    const applyFilters = (syncUrl = true) => {
       filterButtons.forEach((b) => {
-        const active = b.dataset.blogFilter === valid;
+        const active = b.dataset.blogFilter === activeCategory;
         b.setAttribute("aria-selected", String(active));
         b.tabIndex = active ? 0 : -1;
       });
+
+      if (activeTagPill && activeTagLabel) {
+        if (activeTag) {
+          activeTagLabel.textContent = `${tagPrefix}: #${activeTag}`;
+          activeTagPill.hidden = false;
+        } else {
+          activeTagPill.hidden = true;
+        }
+      }
+
+      const q = searchQuery.trim().toLowerCase();
+      const targetTag = activeTag.toLowerCase();
       let visible = 0;
+
       cards.forEach((card) => {
-        const match = valid === "All" || card.dataset.postCategory === valid;
+        const matchCategory = activeCategory === "All" || card.dataset.postCategory === activeCategory;
+        const postTags = (card.dataset.postTags || "")
+          .split("|")
+          .map((item) => item.trim().toLowerCase());
+        const matchTag = !targetTag || postTags.includes(targetTag);
+        const matchSearch = !q || (card.dataset.postSearch || "").includes(q);
+        const match = matchCategory && matchTag && matchSearch;
         card.classList.toggle("hidden", !match);
         if (match) visible += 1;
       });
+
       emptyEl?.classList.toggle("hidden", visible > 0);
       if (countEl) countEl.textContent = `${visible} ${countSuffix}`;
+
       if (syncUrl && window.history?.replaceState) {
         const url = new URL(window.location.href);
-        if (valid === "All") {
+        if (activeCategory === "All") {
           url.searchParams.delete("category");
         } else {
-          url.searchParams.set("category", valid);
+          url.searchParams.set("category", activeCategory);
+        }
+        if (!activeTag) {
+          url.searchParams.delete("tag");
+        } else {
+          url.searchParams.set("tag", activeTag);
         }
         window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
       }
+    };
+
+    const selectCategory = (selected: string, syncUrl = true) => {
+      activeCategory = filterButtons.some((b) => b.dataset.blogFilter === selected) ? selected : "All";
+      applyFilters(syncUrl);
     };
 
     filterButtons.forEach((btn, idx) => {
@@ -204,9 +280,27 @@ const jsonLd = {
       });
     });
 
-    const initialCat = new URLSearchParams(window.location.search).get("category");
+    searchInput?.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      applyFilters(false);
+    });
+
+    activeTagClear?.addEventListener("click", () => {
+      activeTag = "";
+      applyFilters(true);
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCat = params.get("category");
+    const initialTag = params.get("tag");
     if (initialCat) {
-      selectCategory(initialCat, false);
+      activeCategory = filterButtons.some((b) => b.dataset.blogFilter === initialCat) ? initialCat : "All";
+    }
+    if (initialTag) {
+      activeTag = initialTag;
+    }
+    if (initialCat || initialTag) {
+      applyFilters(false);
     }
   </script>
 </BaseLayout>

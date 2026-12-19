@@ -4,7 +4,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import HeroWorkbench from "@/components/HeroWorkbench.astro";
 import ProjectsSection from "@/components/ProjectsSection.astro";
 import TechStackSection from "@/components/TechStackSection.astro";
-import { EXPERIENCE, SITE_META } from "@/lib/site-data";
+import { EXPERIENCE, PROJECTS, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
 
@@ -70,12 +70,21 @@ const jsonLd = {
     {
       "@type": "WebSite",
       "@id": `${SITE_META.siteUrl}/#website`,
-      url: canonicalUrl,
+      url: `${SITE_META.siteUrl}/`,
       name: t.siteName,
-      inLanguage: lang === "zh" ? "zh-CN" : "en",
+      inLanguage: ["zh-CN", "en"],
       description: t.homeDesc,
       author: { "@id": `${SITE_META.siteUrl}/#person` },
     },
+    ...PROJECTS.filter((p) => Boolean(p.href)).map((p) => ({
+      "@type": "SoftwareSourceCode",
+      name: lang === "en" && p.nameEn ? p.nameEn : p.name,
+      description: lang === "zh" ? p.summaryZh : p.summaryEn,
+      codeRepository: p.href,
+      url: p.href,
+      programmingLanguage: p.stack[0]?.label,
+      author: { "@id": `${SITE_META.siteUrl}/#person` },
+    })),
   ],
 };
 ---
@@ -86,6 +95,7 @@ const jsonLd = {
   description={t.homeDesc}
   canonicalBasePath="/"
   ogImage={`/assets/og/home-${lang}.png`}
+  ogImageAlt={t.pageTitleHome}
   jsonLd={jsonLd}
   navMode="home"
 >

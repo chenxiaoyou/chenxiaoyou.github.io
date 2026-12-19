@@ -7,9 +7,9 @@ A personal homepage is fundamentally **85% content and brand, 15% interactive is
 
 Astro 5's core advantage is **zero client JavaScript by default**. The navigation bar, bio, experience timeline, and MDX article body compile down to pure HTML and CSS at build time, while only genuinely interactive surfaces hydrate on demand:
 
-- **Static & pure CSS controls**: project filters and tech stack matrices can run on native CSS `:has()` with zero React hydration.
-- **Lightweight vanilla scripts**: the hero workbench and reading helpers stay under a few kilobytes gzipped.
-- **Scoped React islands**: reserved exclusively for rich interactive views like `/coordinates/`.
+- **Static & pure CSS controls**: project filters and tech stack matrices run on native CSS `:has()` with zero framework hydration.
+- **Lightweight vanilla scripts**: the hero workbench, Scroll-Spy, and reading helpers stay around 3 KB gzipped.
+- **Scoped Preact islands**: reserved exclusively for rich interactive views like `/coordinates/`.
 
 ## Zero-Flash Theme and Language Bootstrap
 
@@ -30,4 +30,4 @@ Combined with explicit image dimensions (`width`, `height`, `aspect-ratio`), AVI
 
 ## Long-Term Maintainability with MDX Content Collections
 
-With Astro 5's `glob()` Content Layer, publishing a new post only requires adding an `.mdx` file under `src/content/blog/`. Build-time schemas validate titles, dates, categories, tags, and read times while automatically updating article pages and the sitemap.
+With Astro 5's `glob()` Content Layer, publishing a new post only requires adding `.mdx` files under `src/content/blog/` and `src/content/blog-en/`. Build-time schemas validate titles, dates, categories, tags, and read times while automatically updating static bilingual pages, structured data, the sitemap, and `/llms.txt`.

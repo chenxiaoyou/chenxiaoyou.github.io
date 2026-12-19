@@ -1,4 +1,4 @@
-import type { TranslationKey } from "@/lib/i18n";
+import type { CoordinatesKey } from "@/lib/i18n";
 
 export const SITE_META = {
   email: "chenxiaoyou19@gmail.com",
@@ -27,6 +27,8 @@ export type ProjectItem = {
   detailEn: string;
   nodesZh: readonly [string, string, string, string];
   nodesEn: readonly [string, string, string, string];
+  nodeNotesZh: readonly [string, string, string, string];
+  nodeNotesEn: readonly [string, string, string, string];
   stack: readonly { label: string; icon?: string }[];
   href: string | null;
 };
@@ -47,12 +49,24 @@ export const PROJECTS: readonly ProjectItem[] = [
     detailEn: "Covers the agent loop, tool calls and permission boundaries, context compaction, and multi-agent coordination.",
     nodesZh: ["Agent Loop", "工具与权限", "记忆压缩", "多智能体协作"],
     nodesEn: ["Agent loop", "Tools & guards", "Context memory", "Multi-agent"],
+    nodeNotesZh: [
+      "有界状态机驱动 Reasoning → Tool → Observation 循环，支持步数上限与错误回退。",
+      "工具执行前统一经过 Schema 校验、路径沙箱与高危操作权限拦截。",
+      "按预算对历史工具输出做摘要压缩，保留关键事实与最新上下文窗口。",
+      "通过任务分派与结果回传解耦主从 Agent，避免长对话上下文相互污染。",
+    ],
+    nodeNotesEn: [
+      "Bounded state machine driving Reasoning → Tool → Observation with step limits and fallback.",
+      "Every tool call passes schema validation, path guards, and explicit permission checks.",
+      "Budget-aware compaction summarizes older tool outputs while preserving key facts.",
+      "Task delegation isolates sub-agent transcripts so long runs do not pollute parent context.",
+    ],
     stack: [
       { label: "TypeScript", icon: "/assets/icons/typescript.svg" },
       { label: "Agent Loop" },
       { label: "Tools & Memory" },
     ],
-    href: null,
+    href: "https://github.com/chenxiaoyou/mini-agent-runtime",
   },
   {
     id: "api",
@@ -68,12 +82,24 @@ export const PROJECTS: readonly ProjectItem[] = [
     detailEn: "Connects Allure reporting and Jenkins scheduling into a unified automated regression and CI gate workflow.",
     nodesZh: ["数据驱动用例", "Pytest 分层", "Jenkins 调度", "Allure 报告"],
     nodesEn: ["Data-driven cases", "Layered Pytest", "Jenkins pipeline", "Allure report"],
+    nodeNotesZh: [
+      "YAML/JSON 参数化分离测试数据与断言逻辑，新增场景无需复制脚本。",
+      "按 Smoke / Core / Nightly 分层执行，PR 门禁控制在 3 分钟内完成。",
+      "支持变更触发与定时巡检双模式，失败自动阻断合入并通知责任人。",
+      "自动汇总失败堆栈、请求快照与耗时趋势，加速回归问题定位。",
+    ],
+    nodeNotesEn: [
+      "Parameterized YAML/JSON separates test data from assertions for clean reuse.",
+      "Split into Smoke, Core, and Nightly tiers to keep PR gates under three minutes.",
+      "Runs on merge events and schedules, blocking risky releases with instant alerts.",
+      "Aggregates failure traces, request payloads, and latency trends for fast triage.",
+    ],
     stack: [
       { label: "Python", icon: "/assets/icons/python.svg" },
       { label: "Jenkins", icon: "/assets/icons/jenkins.svg" },
       { label: "Allure" },
     ],
-    href: "https://github.com/chenxiaoyou/api_auto_test",
+    href: null,
   },
   {
     id: "mewhelp",
@@ -89,6 +115,18 @@ export const PROJECTS: readonly ProjectItem[] = [
     detailEn: "Follows document ingestion, semantic retrieval recall, and grounded generation monitored end-to-end with Langfuse.",
     nodesZh: ["知识库构建", "语义检索召回", "增强生成", "Langfuse 追踪"],
     nodesEn: ["Knowledge base", "Retrieval recall", "Grounded reply", "Langfuse traces"],
+    nodeNotesZh: [
+      "按标题层级切片并写入元数据标签，降低跨段落语义割裂。",
+      "混合向量与关键词召回，并按 Top-K 与相关性阈值过滤噪声。",
+      "要求生成结果附带来源片段引用，降低幻觉与无依据回答风险。",
+      "用 Langfuse 记录每次检索耗时、召回片段与评分，支撑版本对比。",
+    ],
+    nodeNotesEn: [
+      "Heading-aware chunking with metadata tags keeps document context intact.",
+      "Hybrid dense and keyword retrieval filtered by Top-K and relevance thresholds.",
+      "Grounded replies cite retrieved passages to curb unsupported claims.",
+      "Langfuse traces record latency, retrieved chunks, and eval scores per run.",
+    ],
     stack: [
       { label: "Langfuse", icon: "/assets/icons/langfuse.svg" },
       { label: "Python", icon: "/assets/icons/python.svg" },
@@ -111,6 +149,18 @@ export const PROJECTS: readonly ProjectItem[] = [
     detailEn: "Starts with curated eval datasets and metric suites before landing LLM-as-judge and cross-version regression gates.",
     nodesZh: ["场景评测集", "核心指标体系", "LLM-as-judge", "版本效果回归"],
     nodesEn: ["Eval datasets", "Metric suite", "LLM-as-judge", "Quality regression"],
+    nodeNotesZh: [
+      "沉淀真实高频与边界 Case，形成可版本化管理的黄金评测集。",
+      "量化任务完成率、工具调用准确率、延迟与 Token 成本四类指标。",
+      "结合确定性断言与裁判模型，对主观回答做一致性打分校验。",
+      "在每次 Prompt 或模型升级前自动跑基线对比，防止指标静默退化。",
+    ],
+    nodeNotesEn: [
+      "Curated real-world and edge-case scenarios stored as versioned golden sets.",
+      "Tracks task success, tool accuracy, latency, and token cost side by side.",
+      "Combines deterministic assertions with calibrated judge scoring.",
+      "Runs baseline diffs before every prompt or model upgrade to catch regressions.",
+    ],
     stack: [
       { label: "Python", icon: "/assets/icons/python.svg" },
       { label: "LLM-as-judge" },
@@ -262,19 +312,19 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
 export type CityLandmark = {
   id: string;
   image: string;
-  nameKey: TranslationKey;
-  captionKey: TranslationKey;
-  altKey: TranslationKey;
+  nameKey: CoordinatesKey;
+  captionKey: CoordinatesKey;
+  altKey: CoordinatesKey;
 };
 
 export type CityCoordinate = {
   id: "yangzhou" | "nanjing" | "beijing" | "suzhou";
-  tabKey: TranslationKey;
-  titleKey: TranslationKey;
-  periodKey: TranslationKey;
+  tabKey: CoordinatesKey;
+  titleKey: CoordinatesKey;
+  periodKey: CoordinatesKey;
   coordsLabel: string;
-  inscriptionKey: TranslationKey;
-  noteKey: TranslationKey;
+  inscriptionKey: CoordinatesKey;
+  noteKey: CoordinatesKey;
   mapX: number;
   mapY: number;
   pctX: number;

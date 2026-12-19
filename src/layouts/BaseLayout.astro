@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import interLatinWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import SiteNav from "@/components/SiteNav.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import { SITE_META } from "@/lib/site-data";
@@ -14,6 +15,7 @@ export interface Props {
   includeAlternates?: boolean;
   noindex?: boolean;
   ogImage?: string;
+  ogImageAlt?: string;
   ogImageWidth?: number;
   ogImageHeight?: number;
   ogType?: "website" | "article";
@@ -32,6 +34,7 @@ const {
   includeAlternates = true,
   noindex = false,
   ogImage = `/assets/og/home-${lang}.png`,
+  ogImageAlt,
   ogImageWidth = 1200,
   ogImageHeight = 630,
   ogType = "website",
@@ -48,6 +51,8 @@ const alternates = getAlternatePaths(canonicalBasePath);
 const zhUrl = new URL(alternates.zh, SITE_META.siteUrl).toString();
 const enUrl = new URL(alternates.en, SITE_META.siteUrl).toString();
 const ogImageUrl = new URL(ogImage, SITE_META.siteUrl).toString();
+const resolvedOgImageAlt = ogImageAlt || title;
+const enableVercelAnalytics = import.meta.env.PUBLIC_VERCEL_ANALYTICS === "1";
 const t = translations[lang];
 ---
 
@@ -78,6 +83,7 @@ const t = translations[lang];
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
     <meta property="og:image:width" content={String(ogImageWidth)} />
     <meta property="og:image:height" content={String(ogImageHeight)} />
     {ogType === "article" && publishedTime ? (
@@ -97,6 +103,16 @@ const t = translations[lang];
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
+
+    <!-- Preload Latin variable sans subset for zero-FOUT headlines -->
+    <link
+      rel="preload"
+      href={interLatinWoff2}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
 
     <!-- Theme color, Icons & Web App Manifest -->
     <meta name="theme-color" id="meta-theme-color" content="#08090a" />
@@ -117,6 +133,8 @@ const t = translations[lang];
                 { href_matches: "/*" },
                 { not: { href_matches: "/assets/*" } },
                 { not: { href_matches: "/archive/*" } },
+                { not: { href_matches: "/coordinates/*" } },
+                { not: { href_matches: "/en/coordinates/*" } },
               ],
             },
             eagerness: "moderate",
@@ -151,6 +169,12 @@ const t = translations[lang];
     </script>
 
     <slot name="head" />
+    {enableVercelAnalytics ? (
+      <>
+        <script defer src="/_vercel/insights/script.js"></script>
+        <script defer src="/_vercel/speed-insights/script.js"></script>
+      </>
+    ) : null}
   </head>
 
   <body>
@@ -214,6 +238,10 @@ const t = translations[lang];
           toastEl.classList.remove("is-visible");
         }, 2000);
       };
+      window.addEventListener("site-toast", (event) => {
+        const msg = (event as CustomEvent<string>).detail;
+        if (typeof msg === "string" && msg) showToast(msg);
+      });
 
       const themeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]"));
       const syncThemeTitles = (mode: ThemeMode = getThemeMode()) => {
@@ -309,9 +337,10 @@ const t = translations[lang];
         });
       }
 
-      // Mobile navigation drawer with focus management, Esc restore & outside click
+      // Mobile navigation drawer with focus management, backdrop, scroll lock & Esc restore
       const menuBtn = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
       const drawer = document.getElementById("mobile-nav-drawer");
+      const backdrop = document.getElementById("mobile-nav-backdrop");
       const openIcon = menuBtn?.querySelector(".menu-icon-open");
       const closeIcon = menuBtn?.querySelector(".menu-icon-close");
 
@@ -323,6 +352,9 @@ const t = translations[lang];
         const nextLabel = open ? menuBtn.dataset.labelClose : menuBtn.dataset.labelOpen;
         if (nextLabel) menuBtn.setAttribute("aria-label", nextLabel);
         drawer.classList.toggle("hidden", !open);
+        backdrop?.classList.toggle("hidden", !open);
+        nav?.classList.toggle("is-menu-open", open);
+        document.body.style.overflow = open ? "hidden" : "";
         openIcon?.classList.toggle("hidden", open);
         closeIcon?.classList.toggle("hidden", !open);
         if (open) {
@@ -336,6 +368,10 @@ const t = translations[lang];
 
       menuBtn?.addEventListener("click", () => {
         setMenuOpen(!isMenuOpen(), false);
+      });
+
+      backdrop?.addEventListener("click", () => {
+        setMenuOpen(false, true);
       });
 
       drawer?.querySelectorAll("[data-mobile-nav-link]").forEach((link) => {
@@ -423,12 +459,11 @@ const t = translations[lang];
         });
       });
 
-      // Homepage navbar Scroll-Spy
+      // Homepage navbar Scroll-Spy (rAF-throttled with bottom-of-page correction)
       const spyLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav-section]"));
-      if (spyLinks.length > 0 && "IntersectionObserver" in window) {
-        const linkMap = new Map(spyLinks.map((el) => [el.dataset.navSection || "", el]));
-        const sections = Array.from(linkMap.keys())
-          .map((id) => document.getElementById(id))
+      if (spyLinks.length > 0) {
+        const sections = spyLinks
+          .map((el) => document.getElementById(el.dataset.navSection || ""))
           .filter((el): el is HTMLElement => Boolean(el));
 
         const setActiveSection = (activeId: string | null) => {
@@ -443,20 +478,37 @@ const t = translations[lang];
           });
         };
 
-        const spyObserver = new IntersectionObserver(
-          (entries) => {
-            const visible = entries
-              .filter((entry) => entry.isIntersecting)
-              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-            if (visible[0]?.target.id) {
-              setActiveSection(visible[0].target.id);
-            } else if (window.scrollY < 240) {
-              setActiveSection(null);
+        let spyRaf = 0;
+        const updateSpy = () => {
+          spyRaf = 0;
+          if (sections.length === 0) return;
+          if (window.scrollY < 240) {
+            setActiveSection(null);
+            return;
+          }
+          const nearBottom =
+            window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+          if (nearBottom) {
+            setActiveSection(sections[sections.length - 1].id);
+            return;
+          }
+          let activeId: string | null = null;
+          for (const sec of sections) {
+            if (sec.getBoundingClientRect().top <= 128) {
+              activeId = sec.id;
             }
-          },
-          { rootMargin: "-96px 0px -58% 0px", threshold: 0 }
-        );
-        sections.forEach((sec) => spyObserver.observe(sec));
+          }
+          setActiveSection(activeId);
+        };
+
+        const scheduleSpy = () => {
+          if (spyRaf) return;
+          spyRaf = window.requestAnimationFrame(updateSpy);
+        };
+
+        updateSpy();
+        window.addEventListener("scroll", scheduleSpy, { passive: true });
+        window.addEventListener("resize", scheduleSpy, { passive: true });
       }
     </script>
   </body>

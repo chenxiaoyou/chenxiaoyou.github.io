@@ -10,6 +10,9 @@ export const translations = {
     skip: "跳到正文",
 
     // Navigation
+    navPrimaryAria: "主导航",
+    footerNavAria: "页脚导航",
+    quickLinksAria: "快捷链接",
     navProjects: "项目",
     navStack: "技术栈",
     navExperience: "经历",
@@ -42,13 +45,15 @@ export const translations = {
     wbTitle: "全栈与质量防线工作台",
     wbRunRelease: "正常发布",
     wbInjectFault: "注入故障",
-    wbReplay: "重播",
     wbStage1Title: "Web 与 API 层",
     wbStage1Sub: "TypeScript · 分层契约",
     wbStage2Title: "CI 质量门禁",
     wbStage2Sub: "Pytest · 阻断放行",
     wbStage3Title: "可观测巡检",
     wbStage3Sub: "Langfuse · 稳定性追踪",
+    wbStage1Status: "contracts.ts · 42 个 API Schema 类型守卫通过 · 0 破坏性变更",
+    wbStage2Status: "pytest -m gate · 128/128 核心接口回归通过 · 耗时 2m 14s",
+    wbStage3Status: "langfuse.trace · 线上检索 p95 340ms · 召回率 94.2% · 0 告警",
     wbStatusIdle: "PR #a4f9c2 已通过全栈契约校验、CI 质量门禁与可观测巡检 · 0 告警",
     wbStatusBlocked: "PR #f8e21d 在 CI 质量门禁被拦截 · schema drift / p99 +38%",
     wbStatusFeedback: "自动回流至回归测试层 · 补充 1 条契约守卫用例并重跑",
@@ -74,7 +79,6 @@ export const translations = {
     projectStagePrefix: "阶段",
     projectRepoCta: "查看 GitHub 仓库",
     projectUpdatedLabel: "更新于",
-    projectFeaturedLabel: "核心项目",
 
     // Tech Stack
     stackHeading: "技术栈与能力矩阵",
@@ -88,7 +92,6 @@ export const translations = {
     experienceHeading: "职业与教育经历",
     experienceLead: "五年多大型互联网工程实战，以及信息安全与通信工程学科背景。",
     expCoordLinkTitle: "前往「人生的坐标」查看该城画卷",
-    expCurrentTag: "至今",
 
     // Blog
     blogHeading: "最新技术文章",
@@ -98,6 +101,13 @@ export const translations = {
     blogReadTimeSuffix: "分钟阅读",
     blogCountSuffix: "篇",
     blogCategoryAll: "全部",
+    blogFilterAria: "博客分类筛选",
+    blogSearchPlaceholder: "搜索标题、摘要或标签...",
+    blogSearchAria: "搜索技术文章",
+    blogTagFilterPrefix: "标签",
+    blogClearTagAria: "清除标签筛选",
+    blogTagsAria: "文章标签",
+    blogPaginationAria: "上下篇导航",
     blogEmpty: "当前分类下暂无文章。",
     blogPrevPost: "上一篇",
     blogNextPost: "下一篇",
@@ -211,6 +221,9 @@ export const translations = {
     skip: "Skip to content",
 
     // Navigation
+    navPrimaryAria: "Primary navigation",
+    footerNavAria: "Footer navigation",
+    quickLinksAria: "Quick links",
     navProjects: "Projects",
     navStack: "Stack",
     navExperience: "Experience",
@@ -243,13 +256,15 @@ export const translations = {
     wbTitle: "Full-stack & quality defense pipeline",
     wbRunRelease: "Run release",
     wbInjectFault: "Inject fault",
-    wbReplay: "Replay",
     wbStage1Title: "Web & API Layer",
     wbStage1Sub: "TypeScript · Typed contracts",
     wbStage2Title: "CI Quality Gate",
     wbStage2Sub: "Pytest · Merge guard",
     wbStage3Title: "Observable Patrols",
     wbStage3Sub: "Langfuse · Trace watch",
+    wbStage1Status: "contracts.ts · 42 API schema guards verified · 0 breaking changes",
+    wbStage2Status: "pytest -m gate · 128/128 core API checks passed · 2m 14s",
+    wbStage3Status: "langfuse.trace · live retrieval p95 340ms · recall 94.2% · 0 alerts",
     wbStatusIdle: "PR #a4f9c2 passed contract checks, CI quality gate, and live patrols · 0 alerts",
     wbStatusBlocked: "PR #f8e21d blocked at CI quality gate · schema drift / p99 +38%",
     wbStatusFeedback: "Looping back to regression suite · +1 guard test added and re-running",
@@ -275,7 +290,6 @@ export const translations = {
     projectStagePrefix: "Stage",
     projectRepoCta: "View on GitHub",
     projectUpdatedLabel: "Updated",
-    projectFeaturedLabel: "Featured",
 
     // Tech Stack
     stackHeading: "Tech stack",
@@ -289,7 +303,6 @@ export const translations = {
     experienceHeading: "Experience & education",
     experienceLead: "Five years of engineering in production alongside degrees in communications and information security.",
     expCoordLinkTitle: "Open this city in The Coordinates of Life",
-    expCurrentTag: "Present",
 
     // Blog
     blogHeading: "Latest writing",
@@ -299,6 +312,13 @@ export const translations = {
     blogReadTimeSuffix: "min read",
     blogCountSuffix: "posts",
     blogCategoryAll: "All",
+    blogFilterAria: "Blog category filter",
+    blogSearchPlaceholder: "Search titles, summaries, or tags...",
+    blogSearchAria: "Search technical posts",
+    blogTagFilterPrefix: "Tag",
+    blogClearTagAria: "Clear tag filter",
+    blogTagsAria: "Article tags",
+    blogPaginationAria: "Article pagination",
     blogEmpty: "No posts in this category yet.",
     blogPrevPost: "Previous",
     blogNextPost: "Next",
@@ -407,52 +427,91 @@ export const translations = {
 
 export type TranslationKey = keyof (typeof translations)["zh"];
 
-export function getLang(): Lang {
-  if (typeof document === "undefined") return "zh";
-  return document.documentElement.dataset.lang === "en" ? "en" : "zh";
-}
+const COORDINATES_KEYS = [
+  "coordHeading",
+  "coordLead",
+  "coordMapTitle",
+  "coordMapHint",
+  "coordPlay",
+  "coordPause",
+  "coordNextCity",
+  "coordTourProgress",
+  "coordExpandAria",
+  "coordLightboxClose",
+  "coordLightboxPrev",
+  "coordLightboxNext",
+  "coordMapSource",
+  "coordMapAria",
+  "coordLandmarksAria",
+  "coordFilmTitle",
+  "coordFilmMeta",
+  "coordPosterAlt",
+  "cityYzTab",
+  "cityYzTitle",
+  "cityYzPeriod",
+  "cityYzInscription",
+  "cityYzNote",
+  "cityYzAlt",
+  "lmYzWutingName",
+  "lmYzWutingCap",
+  "lmYzWenchangName",
+  "lmYzWenchangCap",
+  "lmYzWenchangAlt",
+  "lmYzRapeseedName",
+  "lmYzRapeseedCap",
+  "lmYzRapeseedAlt",
+  "cityNjTab",
+  "cityNjTitle",
+  "cityNjPeriod",
+  "cityNjInscription",
+  "cityNjNote",
+  "cityNjAlt",
+  "lmNjNjuptName",
+  "lmNjNjuptCap",
+  "lmNjWallName",
+  "lmNjWallCap",
+  "lmNjWallAlt",
+  "lmNjQinhuaiName",
+  "lmNjQinhuaiCap",
+  "lmNjQinhuaiAlt",
+  "cityBjTab",
+  "cityBjTitle",
+  "cityBjPeriod",
+  "cityBjInscription",
+  "cityBjNote",
+  "cityBjAlt",
+  "lmBjBuptName",
+  "lmBjBuptCap",
+  "lmBjAvicName",
+  "lmBjAvicCap",
+  "lmBjAvicAlt",
+  "lmBjGugongName",
+  "lmBjGugongCap",
+  "lmBjGugongAlt",
+  "citySzTab",
+  "citySzTitle",
+  "citySzPeriod",
+  "citySzInscription",
+  "citySzNote",
+  "citySzAlt",
+  "lmSzGardenName",
+  "lmSzGardenCap",
+  "lmSzPingjiangName",
+  "lmSzPingjiangCap",
+  "lmSzPingjiangAlt",
+  "lmSzJinjiName",
+  "lmSzJinjiCap",
+  "lmSzJinjiAlt",
+] as const;
 
-export function tKey(lang: Lang, key: TranslationKey): string {
-  return translations[lang][key];
-}
+export type CoordinatesKey = (typeof COORDINATES_KEYS)[number];
+export type CoordinatesCopy = Record<CoordinatesKey, string>;
 
-export function applyLang(next: Lang, persist = true): Lang {
-  if (typeof document === "undefined") return next;
-  const root = document.documentElement;
-  root.dataset.lang = next;
-  root.lang = next === "zh" ? "zh-CN" : "en";
-  if (persist) {
-    try {
-      localStorage.setItem("site-language", next);
-    } catch {}
+export function getCoordinatesCopy(lang: Lang): CoordinatesCopy {
+  const dict = translations[lang];
+  const copy = {} as CoordinatesCopy;
+  for (const key of COORDINATES_KEYS) {
+    copy[key] = dict[key];
   }
-
-  // Update static data-i18n elements
-  document.querySelectorAll<HTMLElement>("[data-i18n-zh]").forEach((el) => {
-    const val = next === "en" ? el.dataset.i18nEn : el.dataset.i18nZh;
-    if (val !== undefined) el.textContent = val;
-  });
-
-  document.querySelectorAll<HTMLElement>("[data-i18n-aria-zh]").forEach((el) => {
-    const val = next === "en" ? el.dataset.i18nAriaEn : el.dataset.i18nAriaZh;
-    if (val !== undefined) el.setAttribute("aria-label", val);
-  });
-
-  document.querySelectorAll<HTMLElement>("[data-i18n-title-zh]").forEach((el) => {
-    const val = next === "en" ? el.dataset.i18nTitleEn : el.dataset.i18nTitleZh;
-    if (val !== undefined) el.setAttribute("title", val);
-  });
-
-  const titleMeta = document.querySelector<HTMLMetaElement>('meta[name="page-title-i18n"]');
-  if (titleMeta) {
-    const nextTitle = next === "en" ? titleMeta.dataset.en : titleMeta.dataset.zh;
-    if (nextTitle) document.title = nextTitle;
-  }
-
-  window.dispatchEvent(new CustomEvent<Lang>("site-lang-change", { detail: next }));
-  return next;
-}
-
-export function toggleLang(): Lang {
-  return applyLang(getLang() === "zh" ? "en" : "zh", true);
+  return copy;
 }

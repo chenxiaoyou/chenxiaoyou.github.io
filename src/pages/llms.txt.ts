@@ -1,0 +1,77 @@
+import type { APIRoute } from "astro";
+import { getCollection } from "astro:content";
+import { EXPERIENCE, PROJECTS, SITE_META, TECH_STACK } from "@/lib/site-data";
+
+export const prerender = true;
+
+function formatDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export const GET: APIRoute = async () => {
+  const posts = (await getCollection("blog")).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+
+  const lines: string[] = [
+    "# Chen Xiaoyou (辰小右)",
+    "",
+    "> Full-Stack & Quality Engineer based in Beijing at ByteDance. Focused on fast web apps, automated quality infrastructure, CI quality gates, and observable Coding Agents.",
+    "",
+    `- Website: ${SITE_META.siteUrl}/`,
+    `- English: ${SITE_META.siteUrl}/en/`,
+    `- GitHub: ${SITE_META.githubUrl}`,
+    `- Email: ${SITE_META.email}`,
+    `- Resume PDF: ${SITE_META.siteUrl}${SITE_META.resumePdf}`,
+    "",
+    "## Core Pages",
+    "",
+    `- [Homepage (ZH)](${SITE_META.siteUrl}/): Portfolio, selected projects, tech stack, experience, and latest writing.`,
+    `- [Homepage (EN)](${SITE_META.siteUrl}/en/): English edition of the personal homepage.`,
+    `- [Blog (ZH)](${SITE_META.siteUrl}/blog/): Technical articles on full-stack engineering, AI agents, and quality systems.`,
+    `- [Blog (EN)](${SITE_META.siteUrl}/en/blog/): Native English editions of the technical articles.`,
+    `- [The Coordinates of Life (ZH)](${SITE_META.siteUrl}/coordinates/): Interactive map and four-season painted landmarks across Yangzhou, Nanjing, Beijing, and Suzhou.`,
+    `- [The Coordinates of Life (EN)](${SITE_META.siteUrl}/en/coordinates/): English edition of the interactive four-city map.`,
+    "",
+    "## Selected Projects",
+    "",
+  ];
+
+  for (const p of PROJECTS) {
+    const label = p.href ? `[${p.nameEn ?? p.name}](${p.href})` : (p.nameEn ?? p.name);
+    const stack = p.stack.map((s) => s.label).join(", ");
+    lines.push(`- ${label} (${p.roleEn}): ${p.summaryEn} Stack: ${stack}.`);
+  }
+
+  lines.push("", "## Tech Stack", "");
+  for (const group of TECH_STACK) {
+    const items = group.items.map((i) => i.name).join(", ");
+    lines.push(`- **${group.titleEn}**: ${items}`);
+  }
+
+  lines.push("", "## Experience & Education", "");
+  for (const item of EXPERIENCE) {
+    lines.push(`- **${item.orgEn}** (${item.periodEn}): ${item.roleEn}. ${item.summaryEn}`);
+  }
+
+  lines.push("", "## Technical Articles", "");
+  for (const post of posts) {
+    const zhUrl = `${SITE_META.siteUrl}/blog/${post.id}/`;
+    const enUrl = `${SITE_META.siteUrl}/en/blog/${post.id}/`;
+    const dateStr = formatDate(post.data.pubDate);
+    lines.push(
+      `- [${post.data.titleEn}](${enUrl}) ([中文](${zhUrl})) — ${dateStr} · ${post.data.category} · ${post.data.readTime} min read: ${post.data.descriptionEn}`
+    );
+  }
+
+  lines.push("");
+
+  return new Response(lines.join("\n"), {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+    },
+  });
+};

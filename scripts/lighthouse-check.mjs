@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 
 const PORT = 4322;
-const URL = `http://127.0.0.1:${PORT}/`;
+const ROUTES = ["/", "/blog/coding-agent-architecture/", "/coordinates/"];
 const THRESHOLD = 95;
 
 function hasLighthouse() {
@@ -27,23 +27,26 @@ const server = spawn("npx", ["astro", "preview", "--host", "127.0.0.1", "--port"
 await new Promise((r) => setTimeout(r, 1500));
 
 try {
-  const out = execFileSync(
-    "lighthouse",
-    [
-      URL,
-      "--quiet",
-      "--chrome-flags=--headless=new",
-      "--output=json",
-      "--only-categories=performance,accessibility,best-practices,seo",
-    ],
-    { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
-  );
-  const report = JSON.parse(out);
   const failed = [];
-  for (const [key, cat] of Object.entries(report.categories)) {
-    const score = Math.round((cat.score ?? 0) * 100);
-    console.log(`Lighthouse ${key}: ${score}`);
-    if (score < THRESHOLD) failed.push(`${key}=${score} (<${THRESHOLD})`);
+  for (const route of ROUTES) {
+    const url = `http://127.0.0.1:${PORT}${route}`;
+    const out = execFileSync(
+      "lighthouse",
+      [
+        url,
+        "--quiet",
+        "--chrome-flags=--headless=new",
+        "--output=json",
+        "--only-categories=performance,accessibility,best-practices,seo",
+      ],
+      { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
+    );
+    const report = JSON.parse(out);
+    for (const [key, cat] of Object.entries(report.categories)) {
+      const score = Math.round((cat.score ?? 0) * 100);
+      console.log(`Lighthouse ${route} ${key}: ${score}`);
+      if (score < THRESHOLD) failed.push(`${route} ${key}=${score} (<${THRESHOLD})`);
+    }
   }
   if (failed.length) {
     console.error(`Lighthouse budget failed: ${failed.join(", ")}`);

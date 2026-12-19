@@ -182,6 +182,49 @@ async function writeCard(filename, spec) {
   console.log(`Generated public/assets/og/${filename}`);
 }
 
+async function writeCoordinatesCard(filename, { badge, category, title, description, route, meta }) {
+  const fontStack = "PingFang SC, Hiragino Sans GB, Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+  const monoStack = "Fira Code, SF Mono, Menlo, monospace";
+  const posterPath = join(root, "public/assets/coordinates/poster.jpg");
+  const baseBuffer = await sharp(posterPath)
+    .resize(1200, 630, { fit: "cover", position: "center" })
+    .toBuffer();
+
+  const overlaySvg = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0c1012" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#0c1012" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#0c1012" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="emeraldLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.9"/>
+      <stop offset="65%" stop-color="#34d399" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#scrim)"/>
+  <rect x="40" y="40" width="1120" height="550" rx="20" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+  <rect x="40" y="40" width="1120" height="2" rx="1" fill="url(#emeraldLine)"/>
+  <rect x="84" y="80" width="36" height="36" rx="9" fill="#eef2f0"/>
+  <text x="102" y="105" text-anchor="middle" fill="#0c1012" font-family="${monoStack}" font-size="19" font-weight="700">C</text>
+  <text x="134" y="105" fill="#eef2f0" font-family="${monoStack}" font-size="19" font-weight="500">${escapeXml(badge)}</text>
+  <text x="1116" y="105" text-anchor="end" fill="#4ade9f" font-family="${monoStack}" font-size="18" font-weight="500">${escapeXml(category)}</text>
+  <text x="84" y="428" fill="#ffffff" font-family="${fontStack}" font-size="52" font-weight="600" letter-spacing="-1">${escapeXml(title)}</text>
+  <text x="84" y="474" fill="#d5dfdc" font-family="${fontStack}" font-size="24" font-weight="400">${escapeXml(description)}</text>
+  <line x1="84" y1="504" x2="1116" y2="504" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+  <text x="84" y="544" fill="#4ade9f" font-family="${monoStack}" font-size="19" font-weight="500">${escapeXml(route)}</text>
+  <text x="1116" y="544" text-anchor="end" fill="#c7d3cf" font-family="${fontStack}" font-size="19" font-weight="500">${escapeXml(meta)}</text>
+</svg>`;
+
+  const outPath = join(outDir, filename);
+  await sharp(baseBuffer)
+    .composite([{ input: Buffer.from(overlaySvg), width: 1200, height: 630 }])
+    .png({ compressionLevel: 9 })
+    .toFile(outPath);
+  console.log(`Generated public/assets/og/${filename}`);
+}
+
 const staticCards = [
   {
     file: "home-zh.png",
@@ -228,6 +271,24 @@ const staticCards = [
 for (const card of staticCards) {
   await writeCard(card.file, card.spec);
 }
+
+await writeCoordinatesCard("coordinates-zh.png", {
+  badge: "chenxiaoyou.com/coordinates",
+  category: "Four Seasons",
+  title: "人生的坐标",
+  description: "四座城市，四季光影。手绘原画与交互式人生路线图。",
+  route: "扬州 · 春 → 南京 · 秋 → 北京 · 冬 → 苏州 · 夏",
+  meta: "辰小右 · www.chenxiaoyou.com",
+});
+
+await writeCoordinatesCard("coordinates-en.png", {
+  badge: "chenxiaoyou.com/en/coordinates",
+  category: "Four Seasons",
+  title: "The Coordinates of Life",
+  description: "Four cities across four seasons: painted landmarks on an interactive route map.",
+  route: "Yangzhou → Nanjing → Beijing → Suzhou",
+  meta: "Chen Xiaoyou · www.chenxiaoyou.com",
+});
 
 const postFiles = readdirSync(blogDir)
   .filter((f) => /\.(md|mdx)$/i.test(f))

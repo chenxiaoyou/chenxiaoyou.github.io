@@ -26,6 +26,7 @@ const getProjectStatus = (p: ProjectItem) => (lang === "zh" ? p.statusZh : p.sta
 const getProjectSummary = (p: ProjectItem) => (lang === "zh" ? p.summaryZh : p.summaryEn);
 const getProjectDetail = (p: ProjectItem) => (lang === "zh" ? p.detailZh : p.detailEn);
 const getProjectNodes = (p: ProjectItem) => (lang === "zh" ? p.nodesZh : p.nodesEn);
+const getProjectNodeNotes = (p: ProjectItem) => (lang === "zh" ? p.nodeNotesZh : p.nodeNotesEn);
 
 const spotlightCards = [
   { project: spotlightPrimary, variant: "primary" as const },
@@ -68,6 +69,7 @@ const spotlightCards = [
   <!-- Spotlight Cards (switched via CSS :has()) -->
   {spotlightCards.map(({ project, variant }) => {
     const nodes = getProjectNodes(project);
+    const nodeNotes = getProjectNodeNotes(project);
     const radioName = `blueprint-${project.id}`;
     return (
       <article class={`precision-card p-5 sm:p-6 project-spotlight project-spotlight--${variant}`}>
@@ -152,6 +154,7 @@ const spotlightCards = [
                       type="radio"
                       name={radioName}
                       value={idx + 1}
+                      data-note={nodeNotes[idx]}
                       class="sr-only"
                       checked={idx === 0}
                     />
@@ -162,6 +165,15 @@ const spotlightCards = [
                   </label>
                 ))}
               </div>
+
+              <p
+                class="blueprint-note text-meta pt-2 border-t leading-relaxed"
+                style="border-color: var(--border); color: var(--ink-muted);"
+                data-blueprint-note
+                aria-live="polite"
+              >
+                {nodeNotes[0]}
+              </p>
             </div>
           </div>
         </div>
@@ -193,7 +205,7 @@ const spotlightCards = [
                   href={project.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-[7px] border shrink-0 no-underline transition-colors duration-150"
+                  class="inline-flex items-center justify-center w-10 h-10 rounded-[8px] border shrink-0 no-underline transition-colors duration-150"
                   style="border-color: var(--border); color: var(--ink);"
                   aria-label={`${getProjectName(project)} ${t.projectRepoCta}`}
                   title={t.projectRepoCta}
@@ -310,17 +322,20 @@ const spotlightCards = [
   document.querySelectorAll<HTMLElement>("[data-blueprint]").forEach((box) => {
     const prefix = box.dataset.stagePrefix || "Stage";
     const counter = box.querySelector<HTMLElement>("[data-blueprint-counter]");
+    const noteEl = box.querySelector<HTMLElement>("[data-blueprint-note]");
     const inputs = box.querySelectorAll<HTMLInputElement>('input[type="radio"]');
 
-    const sync = (val: string) => {
-      if (counter) counter.textContent = `${prefix} ${val}/4`;
+    const sync = (input: HTMLInputElement) => {
+      if (counter) counter.textContent = `${prefix} ${input.value}/4`;
+      if (noteEl && input.dataset.note) noteEl.textContent = input.dataset.note;
     };
 
     inputs.forEach((input) => {
-      input.addEventListener("change", () => sync(input.value));
-      input.parentElement?.addEventListener("pointerenter", () => {
+      input.addEventListener("change", () => sync(input));
+      input.parentElement?.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "mouse") return;
         input.checked = true;
-        sync(input.value);
+        sync(input);
       });
     });
   });
