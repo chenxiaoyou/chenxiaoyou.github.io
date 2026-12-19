@@ -1,0 +1,91 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { translations } from "@/lib/i18n";
+
+const zh = translations.zh;
+const en = translations.en;
+---
+
+<BaseLayout
+  lang="zh"
+  title={`404 · ${zh.notFoundHeading} | ${zh.siteName}`}
+  description={zh.notFoundLead}
+  canonicalBasePath="/404/"
+  includeAlternates={false}
+  noindex={true}
+  navMode="none"
+>
+  <section class="site-container py-20 sm:py-28">
+    <div class="precision-card max-w-xl mx-auto p-8 sm:p-10 text-center space-y-5">
+      <div
+        class="relative z-10 font-mono-code font-semibold tracking-tight tabular"
+        style="font-size: clamp(2.75rem, 6vw, 4rem); line-height: 1; color: var(--accent);"
+      >
+        404
+      </div>
+
+      <div class="relative z-10 space-y-2">
+        <h1 class="section-heading" id="nf-heading">
+          {zh.notFoundHeading}
+        </h1>
+        <p class="text-body max-w-md mx-auto" style="color: var(--ink-muted);" id="nf-lead">
+          {zh.notFoundLead}
+        </p>
+      </div>
+
+      <div class="relative z-10 flex flex-wrap items-center justify-center gap-3 pt-2">
+        <a href="/" class="btn-primary" id="nf-home">
+          {zh.notFoundHomeCta}
+        </a>
+        <a href="/blog/" class="btn-surface" id="nf-blog">
+          {zh.navBlog}
+        </a>
+        <a href="/coordinates/" class="btn-surface" id="nf-coords">
+          {zh.navCoordinates}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script
+    is:inline
+    define:vars={{
+      enHeading: en.notFoundHeading,
+      enLead: en.notFoundLead,
+      enHome: en.notFoundHomeCta,
+      enBlog: en.navBlog,
+      enCoords: en.navCoordinates,
+    }}
+  >
+    (function () {
+      var useEn = window.location.pathname.indexOf("/en/") === 0;
+      if (!useEn) {
+        try {
+          useEn = localStorage.getItem("site-language") === "en";
+        } catch (e) {}
+      }
+      if (!useEn) return;
+      document.documentElement.lang = "en";
+      document.documentElement.dataset.lang = "en";
+      var h = document.getElementById("nf-heading");
+      var l = document.getElementById("nf-lead");
+      var home = document.getElementById("nf-home");
+      var blog = document.getElementById("nf-blog");
+      var coords = document.getElementById("nf-coords");
+      if (h) h.textContent = enHeading;
+      if (l) l.textContent = enLead;
+      if (home) {
+        home.textContent = enHome;
+        home.setAttribute("href", "/en/");
+      }
+      if (blog) {
+        blog.textContent = enBlog;
+        blog.setAttribute("href", "/en/blog/");
+      }
+      if (coords) {
+        coords.textContent = enCoords;
+        coords.setAttribute("href", "/en/coordinates/");
+      }
+    })();
+  </script>
+</BaseLayout>

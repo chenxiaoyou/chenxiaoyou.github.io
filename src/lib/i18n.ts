@@ -91,13 +91,22 @@ export const translations = {
     blogEmpty: "当前分类下暂无文章。",
     blogPrevPost: "上一篇",
     blogNextPost: "下一篇",
+    blogTocHeading: "目录",
+    blogUpdatedLabel: "更新于",
+    blogCopyLinkAria: "复制小节链接",
+    blogLinkCopied: "已复制链接",
+    notFoundHeading: "页面未找到",
+    notFoundLead: "你访问的页面可能已移动、删除，或链接地址有误。",
+    notFoundHomeCta: "返回首页",
+    homeDesc: "辰小右的个人主页：全栈工程师，专注现代 Web 应用、自动化质量基础设施、AI Agent 源码拆解与技术博客，以及「人生的坐标」四城四季画卷。",
+    blogDesc: "辰小右的技术博客与开发笔记：全栈架构、Coding Agent 源码拆解、CI 质量门禁与 AI 工程评测实践。",
+    coordDesc: "「人生的坐标」四城四季手绘原画：扬州春、南京秋、北京冬、苏州夏。",
 
     // Footer
     footerCopyright: "2026 © 辰小右",
     footerHome: "首页",
     footerBlog: "博客",
     footerCoordinates: "人生的坐标",
-    footerRss: "RSS",
     footerTop: "回到顶部",
 
     // Life Coordinates (/coordinates/): Preserved verbatim
@@ -270,13 +279,22 @@ export const translations = {
     blogEmpty: "No posts in this category yet.",
     blogPrevPost: "Previous",
     blogNextPost: "Next",
+    blogTocHeading: "On this page",
+    blogUpdatedLabel: "Updated",
+    blogCopyLinkAria: "Copy section link",
+    blogLinkCopied: "Link copied",
+    notFoundHeading: "Page not found",
+    notFoundLead: "The page you are looking for may have moved, been removed, or does not exist.",
+    notFoundHomeCta: "Back to home",
+    homeDesc: "Personal homepage of Chen Xiaoyou: full-stack engineer focused on fast web apps, automated quality infrastructure, Coding Agent internals, and The Coordinates of Life.",
+    blogDesc: "Technical blog and engineering notes by Chen Xiaoyou on full-stack architecture, Coding Agent internals, CI quality gates, and AI evaluation.",
+    coordDesc: "The Coordinates of Life: painted scenes of four cities across four seasons in Yangzhou, Nanjing, Beijing, and Suzhou.",
 
     // Footer
     footerCopyright: "2026 © Chen Xiaoyou",
     footerHome: "Home",
     footerBlog: "Blog",
     footerCoordinates: "Coordinates",
-    footerRss: "RSS",
     footerTop: "Back to top",
 
     // Life Coordinates (/coordinates/): Preserved verbatim

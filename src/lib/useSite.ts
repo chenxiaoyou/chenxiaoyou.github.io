@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { getLang, tKey, toggleLang, type Lang, type TranslationKey } from "@/lib/i18n";
 import { getTheme, toggleTheme, type Theme } from "@/lib/theme";
 
-export function useSite() {
-  const [lang, setLang] = useState<Lang>("zh");
+export function useSite(initialLang: Lang = "zh") {
+  const [lang, setLang] = useState<Lang>(initialLang);
   const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {

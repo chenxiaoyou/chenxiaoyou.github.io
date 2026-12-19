@@ -1,15 +1,15 @@
 ---
 import { SITE_META } from "@/lib/site-data";
-import { translations } from "@/lib/i18n";
+import { translations, type Lang } from "@/lib/i18n";
 
 export interface Props {
+  lang?: Lang;
   size?: "default" | "compact";
   tooltipPosition?: "top" | "bottom";
 }
 
-const { size = "default", tooltipPosition = "top" } = Astro.props;
-const zh = translations.zh;
-const en = translations.en;
+const { lang = "zh", size = "default", tooltipPosition = "top" } = Astro.props;
+const t = translations[lang];
 const iconSize = size === "compact" ? 16 : 18;
 const gapClass = size === "compact" ? "gap-1.5" : "gap-2";
 const sizeClass = size === "compact" ? "icon-action icon-action--compact" : "icon-action";
@@ -23,9 +23,7 @@ const tooltipClass = tooltipPosition === "bottom" ? "icon-tooltip icon-tooltip--
     target="_blank"
     rel="noopener noreferrer"
     class={sizeClass}
-    aria-label={zh.heroResumeCta}
-    data-i18n-aria-zh={zh.heroResumeCta}
-    data-i18n-aria-en={en.heroResumeCta}
+    aria-label={t.heroResumeCta}
   >
     <svg width={iconSize} height={iconSize} viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path
@@ -42,9 +40,7 @@ const tooltipClass = tooltipPosition === "bottom" ? "icon-tooltip icon-tooltip--
         stroke-linejoin="round"
       />
     </svg>
-    <span class={tooltipClass} data-i18n-zh={zh.heroResumeCta} data-i18n-en={en.heroResumeCta}>
-      {zh.heroResumeCta}
-    </span>
+    <span class={tooltipClass}>{t.heroResumeCta}</span>
   </a>
 
   <!-- GitHub -->

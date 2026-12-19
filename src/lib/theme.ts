@@ -22,14 +22,44 @@ export function applyTheme(next: Theme, persist = true): Theme {
   return next;
 }
 
-export function toggleTheme(): Theme {
+export function toggleTheme(origin?: { x: number; y: number }): Theme {
   const next: Theme = getTheme() === "dark" ? "light" : "dark";
   const doc = document as Document & {
-    startViewTransition?: (cb: () => void) => void;
+    startViewTransition?: (cb: () => void) => {
+      ready: Promise<void>;
+      finished: Promise<void>;
+    };
   };
   if (doc.startViewTransition && !prefersReducedMotion()) {
-    doc.startViewTransition(() => {
+    const x = origin?.x ?? window.innerWidth - 48;
+    const y = origin?.y ?? 28;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+    document.documentElement.dataset.themeTransition = "true";
+    const transition = doc.startViewTransition(() => {
       applyTheme(next, true);
+    });
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 360,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {});
+    transition.finished.finally(() => {
+      delete document.documentElement.dataset.themeTransition;
     });
   } else {
     applyTheme(next, true);

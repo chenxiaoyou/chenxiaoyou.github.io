@@ -9,6 +9,7 @@ const blog = defineCollection({
     description: z.string(),
     descriptionEn: z.string(),
     pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
     category: z.enum(["AI Engineering", "Full-Stack", "Quality"]),
     readTime: z.number().int().positive(),
     featured: z.boolean().optional().default(false),

@@ -1,20 +1,5 @@
 ---
-import "@/styles/coordinates.css";
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import LifeCoordinates from "@/components/LifeCoordinates";
-import { translations } from "@/lib/i18n";
-
-const zh = translations.zh;
-const en = translations.en;
+import CoordinatesPage from "@/views/CoordinatesPage.astro";
 ---
 
-<BaseLayout
-  titleZh={zh.pageTitleCoordinates}
-  titleEn={en.pageTitleCoordinates}
-  description="<人生的坐标>四城四季手绘原画: 扬州春, 南京秋, 北京冬, 苏州夏."
-  canonicalPath="/coordinates/"
-  ogImage="/assets/coordinates/poster.jpg"
-  navMode="coordinates"
->
-  <LifeCoordinates client:load />
-</BaseLayout>
+<CoordinatesPage lang="zh" />

@@ -27,6 +27,8 @@ jobs:
         run: npm ci
       - name: Build site
         run: npm run build
+      - name: Verify site
+        run: node tests/site-check.mjs
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:

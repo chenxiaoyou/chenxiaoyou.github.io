@@ -1,0 +1,158 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { SITE_META } from "@/lib/site-data";
+import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
+
+export interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = translations[lang];
+
+const posts = (await getCollection("blog")).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const categories = ["All", "AI Engineering", "Full-Stack", "Quality"] as const;
+
+function formatDate(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+const pageUrl = new URL(localizePath("/blog/", lang), SITE_META.siteUrl).toString();
+const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      name: t.pageTitleBlog,
+      description: t.blogDesc,
+      url: pageUrl,
+      inLanguage: lang === "zh" ? "zh-CN" : "en",
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: t.siteName, item: homeUrl },
+        { "@type": "ListItem", position: 2, name: t.blogHeading, item: pageUrl },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.pageTitleBlog}
+  description={t.blogDesc}
+  canonicalBasePath="/blog/"
+  ogImage={`/assets/og/blog-${lang}.png`}
+  jsonLd={jsonLd}
+  navMode="blog"
+>
+  <section class="site-container pt-8 pb-6 space-y-6">
+    <!-- Page Masthead (RSS removed) -->
+    <header class="pb-5 border-b space-y-3" style="border-color: var(--border);">
+      <div class="space-y-2">
+        <h1 class="text-display" style="color: var(--ink);">
+          {t.blogHeading}
+        </h1>
+        <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+          {t.blogLead}
+        </p>
+      </div>
+
+      <!-- Category Segmented Control -->
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <div class="segmented-control overflow-x-auto max-w-full" role="tablist" aria-label="Blog category filter">
+          {categories.map((cat, idx) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={idx === 0 ? "true" : "false"}
+              data-blog-filter={cat}
+              class="segmented-control__item"
+            >
+              {cat === "All" ? t.blogCategoryAll : cat}
+            </button>
+          ))}
+        </div>
+        <span class="font-mono-code text-meta tabular shrink-0" style="color: var(--ink-subtle);" id="blog-count">
+          {posts.length} posts
+        </span>
+      </div>
+    </header>
+
+    <!-- Post Index -->
+    <div class="space-y-3" id="blog-list">
+      {posts.map((post) => (
+        <a
+          href={localizePath(`/blog/${post.id}/`, lang)}
+          data-post-category={post.data.category}
+          class="precision-card precision-card--interactive block p-4 sm:p-5 no-underline group"
+        >
+          <div class="relative z-10 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
+              <span class="font-mono-code font-medium" style="color: var(--accent);">
+                {post.data.category}
+              </span>
+              <span class="font-mono-code tabular" style="color: var(--ink-subtle);">
+                <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+                <span aria-hidden="true"> · </span>
+                <span>{post.data.readTime}</span>{" "}
+                <span>{t.blogReadTimeSuffix}</span>
+              </span>
+            </div>
+
+            <h2 class="section-heading group-hover:underline decoration-1 underline-offset-4">
+              {lang === "zh" ? post.data.title : post.data.titleEn}
+            </h2>
+
+            <p class="text-body max-w-3xl" style="color: var(--ink-muted);">
+              {lang === "zh" ? post.data.description : post.data.descriptionEn}
+            </p>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <p
+      id="blog-empty"
+      class="hidden py-10 text-center text-body"
+      style="color: var(--ink-muted);"
+    >
+      {t.blogEmpty}
+    </p>
+  </section>
+
+  <script>
+    const filterButtons = document.querySelectorAll<HTMLButtonElement>("[data-blog-filter]");
+    const cards = document.querySelectorAll<HTMLElement>("[data-post-category]");
+    const emptyEl = document.getElementById("blog-empty");
+    const countEl = document.getElementById("blog-count");
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const selected = btn.dataset.blogFilter || "All";
+        filterButtons.forEach((b) =>
+          b.setAttribute("aria-selected", String(b === btn))
+        );
+        let visible = 0;
+        cards.forEach((card) => {
+          const match = selected === "All" || card.dataset.postCategory === selected;
+          card.classList.toggle("hidden", !match);
+          if (match) visible += 1;
+        });
+        emptyEl?.classList.toggle("hidden", visible > 0);
+        if (countEl) countEl.textContent = `${visible} posts`;
+      });
+    });
+  </script>
+</BaseLayout>

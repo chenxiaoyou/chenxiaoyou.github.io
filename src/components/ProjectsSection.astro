@@ -1,0 +1,298 @@
+---
+import { PROJECTS, type ProjectItem } from "@/lib/site-data";
+import { translations, type Lang } from "@/lib/i18n";
+
+export interface Props {
+  lang?: Lang;
+}
+
+const { lang = "zh" } = Astro.props;
+const t = translations[lang];
+
+const spotlightPrimary = PROJECTS[0]; // mewcode (shown for all & fullstack)
+const spotlightQuality = PROJECTS[1]; // api_auto_test (shown for quality)
+const secondaryProjects = PROJECTS.slice(1); // api, mewhelp, eval
+
+const getProjectName = (p: ProjectItem) => (lang === "en" && p.nameEn ? p.nameEn : p.name);
+const getProjectRole = (p: ProjectItem) => (lang === "zh" ? p.roleZh : p.roleEn);
+const getProjectStatus = (p: ProjectItem) => (lang === "zh" ? p.statusZh : p.statusEn);
+const getProjectSummary = (p: ProjectItem) => (lang === "zh" ? p.summaryZh : p.summaryEn);
+const getProjectDetail = (p: ProjectItem) => (lang === "zh" ? p.detailZh : p.detailEn);
+const getProjectNodes = (p: ProjectItem) => (lang === "zh" ? p.nodesZh : p.nodesEn);
+
+const spotlightCards = [
+  { project: spotlightPrimary, variant: "primary" as const },
+  { project: spotlightQuality, variant: "quality" as const },
+];
+---
+
+<section
+  id="projects"
+  class="projects-section site-container py-7 sm:py-8 space-y-4 sm:space-y-5"
+  aria-labelledby="projects-heading"
+>
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div class="space-y-1">
+      <h2 id="projects-heading" class="section-heading">
+        {t.projectsHeading}
+      </h2>
+      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+        {t.projectsLead}
+      </p>
+    </div>
+
+    <!-- Pure CSS :has() Segmented Filter -->
+    <div class="segmented-control self-start sm:self-auto" role="radiogroup" aria-label={t.projectsHeading}>
+      <label class="segmented-control__item">
+        <input type="radio" name="projects-filter" value="all" class="sr-only" checked />
+        <span>{t.filterAll}</span>
+      </label>
+      <label class="segmented-control__item">
+        <input type="radio" name="projects-filter" value="fullstack" class="sr-only" />
+        <span>{t.filterFullstack}</span>
+      </label>
+      <label class="segmented-control__item">
+        <input type="radio" name="projects-filter" value="quality" class="sr-only" />
+        <span>{t.filterQuality}</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Spotlight Cards (switched via CSS :has()) -->
+  {spotlightCards.map(({ project, variant }) => {
+    const nodes = getProjectNodes(project);
+    const radioName = `blueprint-${project.id}`;
+    return (
+      <article class={`precision-card p-5 sm:p-6 project-spotlight project-spotlight--${variant}`}>
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-7 space-y-2.5">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div class="flex flex-wrap items-baseline gap-3">
+                <h3 class="section-heading">{getProjectName(project)}</h3>
+                <span class="font-mono-code text-meta" style="color: var(--accent);">
+                  {getProjectRole(project)}
+                </span>
+              </div>
+              <span class="font-mono-code text-meta" style="color: var(--ink-subtle);">
+                {getProjectStatus(project)}
+              </span>
+            </div>
+
+            <p class="text-body" style="color: var(--ink);">
+              {getProjectSummary(project)}
+            </p>
+            <p class="text-body" style="color: var(--ink-muted);">
+              {getProjectDetail(project)}
+            </p>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code" style="color: var(--ink-muted);">
+                {project.stack.map((tech) => (
+                  <span class="inline-flex items-center gap-1.5">
+                    {tech.icon ? (
+                      <img src={tech.icon} alt="" width="15" height="15" class="w-[15px] h-[15px]" loading="lazy" />
+                    ) : null}
+                    <span>{tech.label}</span>
+                  </span>
+                ))}
+              </div>
+
+              {project.href ? (
+                <a
+                  href={project.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 text-meta font-medium no-underline hover:underline"
+                  style="color: var(--accent);"
+                >
+                  <span>{t.projectRepoCta}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ) : null}
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div
+              class="rounded-[10px] border p-3.5 space-y-2.5 blueprint-box"
+              style="border-color: var(--border); background-color: var(--bg);"
+              data-blueprint
+              data-stage-prefix={t.projectStagePrefix}
+            >
+              <div class="flex items-center justify-between gap-2 text-meta font-mono-code">
+                <span style="color: var(--ink-subtle);">{t.projectFlowHint}</span>
+                <span class="tabular" style="color: var(--accent);" data-blueprint-counter>
+                  {t.projectStagePrefix} 1/4
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label={getProjectName(project)}>
+                {nodes.map((node, idx) => (
+                  <label class="blueprint-node text-left px-3 py-2 rounded-[8px] border text-meta font-medium cursor-pointer transition-colors duration-150 flex items-center justify-between gap-2">
+                    <input
+                      type="radio"
+                      name={radioName}
+                      value={idx + 1}
+                      class="sr-only"
+                      checked={idx === 0}
+                    />
+                    <span class="leading-snug">{node}</span>
+                    <span class="blueprint-node__idx font-mono-code text-meta tabular shrink-0">
+                      0{idx + 1}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  })}
+
+  <!-- Secondary Project Cards -->
+  <div class="projects-secondary-grid grid grid-cols-1 md:grid-cols-3 gap-3.5">
+    {secondaryProjects.map((project) => {
+      const nodes = getProjectNodes(project);
+      return (
+        <article
+          class={`precision-card precision-card--interactive p-4 sm:p-5 flex flex-col justify-between gap-3.5 project-secondary project-secondary--${project.id}`}
+          data-cat={project.category}
+        >
+          <div class="relative z-10 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <h3 class="text-body font-semibold" style="color: var(--ink);">
+                  {getProjectName(project)}
+                </h3>
+                <div class="text-meta font-mono-code" style="color: var(--accent);">
+                  {getProjectRole(project)}
+                </div>
+              </div>
+              {project.href ? (
+                <a
+                  href={project.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center justify-center w-8 h-8 rounded-[7px] border shrink-0 no-underline transition-colors duration-150"
+                  style="border-color: var(--border); color: var(--ink);"
+                  aria-label={`${getProjectName(project)} ${t.projectRepoCta}`}
+                  title={t.projectRepoCta}
+                >
+                  ↗
+                </a>
+              ) : (
+                <span class="font-mono-code text-meta shrink-0" style="color: var(--ink-subtle);">
+                  {getProjectStatus(project)}
+                </span>
+              )}
+            </div>
+
+            <p class="text-body" style="color: var(--ink-muted);">
+              {getProjectSummary(project)}
+            </p>
+
+            <!-- Compact architecture flow line -->
+            <div
+              class="pt-2 border-t font-mono-code text-meta flex flex-wrap items-center gap-x-1.5 gap-y-1"
+              style="border-color: var(--border); color: var(--ink-subtle);"
+            >
+              {nodes.map((n, i) => (
+                <span class="inline-flex items-center gap-1.5">
+                  <span>{n}</span>
+                  {i < nodes.length - 1 ? <span aria-hidden="true">→</span> : null}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div
+            class="relative z-10 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-meta font-mono-code"
+            style="border-color: var(--border); color: var(--ink-muted);"
+          >
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {project.stack.map((tech) => (
+                <span class="inline-flex items-center gap-1.5">
+                  {tech.icon ? (
+                    <img src={tech.icon} alt="" width="14" height="14" class="w-[14px] h-[14px]" loading="lazy" />
+                  ) : null}
+                  <span>{tech.label}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+</section>
+
+<style>
+  /* Blueprint node radio styling */
+  .blueprint-node {
+    border-color: var(--border);
+    background-color: var(--surface);
+    color: var(--ink-muted);
+  }
+  .blueprint-node__idx {
+    color: var(--ink-subtle);
+  }
+  .blueprint-node:has(input:checked) {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+  .blueprint-node:has(input:checked) .blueprint-node__idx {
+    color: var(--accent);
+  }
+  .blueprint-node:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Pure CSS :has() filtering */
+  .project-spotlight--quality {
+    display: none;
+  }
+
+  .projects-section:has(input[name="projects-filter"][value="fullstack"]:checked) .project-secondary[data-cat="quality"] {
+    display: none;
+  }
+  .projects-section:has(input[name="projects-filter"][value="fullstack"]:checked) .projects-secondary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-spotlight--primary {
+    display: none;
+  }
+  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-spotlight--quality {
+    display: block;
+  }
+  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-secondary[data-cat="fullstack"],
+  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-secondary--api {
+    display: none;
+  }
+  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .projects-secondary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-blueprint]").forEach((box) => {
+    const prefix = box.dataset.stagePrefix || "Stage";
+    const counter = box.querySelector<HTMLElement>("[data-blueprint-counter]");
+    const inputs = box.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+
+    const sync = (val: string) => {
+      if (counter) counter.textContent = `${prefix} ${val}/4`;
+    };
+
+    inputs.forEach((input) => {
+      input.addEventListener("change", () => sync(input.value));
+      input.parentElement?.addEventListener("pointerenter", () => {
+        input.checked = true;
+        sync(input.value);
+      });
+    });
+  });
+</script>

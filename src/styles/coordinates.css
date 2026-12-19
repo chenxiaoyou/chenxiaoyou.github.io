@@ -5,6 +5,10 @@
    while keeping the resume homepage in formal engineering blue.
    ========================================================================== */
 
+.coordinates-page picture {
+  display: contents;
+}
+
 :root:has(.coordinates-page),
 .coordinates-page {
   --bg: #f3f4f1;

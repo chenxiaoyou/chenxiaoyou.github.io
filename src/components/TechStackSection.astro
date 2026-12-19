@@ -1,0 +1,131 @@
+---
+import { TECH_STACK } from "@/lib/site-data";
+import { translations, type Lang } from "@/lib/i18n";
+
+export interface Props {
+  lang?: Lang;
+}
+
+const { lang = "zh" } = Astro.props;
+const t = translations[lang];
+---
+
+<section
+  id="stack"
+  class="stack-section site-container py-7 sm:py-8 space-y-4 sm:space-y-5"
+  aria-labelledby="stack-heading"
+>
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div class="space-y-1">
+      <h2 id="stack-heading" class="section-heading">
+        {t.stackHeading}
+      </h2>
+      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+        {t.stackLead}
+      </p>
+    </div>
+
+    <!-- 100% Zero-JS Pure CSS :has() Segmented Filter -->
+    <div class="segmented-control self-start sm:self-auto overflow-x-auto max-w-full" role="radiogroup" aria-label={t.stackHeading}>
+      <label class="segmented-control__item">
+        <input type="radio" name="stack-filter" value="all" class="sr-only" checked />
+        <span>{t.stackAll}</span>
+      </label>
+      <label class="segmented-control__item">
+        <input type="radio" name="stack-filter" value="frontend" class="sr-only" />
+        <span>{t.stackFrontend}</span>
+      </label>
+      <label class="segmented-control__item">
+        <input type="radio" name="stack-filter" value="backend" class="sr-only" />
+        <span>{t.stackBackend}</span>
+      </label>
+      <label class="segmented-control__item">
+        <input type="radio" name="stack-filter" value="ai-quality" class="sr-only" />
+        <span>{t.stackAiQuality}</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="stack-grid grid grid-cols-1 md:grid-cols-3 gap-3.5">
+    {TECH_STACK.map((group) => (
+      <div class="precision-card p-4 sm:p-5 space-y-3 stack-card" data-group={group.key}>
+        <div class="relative z-10 space-y-1">
+          <h3 class="text-body font-semibold" style="color: var(--accent);">
+            {lang === "zh" ? group.titleZh : group.titleEn}
+          </h3>
+          <p class="text-meta" style="color: var(--ink-muted);">
+            {lang === "zh" ? group.descZh : group.descEn}
+          </p>
+        </div>
+
+        <ul class="relative z-10 divide-y" style="border-color: var(--border);">
+          {group.items.map((item) => (
+            <li
+              class="py-2 first:pt-0.5 last:pb-0 flex items-start gap-3"
+              style="border-color: var(--border);"
+            >
+              {item.icon ? (
+                <img
+                  src={item.icon}
+                  alt=""
+                  width="18"
+                  height="18"
+                  class="w-[18px] h-[18px] mt-0.5 shrink-0"
+                  loading="lazy"
+                />
+              ) : item.iconKey === "astro" ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden="true">
+                  <path d="M9.1 3.5h5.8l4.4 12.6a.6.6 0 0 1-.82.74l-3.48-1.54L12 10l-3 5.3-3.48 1.54a.6.6 0 0 1-.82-.74L9.1 3.5Z" fill="#FF5D01" />
+                  <path d="M9.3 17.5c.8 1.5 2 2.4 2.7 3 .7-.6 1.9-1.5 2.7-3-1.4.4-4 .4-5.4 0Z" fill="#FF5D01" opacity="0.85" />
+                </svg>
+              ) : item.iconKey === "react" ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden="true">
+                  <circle cx="12" cy="12" r="2.1" fill="#00D8FF" />
+                  <ellipse cx="12" cy="12" rx="9.5" ry="3.8" stroke="#00D8FF" stroke-width="1.4" />
+                  <ellipse cx="12" cy="12" rx="9.5" ry="3.8" stroke="#00D8FF" stroke-width="1.4" transform="rotate(60 12 12)" />
+                  <ellipse cx="12" cy="12" rx="9.5" ry="3.8" stroke="#00D8FF" stroke-width="1.4" transform="rotate(120 12 12)" />
+                </svg>
+              ) : item.iconKey === "tailwind" ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden="true">
+                  <path d="M12 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.31.74 1.91 1.35C13.4 10.85 14.54 12 17 12c2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.31-.74-1.91-1.35C15.6 7.15 14.46 6 12 6ZM7 12c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.31.74 1.91 1.35C8.4 16.85 9.54 18 12 18c2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.31-.74-1.91-1.35C10.6 13.15 9.46 12 7 12Z" fill="#38BDF8" />
+                </svg>
+              ) : item.iconKey === "agent" ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="3.5" stroke="var(--accent)" stroke-width="1.7" />
+                  <path d="m7.5 10 2.5 2-2.5 2M12.5 14h4" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden="true">
+                  <path d="M12 4v16M7 20h10M4.5 9h15" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" />
+                  <path d="M4.5 9 3 13.5a2.5 2.5 0 0 0 5 0L6.5 9M17.5 9 16 13.5a2.5 2.5 0 0 0 5 0L19.5 9" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              )}
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-body font-medium leading-snug" style="color: var(--ink);">
+                  {item.name}
+                </div>
+                <div class="text-meta leading-snug" style="color: var(--ink-subtle);">
+                  {lang === "zh" ? item.noteZh : item.noteEn}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .stack-section:has(input[name="stack-filter"][value="frontend"]:checked) .stack-card:not([data-group="frontend"]),
+  .stack-section:has(input[name="stack-filter"][value="backend"]:checked) .stack-card:not([data-group="backend"]),
+  .stack-section:has(input[name="stack-filter"][value="ai-quality"]:checked) .stack-card:not([data-group="ai-quality"]) {
+    display: none;
+  }
+
+  .stack-section:has(input[name="stack-filter"][value="frontend"]:checked) .stack-grid,
+  .stack-section:has(input[name="stack-filter"][value="backend"]:checked) .stack-grid,
+  .stack-section:has(input[name="stack-filter"][value="ai-quality"]:checked) .stack-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+</style>

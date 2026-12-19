@@ -1,22 +1,27 @@
 ---
 import QuickIconLinks from "@/components/QuickIconLinks.astro";
 import { SITE_META } from "@/lib/site-data";
-import { translations } from "@/lib/i18n";
+import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
 
 export interface Props {
-  mode?: "home" | "blog" | "coordinates";
+  lang?: Lang;
+  mode?: "home" | "blog" | "coordinates" | "none";
+  canonicalBasePath?: string;
 }
 
-const { mode = "home" } = Astro.props;
-const zh = translations.zh;
-const en = translations.en;
+const { lang = "zh", mode = "home", canonicalBasePath = "/" } = Astro.props;
+const t = translations[lang];
+const nextLang: Lang = lang === "zh" ? "en" : "zh";
+const homeHref = localizePath("/", lang);
+const switchHref = mode === "none" ? localizePath("/", nextLang) : localizePath(canonicalBasePath, nextLang);
 
 const navLinks = [
-  { href: "/#projects", zh: zh.navProjects, en: en.navProjects, active: false },
-  { href: "/#stack", zh: zh.navStack, en: en.navStack, active: false },
-  { href: "/#experience", zh: zh.navExperience, en: en.navExperience, active: false },
-  { href: "/blog/", zh: zh.navBlog, en: en.navBlog, active: mode === "blog" },
-  { href: "/coordinates/", zh: zh.navCoordinates, en: en.navCoordinates, active: mode === "coordinates" },
+  { href: localizePath("/#projects", lang), label: t.navProjects, active: false },
+  { href: localizePath("/#stack", lang), label: t.navStack, active: false },
+  { href: localizePath("/#experience", lang), label: t.navExperience, active: false },
+  { href: localizePath("/blog/", lang), label: t.navBlog, active: mode === "blog" },
+  { href: localizePath("/coordinates/", lang), label: t.navCoordinates, active: mode === "coordinates" },
 ];
 ---
 
@@ -24,7 +29,7 @@ const navLinks = [
   <div class="site-container h-full flex items-center justify-between gap-4">
     <!-- Brand Wordmark -->
     <a
-      href="/"
+      href={homeHref}
       class="inline-flex items-center gap-2.5 no-underline shrink-0 group py-1"
       aria-label="辰小右 / Chen Xiaoyou"
     >
@@ -38,10 +43,8 @@ const navLinks = [
       <span
         class="font-semibold tracking-[-0.02em]"
         style="font-size: var(--text-wordmark); color: var(--ink);"
-        data-i18n-zh={zh.siteName}
-        data-i18n-en={en.siteName}
       >
-        {zh.siteName}
+        {t.siteName}
       </span>
     </a>
 
@@ -57,10 +60,8 @@ const navLinks = [
               ? "color: var(--ink); background-color: var(--surface-2);"
               : "color: var(--ink-muted);"
           }
-          data-i18n-zh={item.zh}
-          data-i18n-en={item.en}
         >
-          {item.zh}
+          {item.label}
         </a>
       ))}
     </nav>
@@ -68,7 +69,7 @@ const navLinks = [
     <!-- Utility Rail: Quick Icons + Divider + Language + Theme + Mobile Trigger -->
     <div class="flex items-center gap-1.5 shrink-0">
       <div class="hidden sm:inline-flex items-center">
-        <QuickIconLinks size="compact" tooltipPosition="bottom" />
+        <QuickIconLinks lang={lang} size="compact" tooltipPosition="bottom" />
       </div>
 
       <span
@@ -77,28 +78,24 @@ const navLinks = [
         aria-hidden="true"
       ></span>
 
-      <button
-        type="button"
+      <a
+        href={switchHref}
         data-lang-toggle
-        class="inline-flex items-center justify-center h-9 min-w-[36px] px-2.5 rounded-[8px] border font-mono-code text-meta font-semibold cursor-pointer transition-colors duration-150 util-btn"
+        data-target-lang={nextLang}
+        hreflang={nextLang === "zh" ? "zh-CN" : "en"}
+        class="inline-flex items-center justify-center h-9 min-w-[36px] px-2.5 rounded-[8px] border font-mono-code text-meta font-semibold no-underline cursor-pointer transition-colors duration-150 util-btn"
         style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
-        aria-label={zh.langToggleAria}
-        data-i18n-aria-zh={zh.langToggleAria}
-        data-i18n-aria-en={en.langToggleAria}
-        data-i18n-zh={zh.langToggleLabel}
-        data-i18n-en={en.langToggleLabel}
+        aria-label={t.langToggleAria}
       >
-        {zh.langToggleLabel}
-      </button>
+        {t.langToggleLabel}
+      </a>
 
       <button
         type="button"
         data-theme-toggle
         class="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border cursor-pointer transition-colors duration-150 util-btn"
         style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
-        aria-label={zh.themeToggleAria}
-        data-i18n-aria-zh={zh.themeToggleAria}
-        data-i18n-aria-en={en.themeToggleAria}
+        aria-label={t.themeToggleAria}
       >
         <!-- Sun icon (visible in dark mode) -->
         <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -128,9 +125,7 @@ const navLinks = [
         style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
         aria-expanded="false"
         aria-controls="mobile-nav-drawer"
-        aria-label={zh.navMenuOpen}
-        data-i18n-aria-zh={zh.navMenuOpen}
-        data-i18n-aria-en={en.navMenuOpen}
+        aria-label={t.navMenuOpen}
       >
         <svg class="menu-icon-open" width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M3 5.5h12M3 9h12M3 12.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -160,7 +155,7 @@ const navLinks = [
               : "color: var(--ink-muted);"
           }
         >
-          <span data-i18n-zh={item.zh} data-i18n-en={item.en}>{item.zh}</span>
+          <span>{item.label}</span>
           <span class="font-mono-code text-meta" style="color: var(--ink-subtle);" aria-hidden="true">→</span>
         </a>
       ))}
@@ -170,10 +165,8 @@ const navLinks = [
           target="_blank"
           rel="noopener noreferrer"
           class="btn-surface flex-1 min-h-[44px]"
-          data-i18n-zh={zh.heroResumeCta}
-          data-i18n-en={en.heroResumeCta}
         >
-          {zh.heroResumeCta}
+          {t.heroResumeCta}
         </a>
         <a
           href={SITE_META.githubUrl}

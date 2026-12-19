@@ -496,9 +496,18 @@
   border-radius: var(--radius-md);
   background-color: var(--surface-2);
   gap: 2px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.segmented-control::-webkit-scrollbar {
+  display: none;
 }
 
 .segmented-control__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 32px;
   padding: 0 12px;
   border: 0;
@@ -519,10 +528,16 @@
 }
 
 .segmented-control__item[aria-pressed="true"],
-.segmented-control__item[aria-selected="true"] {
+.segmented-control__item[aria-selected="true"],
+.segmented-control__item:has(input:checked) {
   background-color: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.segmented-control__item:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Navbar sticky scroll separation */
@@ -752,7 +767,151 @@
   animation: hero-fade-up 160ms var(--ease-out) 60ms both;
 }
 
+/* Cross-document View Transitions & radial theme reveal */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-out);
+}
+
+:root[data-theme-transition="true"]::view-transition-old(root),
+:root[data-theme-transition="true"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-transition="true"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root[data-theme-transition="true"]::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Article Reading Progress Bar */
+.reading-progress {
+  position: fixed;
+  top: var(--nav-h);
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: calc(var(--z-nav) + 1);
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @keyframes reading-progress-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .reading-progress {
+    animation: reading-progress-grow linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* Article Table of Contents (Desktop Sticky & Mobile Collapsible) */
+.article-toc {
+  position: sticky;
+  top: calc(var(--nav-h) + 28px);
+  padding-left: 1rem;
+  border-left: 1px solid var(--border);
+}
+
+.article-toc__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 0.65rem;
+}
+
+.article-toc__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.article-toc__link {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--ink-subtle);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.article-toc__link:hover,
+.article-toc__link.is-active {
+  color: var(--accent);
+}
+
+.article-toc-mobile {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  padding: 0.75rem 1rem;
+}
+
+.article-toc-mobile__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.article-toc-mobile__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Heading Anchor Link (#) */
+.mdx-prose h2[id],
+.mdx-prose h3[id] {
+  position: relative;
+}
+
+.mdx-prose .heading-anchor {
+  margin-left: 0.45rem;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--ink-subtle);
+  text-decoration: none;
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.mdx-prose h2[id]:hover .heading-anchor,
+.mdx-prose h3[id]:hover .heading-anchor,
+.mdx-prose .heading-anchor:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
   html {
     scroll-behavior: auto;
   }

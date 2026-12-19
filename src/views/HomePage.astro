@@ -1,0 +1,310 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import HeroWorkbench from "@/components/HeroWorkbench.astro";
+import ProjectsSection from "@/components/ProjectsSection.astro";
+import TechStackSection from "@/components/TechStackSection.astro";
+import { EXPERIENCE, SITE_META } from "@/lib/site-data";
+import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
+
+export interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = translations[lang];
+
+const latestPosts = (await getCollection("blog"))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 4);
+
+function formatDate(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+const canonicalUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${SITE_META.siteUrl}/#person`,
+      name: t.heroName,
+      alternateName: lang === "zh" ? "Chen Xiaoyou" : "辰小右",
+      url: SITE_META.siteUrl,
+      image: new URL("/assets/profile.png", SITE_META.siteUrl).toString(),
+      jobTitle: lang === "zh" ? "全栈与质量工程师" : "Full-Stack & Quality Engineer",
+      worksFor: {
+        "@type": "Organization",
+        name: lang === "zh" ? "字节跳动" : "ByteDance",
+      },
+      alumniOf: [
+        { "@type": "CollegeOrUniversity", name: lang === "zh" ? "北京邮电大学" : "Beijing University of Posts and Telecommunications" },
+        { "@type": "CollegeOrUniversity", name: lang === "zh" ? "南京邮电大学" : "Nanjing University of Posts and Telecommunications" },
+      ],
+      sameAs: [SITE_META.githubUrl],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_META.siteUrl}/#website`,
+      url: canonicalUrl,
+      name: t.siteName,
+      inLanguage: lang === "zh" ? "zh-CN" : "en",
+      description: t.homeDesc,
+      author: { "@id": `${SITE_META.siteUrl}/#person` },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.pageTitleHome}
+  description={t.homeDesc}
+  canonicalBasePath="/"
+  ogImage={`/assets/og/home-${lang}.png`}
+  jsonLd={jsonLd}
+  navMode="home"
+>
+  <!-- 2. HERO: Full-width architectural opening bleeding smoothly behind navbar -->
+  <section class="hero-backdrop -mt-[var(--nav-h)] pt-[calc(var(--nav-h)+2rem)] pb-9 sm:pb-10 border-b" style="border-color: var(--border);">
+    <div class="site-container relative z-10 space-y-6 sm:space-y-7">
+      <div class="max-w-[52rem] space-y-4">
+        <div class="flex items-center gap-3.5 hero-enter">
+          <picture class="shrink-0">
+            <source srcset="/assets/profile-96.avif" type="image/avif" />
+            <source srcset="/assets/profile-96.webp" type="image/webp" />
+            <img
+              src="/assets/profile.png"
+              alt={t.avatarAlt}
+              width="48"
+              height="48"
+              class="w-12 h-12 rounded-full object-cover border shrink-0"
+              style="border-color: var(--border-strong);"
+              decoding="async"
+              fetchpriority="high"
+            />
+          </picture>
+          <div class="space-y-0.5 min-w-0">
+            <div class="text-body font-medium" style="color: var(--ink);">
+              {lang === "zh" ? "字节跳动 · 全栈与质量工程" : "ByteDance · Full-Stack & Quality Engineering"}
+            </div>
+            <div class="text-meta font-mono-code" style="color: var(--ink-subtle);">
+              {t.aboutLocation}
+            </div>
+          </div>
+        </div>
+
+        <h1 class="text-display hero-enter-delay-1" style="color: var(--ink);">
+          {t.heroHeadline}
+        </h1>
+
+        <p class="text-body max-w-2xl hero-enter-delay-1" style="color: var(--ink-muted);">
+          {t.heroLead}
+        </p>
+      </div>
+
+      <!-- Wide Interactive Engineering Workbench Stage -->
+      <div class="hero-enter-delay-2">
+        <HeroWorkbench lang={lang} />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ABOUT: Asymmetric 12-column Obsidian Bento -->
+  <section id="about" class="site-container py-7 sm:py-8 space-y-4 sm:space-y-5" aria-labelledby="about-heading">
+    <div class="space-y-1">
+      <h2 id="about-heading" class="section-heading">
+        {t.aboutHeading}
+      </h2>
+      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+        {t.aboutLead}
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <div class="precision-card lg:col-span-7 p-5 space-y-3">
+        <p class="relative z-10 text-body max-w-[65ch]" style="color: var(--ink-muted);">
+          {t.aboutBody1}
+        </p>
+        <p class="relative z-10 text-body max-w-[65ch]" style="color: var(--ink-muted);">
+          {t.aboutBody2}
+        </p>
+      </div>
+
+      <div class="precision-card lg:col-span-5 p-5 flex flex-col justify-between gap-4">
+        <div class="relative z-10 space-y-2">
+          <h3 class="text-body font-semibold" style="color: var(--ink);">
+            {t.aboutFocusTitle}
+          </h3>
+          <p class="text-body" style="color: var(--ink-muted);">
+            {t.aboutFocusBody}
+          </p>
+        </div>
+
+        <div class="relative z-10 pt-3 border-t flex flex-col gap-2" style="border-color: var(--border);">
+          <a
+            href={localizePath("/coordinates/", lang)}
+            class="inline-flex items-center justify-between gap-2 text-meta font-medium no-underline hover:underline"
+            style="color: var(--accent);"
+          >
+            {t.aboutCoordinatesCta}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. PROJECTS: Pure CSS :has() Filter & Blueprint Nodes -->
+  <ProjectsSection lang={lang} />
+
+  <!-- 5. TECH STACK: Zero-JS Pure CSS :has() Precision Matrix -->
+  <TechStackSection lang={lang} />
+
+  <!-- 6. EXPERIENCE: Vertical Timeline with City Coordinate Jump Links -->
+  <section id="experience" class="site-container py-7 sm:py-8 space-y-4 sm:space-y-5" aria-labelledby="experience-heading">
+    <div class="space-y-1">
+      <h2 id="experience-heading" class="section-heading">
+        {t.experienceHeading}
+      </h2>
+      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+        {t.experienceLead}
+      </p>
+    </div>
+
+    <div class="relative pl-6 sm:pl-8 space-y-3 border-l" style="border-color: var(--border);">
+      {EXPERIENCE.map((item) => (
+        <article class="relative precision-card p-4 sm:p-5">
+          <span
+            class="absolute -left-[30px] sm:-left-[38px] top-6 w-2.5 h-2.5 rounded-full border-2"
+            style={
+              item.current
+                ? "background-color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);"
+                : "background-color: var(--bg); border-color: var(--border-strong);"
+            }
+            aria-hidden="true"
+          />
+
+          <div class="relative z-10 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <span
+                  class="w-10 h-10 rounded-[9px] border flex items-center justify-center p-1.5 shrink-0"
+                  style="border-color: var(--border); background-color: #ffffff;"
+                >
+                  <img
+                    src={item.logo}
+                    alt=""
+                    width="28"
+                    height="28"
+                    class="w-7 h-7 object-contain"
+                    loading="lazy"
+                  />
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-body font-semibold" style="color: var(--ink);">
+                    {lang === "zh" ? item.orgZh : item.orgEn}
+                  </h3>
+                  <p class="text-meta" style="color: var(--ink-muted);">
+                    {lang === "zh" ? item.roleZh : item.roleEn}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 shrink-0 font-mono-code text-meta tabular">
+                <span style="color: var(--ink-subtle);">
+                  {lang === "zh" ? item.periodZh : item.periodEn}
+                </span>
+                <a
+                  href={localizePath(`/coordinates/?city=${item.cityId}`, lang)}
+                  class="no-underline hover:underline"
+                  style="color: var(--accent);"
+                  title={t.expCoordLinkTitle}
+                >
+                  {item.coordsShort} ↗
+                </a>
+              </div>
+            </div>
+
+            <p class="text-body max-w-[65ch]" style="color: var(--ink-muted);">
+              {lang === "zh" ? item.summaryZh : item.summaryEn}
+            </p>
+
+            {(lang === "zh" ? item.highlightsZh : item.highlightsEn)?.length ? (
+              <ul class="space-y-1 pt-0.5">
+                {(lang === "zh" ? item.highlightsZh : item.highlightsEn)?.map((bullet) => (
+                  <li class="flex items-start gap-2.5 text-body" style="color: var(--ink-muted);">
+                    <span class="mt-2.5 w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent);" aria-hidden="true"></span>
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 7. BLOG: Latest MDX Technical Articles -->
+  <section id="blog" class="site-container pt-7 pb-10 sm:pt-8 sm:pb-12 space-y-4 sm:space-y-5" aria-labelledby="blog-heading">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="space-y-1">
+        <h2 id="blog-heading" class="section-heading">
+          {t.blogHeading}
+        </h2>
+        <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+          {t.blogLead}
+        </p>
+      </div>
+
+      <a
+        href={localizePath("/blog/", lang)}
+        class="inline-flex items-center gap-1.5 text-meta font-medium no-underline hover:underline"
+        style="color: var(--accent);"
+      >
+        <span>{t.blogViewAll}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div
+      class="rounded-[14px] border overflow-hidden divide-y"
+      style="border-color: var(--border); background-color: var(--surface);"
+    >
+      {latestPosts.map((post) => (
+        <a
+          href={localizePath(`/blog/${post.id}/`, lang)}
+          class="blog-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-3 no-underline transition-colors duration-150"
+          style="border-color: var(--border);"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3.5 min-w-0">
+            <span class="font-mono-code text-meta shrink-0" style="color: var(--accent);">
+              {post.data.category}
+            </span>
+            <span class="text-body font-medium line-clamp-2 sm:line-clamp-1" style="color: var(--ink);">
+              {lang === "zh" ? post.data.title : post.data.titleEn}
+            </span>
+          </div>
+
+          <span class="font-mono-code text-meta tabular shrink-0" style="color: var(--ink-subtle);">
+            <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+            <span aria-hidden="true"> · </span>
+            <span>{post.data.readTime}</span>{" "}
+            <span>{t.blogReadTimeSuffix}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .blog-row:hover {
+    background-color: var(--surface-hover);
+  }
+</style>

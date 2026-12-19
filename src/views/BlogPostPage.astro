@@ -1,0 +1,346 @@
+---
+import { render, type CollectionEntry } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { SITE_META } from "@/lib/site-data";
+import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
+
+export interface Props {
+  lang: Lang;
+  post: CollectionEntry<"blog">;
+  prevPost: CollectionEntry<"blog"> | null;
+  nextPost: CollectionEntry<"blog"> | null;
+}
+
+const { lang, post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const t = translations[lang];
+
+const titleText = lang === "zh" ? post.data.title : post.data.titleEn;
+const descText = lang === "zh" ? post.data.description : post.data.descriptionEn;
+const pageTitle = `${titleText} | ${t.siteName}`;
+const ogImage = `/assets/og/blog-${post.id}-${lang}.png`;
+
+function formatDate(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+const canonicalUrl = new URL(localizePath(`/blog/${post.id}/`, lang), SITE_META.siteUrl).toString();
+const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
+const blogUrl = new URL(localizePath("/blog/", lang), SITE_META.siteUrl).toString();
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      headline: titleText,
+      description: descText,
+      datePublished: post.data.pubDate.toISOString(),
+      dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
+      inLanguage: "zh-CN",
+      articleSection: post.data.category,
+      image: new URL(ogImage, SITE_META.siteUrl).toString(),
+      mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
+      author: {
+        "@type": "Person",
+        name: t.heroName,
+        url: SITE_META.siteUrl,
+      },
+      publisher: {
+        "@type": "Person",
+        name: t.heroName,
+        url: SITE_META.siteUrl,
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: t.siteName, item: homeUrl },
+        { "@type": "ListItem", position: 2, name: t.blogHeading, item: blogUrl },
+        { "@type": "ListItem", position: 3, name: titleText, item: canonicalUrl },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={pageTitle}
+  description={descText}
+  canonicalBasePath={`/blog/${post.id}/`}
+  ogType="article"
+  ogImage={ogImage}
+  publishedTime={post.data.pubDate.toISOString()}
+  modifiedTime={post.data.updatedDate?.toISOString()}
+  articleSection={post.data.category}
+  jsonLd={jsonLd}
+  navMode="blog"
+>
+  <!-- Top Reading Progress Bar -->
+  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+
+  <article class="site-container pt-7 pb-8">
+    <div class="max-w-[960px] mx-auto space-y-5">
+      <!-- Back Link -->
+      <div>
+        <a
+          href={localizePath("/blog/", lang)}
+          class="inline-flex items-center gap-1.5 text-meta font-medium no-underline transition-colors duration-150 hover:underline"
+          style="color: var(--ink-muted);"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{t.blogBackList}</span>
+        </a>
+      </div>
+
+      <!-- Article Header -->
+      <header class="pb-5 border-b space-y-3" style="border-color: var(--border);">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta font-mono-code">
+          <span style="color: var(--accent);">{post.data.category}</span>
+          <span style="color: var(--ink-subtle);" aria-hidden="true">·</span>
+          <time class="tabular" style="color: var(--ink-subtle);" datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate)}
+          </time>
+          {post.data.updatedDate ? (
+            <>
+              <span style="color: var(--ink-subtle);" aria-hidden="true">·</span>
+              <span class="tabular" style="color: var(--ink-subtle);">
+                {t.blogUpdatedLabel}{" "}
+                <time datetime={post.data.updatedDate.toISOString()}>
+                  {formatDate(post.data.updatedDate)}
+                </time>
+              </span>
+            </>
+          ) : null}
+          <span style="color: var(--ink-subtle);" aria-hidden="true">·</span>
+          <span class="tabular" style="color: var(--ink-subtle);">
+            {post.data.readTime} {t.blogReadTimeSuffix}
+          </span>
+        </div>
+
+        <h1
+          class="text-display"
+          style="font-size: clamp(1.75rem, 2.6vw + 0.85rem, 2.5rem); color: var(--ink);"
+        >
+          {titleText}
+        </h1>
+
+        <p class="text-body max-w-3xl" style="color: var(--ink-muted);">
+          {descText}
+        </p>
+
+        {lang === "en" ? (
+          <p
+            class="text-meta px-3.5 py-2.5 rounded-[8px] border"
+            style="border-color: var(--border); background-color: var(--surface); color: var(--ink-muted);"
+          >
+            Note: The full technical article below is written in Chinese. Summary and headings are available in English.
+          </p>
+        ) : null}
+      </header>
+
+      <!-- Mobile / Tablet Collapsible TOC -->
+      {tocHeadings.length > 0 ? (
+        <details class="article-toc-mobile lg:hidden">
+          <summary class="article-toc-mobile__summary">
+            <span>{t.blogTocHeading}</span>
+            <span class="font-mono-code text-meta tabular" style="color: var(--ink-subtle);">
+              {tocHeadings.length}
+            </span>
+          </summary>
+          <ul class="article-toc__list mt-2.5">
+            {tocHeadings.map((h) => (
+              <li class={h.depth === 3 ? "pl-3" : ""}>
+                <a href={`#${h.slug}`} class="article-toc__link">
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      <!-- Content + Desktop Sticky TOC -->
+      <div class={tocHeadings.length > 0 ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-10 items-start" : ""}>
+        <div class="min-w-0 space-y-6">
+          <div
+            class="mdx-prose"
+            data-copy-link-aria={t.blogCopyLinkAria}
+            data-link-copied={t.blogLinkCopied}
+          >
+            <Content />
+          </div>
+
+          <!-- Prev / Next Navigation -->
+          <nav
+            class="pt-6 mt-7 border-t grid grid-cols-1 sm:grid-cols-2 gap-3"
+            style="border-color: var(--border);"
+            aria-label="Article pagination"
+          >
+            {prevPost ? (
+              <a
+                href={localizePath(`/blog/${prevPost.id}/`, lang)}
+                class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1"
+              >
+                <span class="text-meta font-mono-code" style="color: var(--ink-subtle);">
+                  ← {t.blogPrevPost}
+                </span>
+                <span class="text-body font-medium" style="color: var(--ink);">
+                  {lang === "zh" ? prevPost.data.title : prevPost.data.titleEn}
+                </span>
+              </a>
+            ) : (
+              <div />
+            )}
+
+            {nextPost ? (
+              <a
+                href={localizePath(`/blog/${nextPost.id}/`, lang)}
+                class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1 sm:text-right"
+              >
+                <span class="text-meta font-mono-code" style="color: var(--ink-subtle);">
+                  {t.blogNextPost} →
+                </span>
+                <span class="text-body font-medium" style="color: var(--ink);">
+                  {lang === "zh" ? nextPost.data.title : nextPost.data.titleEn}
+                </span>
+              </a>
+            ) : (
+              <div />
+            )}
+          </nav>
+        </div>
+
+        {tocHeadings.length > 0 ? (
+          <aside class="article-toc hidden lg:block" aria-label={t.blogTocHeading}>
+            <div class="article-toc__title">{t.blogTocHeading}</div>
+            <ul class="article-toc__list">
+              {tocHeadings.map((h) => (
+                <li class={h.depth === 3 ? "pl-3" : ""}>
+                  <a href={`#${h.slug}`} class="article-toc__link" data-toc-link={h.slug}>
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        ) : null}
+      </div>
+    </div>
+  </article>
+
+  <script>
+    const isEn = document.documentElement.dataset.lang === "en";
+    const copyLabel = isEn ? "Copy" : "复制";
+    const copiedLabel = isEn ? "Copied" : "已复制";
+    const failedLabel = isEn ? "Failed" : "复制失败";
+
+    // 1. Code block toolbar + Copy button
+    document.querySelectorAll<HTMLPreElement>(".mdx-prose pre.astro-code").forEach((pre) => {
+      if (pre.parentElement?.classList.contains("code-block")) return;
+      const wrapper = document.createElement("div");
+      wrapper.className = "code-block";
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "code-block__toolbar";
+
+      const langEl = document.createElement("span");
+      langEl.className = "code-block__lang";
+      langEl.textContent = pre.dataset.language || "code";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "code-block__copy";
+      copyBtn.textContent = copyLabel;
+
+      let timerId: number | undefined;
+      copyBtn.addEventListener("click", async () => {
+        const text = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = copiedLabel;
+          if (timerId) window.clearTimeout(timerId);
+          timerId = window.setTimeout(() => {
+            copyBtn.textContent = copyLabel;
+          }, 1600);
+        } catch {
+          copyBtn.textContent = failedLabel;
+        }
+      });
+
+      toolbar.append(langEl, copyBtn);
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.append(toolbar, pre);
+    });
+
+    // 2. Heading anchor links (#)
+    const prose = document.querySelector<HTMLElement>(".mdx-prose");
+    const copyLinkAria = prose?.dataset.copyLinkAria || "Copy section link";
+    const linkCopiedText = prose?.dataset.linkCopied || "Link copied";
+
+    document.querySelectorAll<HTMLHeadingElement>(".mdx-prose h2[id], .mdx-prose h3[id]").forEach((heading) => {
+      if (heading.querySelector(".heading-anchor")) return;
+      const anchor = document.createElement("a");
+      anchor.className = "heading-anchor";
+      anchor.href = `#${heading.id}`;
+      anchor.textContent = "#";
+      anchor.setAttribute("aria-label", copyLinkAria);
+      anchor.addEventListener("click", async () => {
+        const url = `${window.location.origin}${window.location.pathname}#${heading.id}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          anchor.title = linkCopiedText;
+          window.setTimeout(() => {
+            anchor.removeAttribute("title");
+          }, 1500);
+        } catch {}
+      });
+      heading.appendChild(anchor);
+    });
+
+    // 3. Active heading tracking in sticky desktop TOC
+    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
+    if (tocLinks.length > 0 && "IntersectionObserver" in window) {
+      const linkById = new Map(tocLinks.map((el) => [el.dataset.tocLink || "", el]));
+      const setActive = (id: string) => {
+        tocLinks.forEach((el) => el.classList.toggle("is-active", el.dataset.tocLink === id));
+      };
+      setActive(tocLinks[0].dataset.tocLink || "");
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible[0]?.target.id && linkById.has(visible[0].target.id)) {
+            setActive(visible[0].target.id);
+          }
+        },
+        { rootMargin: "-76px 0px -65% 0px", threshold: 0 }
+      );
+
+      document.querySelectorAll<HTMLHeadingElement>(".mdx-prose h2[id], .mdx-prose h3[id]").forEach((h) => {
+        if (linkById.has(h.id)) observer.observe(h);
+      });
+    }
+
+    // 4. Fallback scroll progress bar when CSS scroll-driven animations are unavailable
+    const progressEl = document.getElementById("reading-progress");
+    if (progressEl && !CSS.supports?.("animation-timeline: scroll()")) {
+      const updateProgress = () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      };
+      updateProgress();
+      window.addEventListener("scroll", updateProgress, { passive: true });
+    }
+  </script>
+</BaseLayout>

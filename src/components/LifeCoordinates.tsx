@@ -3,6 +3,7 @@ import SeasonAtmosphere from "@/components/SeasonAtmosphere";
 import { useSite } from "@/lib/useSite";
 import { COORDINATES } from "@/lib/site-data";
 import type { CityCoordinate, CityLandmark } from "@/lib/site-data";
+import type { Lang } from "@/lib/i18n";
 import { prefersReducedMotion } from "@/lib/theme";
 
 type Point = readonly [number, number];
@@ -130,6 +131,14 @@ function mobileImageUrl(src: string): string {
   return src.replace("/assets/coordinates/", "/assets/coordinates/mobile/");
 }
 
+function toWebp(src: string): string {
+  return src.replace(/\.jpe?g$/i, ".webp");
+}
+
+function toAvif(src: string): string {
+  return src.replace(/\.jpe?g$/i, ".avif");
+}
+
 function syncCityUrl(cityId: CityCoordinate["id"]) {
   try {
     const url = new URL(window.location.href);
@@ -144,8 +153,8 @@ type CameraPose = { scale: number; tx: number; ty: number };
 
 const REST_CAMERA: CameraPose = { scale: 1, tx: 0, ty: 0 };
 
-export default function LifeCoordinates() {
-  const { lang, t } = useSite();
+export default function LifeCoordinates({ initialLang = "zh" }: { initialLang?: Lang }) {
+  const { lang, t } = useSite(initialLang);
   const [activeCityId, setActiveCityId] = useState<CityCoordinate["id"]>("yangzhou");
   const [activeLandmarkId, setActiveLandmarkId] = useState<string>(COORDINATES[0].landmarks[0].id);
   const [prevLandmark, setPrevLandmark] = useState<CityLandmark | null>(null);
@@ -332,7 +341,7 @@ export default function LifeCoordinates() {
     const nextItem = ALL_LANDMARKS[(flatIndex + 1) % ALL_LANDMARKS.length];
     for (const item of [prevItem, nextItem]) {
       const img = new window.Image();
-      img.src = item.landmark.image;
+      img.src = toWebp(item.landmark.image);
     }
   }, [flatIndex, lightboxOpen, lightboxPoster]);
 
@@ -543,30 +552,53 @@ export default function LifeCoordinates() {
                 title={t("coordExpandAria")}
               >
                 {prevLandmark && prevLandmark.id !== activeLandmark.id ? (
-                  <img
-                    className="landmark-feature__img landmark-feature__img--prev"
-                    src={prevLandmark.image}
-                    srcSet={`${mobileImageUrl(prevLandmark.image)} 720w, ${prevLandmark.image} 1440w`}
+                  <picture>
+                    <source
+                      type="image/avif"
+                      srcSet={`${toAvif(mobileImageUrl(prevLandmark.image))} 720w, ${toAvif(prevLandmark.image)} 1440w`}
+                      sizes="(max-width: 640px) 100vw, 720px"
+                    />
+                    <source
+                      type="image/webp"
+                      srcSet={`${toWebp(mobileImageUrl(prevLandmark.image))} 720w, ${toWebp(prevLandmark.image)} 1440w`}
+                      sizes="(max-width: 640px) 100vw, 720px"
+                    />
+                    <img
+                      className="landmark-feature__img landmark-feature__img--prev"
+                      src={prevLandmark.image}
+                      srcSet={`${mobileImageUrl(prevLandmark.image)} 720w, ${prevLandmark.image} 1440w`}
+                      sizes="(max-width: 640px) 100vw, 720px"
+                      alt=""
+                      width="1440"
+                      height="810"
+                      decoding="async"
+                      aria-hidden="true"
+                    />
+                  </picture>
+                ) : null}
+                <picture key={activeLandmark.id}>
+                  <source
+                    type="image/avif"
+                    srcSet={`${toAvif(mobileImageUrl(activeLandmark.image))} 720w, ${toAvif(activeLandmark.image)} 1440w`}
                     sizes="(max-width: 640px) 100vw, 720px"
-                    alt=""
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet={`${toWebp(mobileImageUrl(activeLandmark.image))} 720w, ${toWebp(activeLandmark.image)} 1440w`}
+                    sizes="(max-width: 640px) 100vw, 720px"
+                  />
+                  <img
+                    className="landmark-feature__img landmark-feature__img--current"
+                    src={activeLandmark.image}
+                    srcSet={`${mobileImageUrl(activeLandmark.image)} 720w, ${activeLandmark.image} 1440w`}
+                    sizes="(max-width: 640px) 100vw, 720px"
+                    alt={t(activeLandmark.altKey)}
                     width="1440"
                     height="810"
                     decoding="async"
-                    aria-hidden="true"
+                    fetchPriority="high"
                   />
-                ) : null}
-                <img
-                  key={activeLandmark.id}
-                  className="landmark-feature__img landmark-feature__img--current"
-                  src={activeLandmark.image}
-                  srcSet={`${mobileImageUrl(activeLandmark.image)} 720w, ${activeLandmark.image} 1440w`}
-                  sizes="(max-width: 640px) 100vw, 720px"
-                  alt={t(activeLandmark.altKey)}
-                  width="1440"
-                  height="810"
-                  decoding="async"
-                  fetchPriority="high"
-                />
+                </picture>
                 <span className="landmark-feature__expand" aria-hidden="true">
                   <svg width="15" height="15" viewBox="0 0 16 16">
                     <path
@@ -601,17 +633,37 @@ export default function LifeCoordinates() {
                       aria-pressed={isSelected}
                     >
                       <span className="landmark-row__thumb">
-                        <img
-                          src={landmark.image.replace(
-                            "/assets/coordinates/",
-                            "/assets/coordinates/thumbs/"
-                          )}
-                          alt=""
-                          width="192"
-                          height="108"
-                          loading="lazy"
-                          decoding="async"
-                        />
+                        <picture>
+                          <source
+                            type="image/avif"
+                            srcSet={toAvif(
+                              landmark.image.replace(
+                                "/assets/coordinates/",
+                                "/assets/coordinates/thumbs/"
+                              )
+                            )}
+                          />
+                          <source
+                            type="image/webp"
+                            srcSet={toWebp(
+                              landmark.image.replace(
+                                "/assets/coordinates/",
+                                "/assets/coordinates/thumbs/"
+                              )
+                            )}
+                          />
+                          <img
+                            src={landmark.image.replace(
+                              "/assets/coordinates/",
+                              "/assets/coordinates/thumbs/"
+                            )}
+                            alt=""
+                            width="192"
+                            height="108"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </picture>
                       </span>
                       <span className="landmark-row__text">
                         <span className="landmark-row__name">{t(landmark.nameKey)}</span>
@@ -672,24 +724,32 @@ export default function LifeCoordinates() {
                   ref={viewportRef}
                   className={`coord-map-viewport${isPlaying ? " is-touring" : ""}`}
                 >
-                  <img
-                    className="coord-map-img coord-map-img--light"
-                    src="/assets/coordinates/map-light.jpg"
-                    alt=""
-                    width="800"
-                    height="920"
-                    decoding="async"
-                    draggable={false}
-                  />
-                  <img
-                    className="coord-map-img coord-map-img--dark"
-                    src="/assets/coordinates/map-dark.jpg"
-                    alt=""
-                    width="800"
-                    height="920"
-                    decoding="async"
-                    draggable={false}
-                  />
+                  <picture>
+                    <source type="image/avif" srcSet="/assets/coordinates/map-light.avif" />
+                    <source type="image/webp" srcSet="/assets/coordinates/map-light.webp" />
+                    <img
+                      className="coord-map-img coord-map-img--light"
+                      src="/assets/coordinates/map-light.jpg"
+                      alt=""
+                      width="800"
+                      height="920"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </picture>
+                  <picture>
+                    <source type="image/avif" srcSet="/assets/coordinates/map-dark.avif" />
+                    <source type="image/webp" srcSet="/assets/coordinates/map-dark.webp" />
+                    <img
+                      className="coord-map-img coord-map-img--dark"
+                      src="/assets/coordinates/map-dark.jpg"
+                      alt=""
+                      width="800"
+                      height="920"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </picture>
 
                   <svg
                     className="coord-map-svg"
@@ -899,17 +959,29 @@ export default function LifeCoordinates() {
             aria-label={t("coordExpandAria")}
             title={t("coordExpandAria")}
           >
-            <img
-              className="mural__poster"
-              src="/assets/coordinates/poster.jpg"
-              srcSet="/assets/coordinates/mobile/poster.jpg 720w, /assets/coordinates/poster.jpg 1440w"
-              sizes="(max-width: 640px) 100vw, 720px"
-              alt={t("coordPosterAlt")}
-              width="1440"
-              height="810"
-              loading="lazy"
-              decoding="async"
-            />
+            <picture>
+              <source
+                type="image/avif"
+                srcSet="/assets/coordinates/mobile/poster.avif 720w, /assets/coordinates/poster.avif 1440w"
+                sizes="(max-width: 640px) 100vw, 720px"
+              />
+              <source
+                type="image/webp"
+                srcSet="/assets/coordinates/mobile/poster.webp 720w, /assets/coordinates/poster.webp 1440w"
+                sizes="(max-width: 640px) 100vw, 720px"
+              />
+              <img
+                className="mural__poster"
+                src="/assets/coordinates/poster.jpg"
+                srcSet="/assets/coordinates/mobile/poster.jpg 720w, /assets/coordinates/poster.jpg 1440w"
+                sizes="(max-width: 640px) 100vw, 720px"
+                alt={t("coordPosterAlt")}
+                width="1440"
+                height="810"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
             <span className="landmark-feature__expand" aria-hidden="true">
               <svg width="15" height="15" viewBox="0 0 16 16">
                 <path
@@ -1046,15 +1118,24 @@ export default function LifeCoordinates() {
               ) : null}
 
               <div className="lightbox__frame">
-                <img
-                  key={lightboxPoster ? "closing-poster" : activeLandmark.id}
-                  className="lightbox__img"
-                  src={lightboxPoster ? "/assets/coordinates/poster.jpg" : activeLandmark.image}
-                  alt={lightboxPoster ? t("coordPosterAlt") : t(activeLandmark.altKey)}
-                  width="1440"
-                  height="810"
-                  decoding="async"
-                />
+                <picture key={lightboxPoster ? "closing-poster" : activeLandmark.id}>
+                  <source
+                    type="image/avif"
+                    srcSet={toAvif(lightboxPoster ? "/assets/coordinates/poster.jpg" : activeLandmark.image)}
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet={toWebp(lightboxPoster ? "/assets/coordinates/poster.jpg" : activeLandmark.image)}
+                  />
+                  <img
+                    className="lightbox__img"
+                    src={lightboxPoster ? "/assets/coordinates/poster.jpg" : activeLandmark.image}
+                    alt={lightboxPoster ? t("coordPosterAlt") : t(activeLandmark.altKey)}
+                    width="1440"
+                    height="810"
+                    decoding="async"
+                  />
+                </picture>
               </div>
 
               {!lightboxPoster ? (

@@ -1,0 +1,54 @@
+import { execFileSync, spawn } from "node:child_process";
+
+const PORT = 4322;
+const URL = `http://127.0.0.1:${PORT}/`;
+const THRESHOLD = 95;
+
+function hasLighthouse() {
+  try {
+    execFileSync("which", ["lighthouse"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+if (!hasLighthouse()) {
+  console.log("Lighthouse CLI not found globally. Install with: npm i -g lighthouse");
+  console.log("Skipping Lighthouse check cleanly.");
+  process.exit(0);
+}
+
+const server = spawn("npx", ["astro", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
+  env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" },
+  stdio: "ignore",
+});
+
+await new Promise((r) => setTimeout(r, 1500));
+
+try {
+  const out = execFileSync(
+    "lighthouse",
+    [
+      URL,
+      "--quiet",
+      "--chrome-flags=--headless=new",
+      "--output=json",
+      "--only-categories=performance,accessibility,best-practices,seo",
+    ],
+    { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
+  );
+  const report = JSON.parse(out);
+  const failed = [];
+  for (const [key, cat] of Object.entries(report.categories)) {
+    const score = Math.round((cat.score ?? 0) * 100);
+    console.log(`Lighthouse ${key}: ${score}`);
+    if (score < THRESHOLD) failed.push(`${key}=${score} (<${THRESHOLD})`);
+  }
+  if (failed.length) {
+    console.error(`Lighthouse budget failed: ${failed.join(", ")}`);
+    process.exitCode = 1;
+  }
+} finally {
+  server.kill("SIGTERM");
+}
