@@ -245,7 +245,7 @@ expect(!layout.includes("translations.zh") && !layout.includes("applyLang("), "B
 expect(distHome.includes('rel="me" href="https://github.com/chenxiaoyou"'), "homepage head should include rel=me GitHub link");
 expect(distHome.includes('rel="noopener noreferrer me"'), "GitHub anchor links should include rel=me");
 expect(footer.includes("/coordinates/") && footer.includes("/uses/") && !footer.includes("/rss.xml"), "footer should link Coordinates and Uses, omitting RSS");
-expect(distHome.includes("构建于 ") && distHomeEn.includes("Built "), "footer should render localized build stamp");
+expect(!distHome.includes("构建于 ") && !distHomeEn.includes("Built "), "footer should omit build stamp");
 
 // Zero astro-island across EVERY page including /coordinates/
 const distDir = join(root, "dist");

@@ -158,7 +158,6 @@ export const translations = {
     footerUses: "工具",
     footerCoordinates: "人生的坐标",
     footerTop: "回到顶部",
-    footerBuiltPrefix: "构建于",
 
     // Life Coordinates (/coordinates/): Preserved verbatim
     coordHeading: "人生的坐标",
@@ -397,7 +396,6 @@ export const translations = {
     footerUses: "Uses",
     footerCoordinates: "Coordinates",
     footerTop: "Back to top",
-    footerBuiltPrefix: "Built",
 
     // Life Coordinates (/coordinates/): Preserved verbatim
     coordHeading: "The Coordinates of Life",
