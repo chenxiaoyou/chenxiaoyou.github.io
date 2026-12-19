@@ -31,3 +31,47 @@ jobs:
         run: npm run check
       - name: Build and verify site
         run: npm test
+
+  audit:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build site
+        run: npm run build
+      - name: Install Lighthouse and axe CLI
+        run: npm install -g lighthouse @axe-core/cli
+      - name: Run Lighthouse budget checks
+        run: npm run audit:lh
+      - name: Run axe accessibility checks
+        run: npm run audit:a11y
+
+  indexnow:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build site
+        run: npm run build
+      - name: Notify IndexNow
+        run: node scripts/indexnow-ping.mjs --best-effort

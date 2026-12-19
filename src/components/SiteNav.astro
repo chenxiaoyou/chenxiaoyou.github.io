@@ -6,7 +6,7 @@ import { localizePath } from "@/lib/routes";
 
 export interface Props {
   lang?: Lang;
-  mode?: "home" | "blog" | "coordinates" | "none";
+  mode?: "home" | "projects" | "blog" | "coordinates" | "uses" | "none";
   canonicalBasePath?: string;
 }
 
@@ -17,7 +17,7 @@ const homeHref = localizePath("/", lang);
 const switchHref = mode === "none" ? localizePath("/", nextLang) : localizePath(canonicalBasePath, nextLang);
 
 const navLinks = [
-  { href: localizePath("/#projects", lang), label: t.navProjects, active: false, section: "projects" },
+  { href: localizePath("/#projects", lang), label: t.navProjects, active: mode === "projects", section: "projects" },
   { href: localizePath("/#stack", lang), label: t.navStack, active: false, section: "stack" },
   { href: localizePath("/#experience", lang), label: t.navExperience, active: false, section: "experience" },
   { href: localizePath("/blog/", lang), label: t.navBlog, active: mode === "blog", section: undefined },
@@ -34,16 +34,12 @@ const navLinks = [
       aria-label="辰小右 / Chen Xiaoyou"
     >
       <span
-        class="w-6 h-6 rounded-[7px] flex items-center justify-center font-mono-code text-[13px] font-bold transition-transform duration-150 group-hover:scale-[1.04]"
-        style="background-color: var(--btn-bg); color: var(--btn-ink);"
+        class="w-6 h-6 rounded-[7px] flex items-center justify-center font-mono-code text-[13px] font-bold bg-btn-bg text-btn-ink transition-transform duration-150 group-hover:scale-[1.04]"
         aria-hidden="true"
       >
         C
       </span>
-      <span
-        class="font-semibold tracking-[-0.02em]"
-        style="font-size: var(--text-wordmark); color: var(--ink);"
-      >
+      <span class="font-semibold tracking-[-0.02em] text-wordmark text-ink">
         {t.siteName}
       </span>
     </a>
@@ -69,8 +65,7 @@ const navLinks = [
       </div>
 
       <span
-        class="hidden sm:inline-block w-px h-4 mx-1"
-        style="background-color: var(--border-strong);"
+        class="hidden sm:inline-block w-px h-4 mx-1 bg-line-strong"
         aria-hidden="true"
       ></span>
 
@@ -79,8 +74,7 @@ const navLinks = [
         data-lang-toggle
         data-target-lang={nextLang}
         hreflang={nextLang === "zh" ? "zh-CN" : "en"}
-        class="inline-flex items-center justify-center h-9 min-w-[36px] px-2.5 rounded-[8px] border font-mono-code text-meta font-semibold no-underline cursor-pointer transition-colors duration-150 util-btn"
-        style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
+        class="inline-flex items-center justify-center h-9 min-w-[36px] px-2.5 rounded-[8px] border border-line bg-surface text-ink font-mono-code text-meta font-semibold no-underline cursor-pointer transition-colors duration-150 util-btn"
         aria-label={t.langToggleAria}
       >
         {t.langToggleLabel}
@@ -92,8 +86,7 @@ const navLinks = [
         data-theme-system-toast={t.themeSystemToast}
         data-title-system={t.themeToggleSystemTitle}
         data-title-manual={t.themeToggleManualTitle}
-        class="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border cursor-pointer transition-colors duration-150 util-btn"
-        style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-line bg-surface text-ink cursor-pointer transition-colors duration-150 util-btn"
         aria-label={t.themeToggleAria}
         title={t.themeToggleSystemTitle}
       >
@@ -123,8 +116,7 @@ const navLinks = [
         data-mobile-menu-toggle
         data-label-open={t.navMenuOpen}
         data-label-close={t.navMenuClose}
-        class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-[8px] border cursor-pointer transition-colors duration-150 util-btn"
-        style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
+        class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-[8px] border border-line bg-surface text-ink cursor-pointer transition-colors duration-150 util-btn"
         aria-expanded="false"
         aria-controls="mobile-nav-drawer"
         aria-label={t.navMenuOpen}
@@ -142,26 +134,23 @@ const navLinks = [
   <!-- Mobile Navigation Drawer -->
   <div
     id="mobile-nav-drawer"
-    class="hidden md:hidden border-b"
-    style="background-color: var(--bg); border-color: var(--border);"
+    class="hidden md:hidden border-b bg-bg border-line"
   >
     <div class="site-container py-3 flex flex-col gap-1">
       {navLinks.map((item) => (
         <a
           href={item.href}
           data-mobile-nav-link
-          class="flex items-center justify-between min-h-[44px] px-3 rounded-[8px] text-body font-medium no-underline transition-colors duration-150"
-          style={
-            item.active
-              ? "color: var(--ink); background-color: var(--surface-2);"
-              : "color: var(--ink-muted);"
-          }
+          class:list={[
+            "flex items-center justify-between min-h-[44px] px-3 rounded-[8px] text-body font-medium no-underline transition-colors duration-150",
+            item.active ? "text-ink bg-surface-2" : "text-ink-muted",
+          ]}
         >
           <span>{item.label}</span>
-          <span class="font-mono-code text-meta" style="color: var(--ink-subtle);" aria-hidden="true">→</span>
+          <span class="font-mono-code text-meta text-ink-subtle" aria-hidden="true">→</span>
         </a>
       ))}
-      <div class="mt-2 pt-2 border-t flex items-center justify-between gap-2" style="border-color: var(--border);">
+      <div class="mt-2 pt-2 border-t border-line flex items-center justify-between gap-2">
         <a
           href={SITE_META.resumePdf}
           target="_blank"
@@ -174,7 +163,7 @@ const navLinks = [
         <a
           href={SITE_META.githubUrl}
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener noreferrer me"
           class="btn-surface flex-1 min-h-[44px]"
         >
           GitHub ↗

@@ -220,7 +220,7 @@ async function writeCoordinatesCard(filename, { badge, category, title, descript
   const outPath = join(outDir, filename);
   await sharp(baseBuffer)
     .composite([{ input: Buffer.from(overlaySvg), width: 1200, height: 630 }])
-    .png({ compressionLevel: 9 })
+    .jpeg({ quality: 82, mozjpeg: true, progressive: true })
     .toFile(outPath);
   console.log(`Generated public/assets/og/${filename}`);
 }
@@ -266,13 +266,113 @@ const staticCards = [
       meta: "Chen Xiaoyou · Blog",
     },
   },
+  {
+    file: "uses-zh.png",
+    spec: {
+      badge: "chenxiaoyou.com/uses",
+      category: "Uses",
+      title: "工具与工作流",
+      description: "日常全栈开发、AI 工程观测、质量自动化以及本站的技术栈构成。",
+      meta: "辰小右 · 工具清单",
+    },
+  },
+  {
+    file: "uses-en.png",
+    spec: {
+      badge: "chenxiaoyou.com/en/uses",
+      category: "Uses",
+      title: "Tools & workflow",
+      description: "The languages, observability tools, quality gates, and static web stack behind my daily work.",
+      meta: "Chen Xiaoyou · Uses",
+    },
+  },
+  {
+    file: "project-mewcode-zh.png",
+    spec: {
+      badge: "chenxiaoyou.com/projects",
+      category: "Case Study",
+      title: "mewcode · Coding Agent 源码拆解与运行时",
+      description: "聚焦 Agent Loop、工具调用与权限边界、上下文记忆压缩以及多智能体协作链路。",
+      meta: "辰小右 · 项目案例",
+    },
+  },
+  {
+    file: "project-mewcode-en.png",
+    spec: {
+      badge: "chenxiaoyou.com/en/projects",
+      category: "Case Study",
+      title: "mewcode: Coding Agent internals & runtime",
+      description: "Bounded agent loop, tool guards, context compaction, and isolated multi-agent delegation.",
+      meta: "Chen Xiaoyou · Case Study",
+    },
+  },
+  {
+    file: "project-api-auto-test-zh.png",
+    spec: {
+      badge: "chenxiaoyou.com/projects",
+      category: "Case Study",
+      title: "api_auto_test · 分层接口自动化回归框架",
+      description: "基于 pytest 分层与数据驱动设计，打通 Allure 报告与 Jenkins 门禁调度。",
+      meta: "辰小右 · 项目案例",
+    },
+  },
+  {
+    file: "project-api-auto-test-en.png",
+    spec: {
+      badge: "chenxiaoyou.com/en/projects",
+      category: "Case Study",
+      title: "api_auto_test: Layered API regression framework",
+      description: "Layered pytest suites with parameterized data, Jenkins pipelines, and Allure diagnostics.",
+      meta: "Chen Xiaoyou · Case Study",
+    },
+  },
+  {
+    file: "project-mewhelp-zh.png",
+    spec: {
+      badge: "chenxiaoyou.com/projects",
+      category: "Case Study",
+      title: "mewhelp · 可观测 RAG 知识库助手",
+      description: "覆盖文档切片、混合检索召回与引用生成，接入 Langfuse 追踪质量与延迟。",
+      meta: "辰小右 · 项目案例",
+    },
+  },
+  {
+    file: "project-mewhelp-en.png",
+    spec: {
+      badge: "chenxiaoyou.com/en/projects",
+      category: "Case Study",
+      title: "mewhelp: Observable RAG assistant",
+      description: "Heading-aware chunking, hybrid retrieval, grounded citations, and Langfuse tracing.",
+      meta: "Chen Xiaoyou · Case Study",
+    },
+  },
+  {
+    file: "project-ai-eval-practice-zh.png",
+    spec: {
+      badge: "chenxiaoyou.com/projects",
+      category: "Case Study",
+      title: "AI 评测实践 · Agent 质量回归评测体系",
+      description: "用测试开发方法建立黄金评测集、量化指标体系与版本效果回归门禁。",
+      meta: "辰小右 · 项目案例",
+    },
+  },
+  {
+    file: "project-ai-eval-practice-en.png",
+    spec: {
+      badge: "chenxiaoyou.com/en/projects",
+      category: "Case Study",
+      title: "AI Eval Practice: Agent quality regression suite",
+      description: "Golden eval sets, calibrated LLM-as-judge scoring, and version regression gates.",
+      meta: "Chen Xiaoyou · Case Study",
+    },
+  },
 ];
 
 for (const card of staticCards) {
   await writeCard(card.file, card.spec);
 }
 
-await writeCoordinatesCard("coordinates-zh.png", {
+await writeCoordinatesCard("coordinates-zh.jpg", {
   badge: "chenxiaoyou.com/coordinates",
   category: "Four Seasons",
   title: "人生的坐标",
@@ -281,7 +381,7 @@ await writeCoordinatesCard("coordinates-zh.png", {
   meta: "辰小右 · www.chenxiaoyou.com",
 });
 
-await writeCoordinatesCard("coordinates-en.png", {
+await writeCoordinatesCard("coordinates-en.jpg", {
   badge: "chenxiaoyou.com/en/coordinates",
   category: "Four Seasons",
   title: "The Coordinates of Life",

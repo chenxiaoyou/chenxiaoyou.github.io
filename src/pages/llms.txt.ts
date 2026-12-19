@@ -23,6 +23,7 @@ export const GET: APIRoute = async () => {
     "",
     `- Website: ${SITE_META.siteUrl}/`,
     `- English: ${SITE_META.siteUrl}/en/`,
+    `- Full Markdown Archive: ${SITE_META.siteUrl}/llms-full.txt`,
     `- GitHub: ${SITE_META.githubUrl}`,
     `- Email: ${SITE_META.email}`,
     `- Resume PDF: ${SITE_META.siteUrl}${SITE_META.resumePdf}`,
@@ -33,6 +34,8 @@ export const GET: APIRoute = async () => {
     `- [Homepage (EN)](${SITE_META.siteUrl}/en/): English edition of the personal homepage.`,
     `- [Blog (ZH)](${SITE_META.siteUrl}/blog/): Technical articles on full-stack engineering, AI agents, and quality systems.`,
     `- [Blog (EN)](${SITE_META.siteUrl}/en/blog/): Native English editions of the technical articles.`,
+    `- [Uses (ZH)](${SITE_META.siteUrl}/uses/): Tools, languages, observability, and static web stack.`,
+    `- [Uses (EN)](${SITE_META.siteUrl}/en/uses/): English edition of the tools and workflow list.`,
     `- [The Coordinates of Life (ZH)](${SITE_META.siteUrl}/coordinates/): Interactive map and four-season painted landmarks across Yangzhou, Nanjing, Beijing, and Suzhou.`,
     `- [The Coordinates of Life (EN)](${SITE_META.siteUrl}/en/coordinates/): English edition of the interactive four-city map.`,
     "",
@@ -41,9 +44,10 @@ export const GET: APIRoute = async () => {
   ];
 
   for (const p of PROJECTS) {
-    const label = p.href ? `[${p.nameEn ?? p.name}](${p.href})` : (p.nameEn ?? p.name);
+    const caseStudyUrl = `${SITE_META.siteUrl}/en/projects/${p.slug}/`;
+    const repoPart = p.href ? ` (Repo: ${p.href})` : "";
     const stack = p.stack.map((s) => s.label).join(", ");
-    lines.push(`- ${label} (${p.roleEn}): ${p.summaryEn} Stack: ${stack}.`);
+    lines.push(`- [${p.nameEn ?? p.name}](${caseStudyUrl}) (${p.roleEn}): ${p.summaryEn} Stack: ${stack}.${repoPart}`);
   }
 
   lines.push("", "## Tech Stack", "");

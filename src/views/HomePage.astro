@@ -81,7 +81,7 @@ const jsonLd = {
       name: lang === "en" && p.nameEn ? p.nameEn : p.name,
       description: lang === "zh" ? p.summaryZh : p.summaryEn,
       codeRepository: p.href,
-      url: p.href,
+      url: new URL(localizePath(`/projects/${p.slug}/`, lang), SITE_META.siteUrl).toString(),
       programmingLanguage: p.stack[0]?.label,
       author: { "@id": `${SITE_META.siteUrl}/#person` },
     })),
@@ -100,7 +100,7 @@ const jsonLd = {
   navMode="home"
 >
   <!-- 2. HERO: Full-width architectural opening bleeding smoothly behind navbar -->
-  <section class="hero-backdrop -mt-[var(--nav-h)] pt-[calc(var(--nav-h)+2rem)] pb-9 sm:pb-10 border-b" style="border-color: var(--border);">
+  <section class="hero-backdrop -mt-[var(--nav-h)] pt-[calc(var(--nav-h)+2rem)] pb-9 sm:pb-10 border-b border-line">
     <div class="site-container relative z-10 space-y-6 sm:space-y-7">
       <div class="max-w-[52rem] space-y-4">
         <div class="flex items-center gap-3.5 hero-enter">
@@ -112,26 +112,25 @@ const jsonLd = {
               alt={t.avatarAlt}
               width="48"
               height="48"
-              class="w-12 h-12 rounded-full object-cover border shrink-0"
-              style="border-color: var(--border-strong);"
+              class="w-12 h-12 rounded-full object-cover border border-line-strong shrink-0"
               decoding="async"
             />
           </picture>
           <div class="space-y-0.5 min-w-0">
-            <div class="text-body font-medium" style="color: var(--ink);">
+            <div class="text-body font-medium text-ink">
               {lang === "zh" ? "字节跳动 · 全栈与质量工程" : "ByteDance · Full-Stack & Quality Engineering"}
             </div>
-            <div class="text-meta font-mono-code" style="color: var(--ink-subtle);">
+            <div class="text-meta font-mono-code text-ink-subtle">
               {t.aboutLocation}
             </div>
           </div>
         </div>
 
-        <h1 class="text-display hero-enter-delay-1" style="color: var(--ink);">
+        <h1 class="text-display text-ink hero-enter-delay-1">
           {t.heroHeadline}
         </h1>
 
-        <p class="text-body max-w-2xl hero-enter-delay-1" style="color: var(--ink-muted);">
+        <p class="text-body max-w-2xl text-ink-muted hero-enter-delay-1">
           {t.heroLead}
         </p>
       </div>
@@ -149,36 +148,35 @@ const jsonLd = {
       <h2 id="about-heading" class="section-heading">
         {t.aboutHeading}
       </h2>
-      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+      <p class="text-body max-w-2xl text-ink-muted">
         {t.aboutLead}
       </p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
       <div class="precision-card lg:col-span-7 p-5 space-y-3">
-        <p class="relative z-10 text-body max-w-[65ch]" style="color: var(--ink-muted);">
+        <p class="relative z-10 text-body max-w-[65ch] text-ink-muted">
           {t.aboutBody1}
         </p>
-        <p class="relative z-10 text-body max-w-[65ch]" style="color: var(--ink-muted);">
+        <p class="relative z-10 text-body max-w-[65ch] text-ink-muted">
           {t.aboutBody2}
         </p>
       </div>
 
       <div class="precision-card lg:col-span-5 p-5 flex flex-col justify-between gap-4">
         <div class="relative z-10 space-y-2">
-          <h3 class="text-body font-semibold" style="color: var(--ink);">
+          <h3 class="text-body font-semibold text-ink">
             {t.aboutFocusTitle}
           </h3>
-          <p class="text-body" style="color: var(--ink-muted);">
+          <p class="text-body text-ink-muted">
             {t.aboutFocusBody}
           </p>
         </div>
 
-        <div class="relative z-10 pt-3 border-t flex flex-col gap-2" style="border-color: var(--border);">
+        <div class="relative z-10 pt-3 border-t border-line flex flex-col gap-2">
           <a
             href={localizePath("/coordinates/", lang)}
-            class="inline-flex items-center justify-between gap-2 text-meta font-medium no-underline hover:underline"
-            style="color: var(--accent);"
+            class="inline-flex items-center justify-between gap-2 text-meta font-medium text-accent no-underline hover:underline"
           >
             {t.aboutCoordinatesCta}
           </a>
@@ -199,21 +197,16 @@ const jsonLd = {
       <h2 id="experience-heading" class="section-heading">
         {t.experienceHeading}
       </h2>
-      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+      <p class="text-body max-w-2xl text-ink-muted">
         {t.experienceLead}
       </p>
     </div>
 
-    <div class="relative pl-6 sm:pl-8 space-y-3 border-l" style="border-color: var(--border);">
+    <div class="relative pl-6 sm:pl-8 space-y-3 border-l border-line">
       {EXPERIENCE.map((item) => (
         <article class="relative precision-card p-4 sm:p-5">
           <span
-            class="absolute -left-[30px] sm:-left-[38px] top-6 w-2.5 h-2.5 rounded-full border-2"
-            style={
-              item.current
-                ? "background-color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);"
-                : "background-color: var(--bg); border-color: var(--border-strong);"
-            }
+            class:list={["absolute -left-[30px] sm:-left-[38px] top-6 w-2.5 h-2.5 rounded-full border-2", item.current ? "exp-dot--current" : "exp-dot"]}
             aria-hidden="true"
           />
 
@@ -249,23 +242,22 @@ const jsonLd = {
                   )}
                 </span>
                 <div class="min-w-0">
-                  <h3 class="text-body font-semibold" style="color: var(--ink);">
+                  <h3 class="text-body font-semibold text-ink">
                     {lang === "zh" ? item.orgZh : item.orgEn}
                   </h3>
-                  <p class="text-meta" style="color: var(--ink-muted);">
+                  <p class="text-meta text-ink-muted">
                     {lang === "zh" ? item.roleZh : item.roleEn}
                   </p>
                 </div>
               </div>
 
               <div class="flex flex-wrap items-center gap-3 shrink-0 font-mono-code text-meta tabular">
-                <span style="color: var(--ink-subtle);">
+                <span class="text-ink-subtle">
                   {lang === "zh" ? item.periodZh : item.periodEn}
                 </span>
                 <a
                   href={localizePath(`/coordinates/?city=${item.cityId}`, lang)}
-                  class="no-underline hover:underline"
-                  style="color: var(--accent);"
+                  class="text-accent no-underline hover:underline"
                   title={t.expCoordLinkTitle}
                 >
                   {item.coordsShort} ↗
@@ -273,15 +265,15 @@ const jsonLd = {
               </div>
             </div>
 
-            <p class="text-body max-w-[65ch]" style="color: var(--ink-muted);">
+            <p class="text-body max-w-[65ch] text-ink-muted">
               {lang === "zh" ? item.summaryZh : item.summaryEn}
             </p>
 
             {(lang === "zh" ? item.highlightsZh : item.highlightsEn)?.length ? (
               <ul class="space-y-1 pt-0.5">
                 {(lang === "zh" ? item.highlightsZh : item.highlightsEn)?.map((bullet) => (
-                  <li class="flex items-start gap-2.5 text-body" style="color: var(--ink-muted);">
-                    <span class="mt-2.5 w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent);" aria-hidden="true"></span>
+                  <li class="flex items-start gap-2.5 text-body text-ink-muted">
+                    <span class="mt-2.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
                     <span>{bullet}</span>
                   </li>
                 ))}
@@ -300,41 +292,36 @@ const jsonLd = {
         <h2 id="blog-heading" class="section-heading">
           {t.blogHeading}
         </h2>
-        <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+        <p class="text-body max-w-2xl text-ink-muted">
           {t.blogLead}
         </p>
       </div>
 
       <a
         href={localizePath("/blog/", lang)}
-        class="inline-flex items-center gap-1.5 text-meta font-medium no-underline hover:underline"
-        style="color: var(--accent);"
+        class="inline-flex items-center gap-1.5 text-meta font-medium text-accent no-underline hover:underline"
       >
         <span>{t.blogViewAll}</span>
         <span aria-hidden="true">→</span>
       </a>
     </div>
 
-    <div
-      class="rounded-[14px] border overflow-hidden divide-y"
-      style="border-color: var(--border); background-color: var(--surface);"
-    >
+    <div class="rounded-[14px] border border-line bg-surface overflow-hidden divide-y divide-line">
       {latestPosts.map((post) => (
         <a
           href={localizePath(`/blog/${post.id}/`, lang)}
           class="blog-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-3 no-underline transition-colors duration-150"
-          style="border-color: var(--border);"
         >
           <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3.5 min-w-0">
-            <span class="font-mono-code text-meta shrink-0" style="color: var(--accent);">
+            <span class="font-mono-code text-meta text-accent shrink-0">
               {post.data.category}
             </span>
-            <span class="text-body font-medium line-clamp-2 sm:line-clamp-1" style="color: var(--ink);">
+            <span class="text-body font-medium text-ink line-clamp-2 sm:line-clamp-1">
               {lang === "zh" ? post.data.title : post.data.titleEn}
             </span>
           </div>
 
-          <span class="font-mono-code text-meta tabular shrink-0" style="color: var(--ink-subtle);">
+          <span class="font-mono-code text-meta text-ink-subtle tabular shrink-0">
             <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
             <span aria-hidden="true"> · </span>
             <span>{post.data.readTime}</span>{" "}

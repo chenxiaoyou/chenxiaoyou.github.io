@@ -3,13 +3,20 @@ import { join, parse } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
-import preact from "@astrojs/preact";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { transformerCodeAnnotations, transformerCodeMeta } from "./src/lib/shiki-transformers.mjs";
 
+const slugifyTag = (tag) =>
+  tag
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 const blogDir = fileURLToPath(new URL("./src/content/blog", import.meta.url));
 const blogLastMod = new Map();
+const tagCounts = new Map();
 let latestSiteLastMod = "";
 
 for (const file of readdirSync(blogDir)) {
@@ -17,6 +24,15 @@ for (const file of readdirSync(blogDir)) {
   const raw = readFileSync(join(blogDir, file), "utf8");
   const updated = raw.match(/^updatedDate:\s*["']?([^"'\r\n]+)["']?/m)?.[1];
   const pub = raw.match(/^pubDate:\s*["']?([^"'\r\n]+)["']?/m)?.[1];
+  const tagsLine = raw.match(/^tags:\s*\[([^\]]*)\]/m)?.[1];
+  if (tagsLine) {
+    for (const part of tagsLine.split(",")) {
+      const cleaned = part.trim().replace(/^["']|["']$/g, "");
+      if (!cleaned) continue;
+      const slug = slugifyTag(cleaned);
+      if (slug) tagCounts.set(slug, (tagCounts.get(slug) || 0) + 1);
+    }
+  }
   const dateStr = updated || pub;
   if (dateStr) {
     const iso = new Date(dateStr).toISOString();
@@ -36,9 +52,16 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    preact({ compat: true }),
     sitemap({
-      filter: (page) => !page.includes("/archive/"),
+      filter: (page) => {
+        if (page.includes("/archive/")) return false;
+        const tagMatch = page.match(/\/(?:en\/)?blog\/tag\/([^/]+)\/$/);
+        if (tagMatch) {
+          const slug = decodeURIComponent(tagMatch[1]);
+          return (tagCounts.get(slug) || 0) >= 2;
+        }
+        return true;
+      },
       namespaces: {
         news: false,
         image: false,
@@ -72,7 +95,11 @@ export default defineConfig({
   ],
   vite: {
     build: {
-      assetsInlineLimit: 6144,
+      assetsInlineLimit(filePath, content) {
+        if (/\.m?js$/i.test(filePath)) return false;
+        if (/\.css$/i.test(filePath)) return content.byteLength < 6144;
+        return content.byteLength < 4096;
+      },
     },
     plugins: [tailwindcss()],
   },

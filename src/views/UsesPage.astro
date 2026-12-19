@@ -1,0 +1,91 @@
+---
+import "@/styles/blog.css";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { SITE_META, USES_GROUPS } from "@/lib/site-data";
+import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
+
+export interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = translations[lang];
+const ogImage = `/assets/og/uses-${lang}.png`;
+const pageUrl = new URL(localizePath("/uses/", lang), SITE_META.siteUrl).toString();
+const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      name: t.pageTitleUses,
+      description: t.usesDesc,
+      url: pageUrl,
+      inLanguage: lang === "zh" ? "zh-CN" : "en",
+      image: new URL(ogImage, SITE_META.siteUrl).toString(),
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: t.siteName, item: homeUrl },
+        { "@type": "ListItem", position: 2, name: t.usesHeading, item: pageUrl },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.pageTitleUses}
+  description={t.usesDesc}
+  canonicalBasePath="/uses/"
+  ogImage={ogImage}
+  ogImageAlt={t.pageTitleUses}
+  jsonLd={jsonLd}
+  navMode="uses"
+>
+  <section class="site-container pt-8 pb-10 space-y-6">
+    <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
+      <ol>
+        <li>
+          <a href={localizePath("/", lang)}>{t.footerHome}</a>
+          <span aria-hidden="true">/</span>
+        </li>
+        <li class="text-ink-muted">/uses</li>
+      </ol>
+    </nav>
+
+    <header class="pb-5 border-b border-line space-y-2">
+      <h1 class="text-display text-ink">{t.usesHeading}</h1>
+      <p class="text-body max-w-2xl text-ink-muted">{t.usesLead}</p>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {USES_GROUPS.map((group) => (
+        <article class="precision-card p-5 space-y-4">
+          <div class="relative z-10 space-y-1">
+            <h2 class="section-heading text-accent">
+              {lang === "zh" ? group.titleZh : group.titleEn}
+            </h2>
+            <p class="text-meta text-ink-muted">
+              {lang === "zh" ? group.descZh : group.descEn}
+            </p>
+          </div>
+          <ul class="relative z-10 divide-y divide-line">
+            {group.items.map((item) => (
+              <li class="py-2.5 first:pt-1 last:pb-0 space-y-0.5">
+                <div class="text-body font-medium text-ink">{item.name}</div>
+                <p class="text-meta text-ink-muted leading-relaxed">
+                  {lang === "zh" ? item.noteZh : item.noteEn}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

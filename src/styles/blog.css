@@ -645,6 +645,7 @@ a.blog-tag:hover {
   .back-to-top,
   .heading-anchor,
   .article-breadcrumb,
+  .article-contribute,
   .article-pagination,
   .article-related {
     display: none !important;

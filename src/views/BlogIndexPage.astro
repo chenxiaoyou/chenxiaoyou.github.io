@@ -70,12 +70,12 @@ const jsonLd = {
 >
   <section class="site-container pt-8 pb-6 space-y-6">
     <!-- Page Masthead (RSS removed) -->
-    <header class="pb-5 border-b space-y-3" style="border-color: var(--border);">
+    <header class="pb-5 border-b border-line space-y-3">
       <div class="space-y-2">
-        <h1 class="text-display" style="color: var(--ink);">
+        <h1 class="text-display text-ink">
           {t.blogHeading}
         </h1>
-        <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+        <p class="text-body max-w-2xl text-ink-muted">
           {t.blogLead}
         </p>
       </div>
@@ -112,8 +112,7 @@ const jsonLd = {
             autocomplete="off"
           />
           <span
-            class="font-mono-code text-meta tabular shrink-0"
-            style="color: var(--ink-subtle);"
+            class="font-mono-code text-meta text-ink-subtle tabular shrink-0"
             id="blog-count"
             data-count-suffix={t.blogCountSuffix}
           >
@@ -156,10 +155,10 @@ const jsonLd = {
           >
             <div class="relative z-10 flex flex-col gap-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
-                <span class="font-mono-code font-medium" style="color: var(--accent);">
+                <span class="font-mono-code font-medium text-accent">
                   {post.data.category}
                 </span>
-                <span class="font-mono-code tabular" style="color: var(--ink-subtle);">
+                <span class="font-mono-code tabular text-ink-subtle">
                   <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
                   <span aria-hidden="true"> · </span>
                   <span>{post.data.readTime}</span>{" "}
@@ -171,7 +170,7 @@ const jsonLd = {
                 {postTitle}
               </h2>
 
-              <p class="text-body max-w-3xl" style="color: var(--ink-muted);">
+              <p class="text-body max-w-3xl text-ink-muted">
                 {postDesc}
               </p>
             </div>
@@ -182,8 +181,7 @@ const jsonLd = {
 
     <p
       id="blog-empty"
-      class="hidden py-10 text-center text-body"
-      style="color: var(--ink-muted);"
+      class="hidden py-10 text-center text-body text-ink-muted"
     >
       {t.blogEmpty}
     </p>

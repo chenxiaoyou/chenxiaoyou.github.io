@@ -1,6 +1,7 @@
 ---
 import { TECH_STACK } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
 
 export interface Props {
   lang?: Lang;
@@ -20,9 +21,16 @@ const t = translations[lang];
       <h2 id="stack-heading" class="section-heading">
         {t.stackHeading}
       </h2>
-      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+      <p class="text-body max-w-2xl text-ink-muted">
         {t.stackLead}
       </p>
+      <a
+        href={localizePath("/uses/", lang)}
+        class="inline-flex items-center gap-1 text-meta font-mono-code text-accent no-underline hover:underline pt-0.5"
+      >
+        <span>{t.stackUsesCta}</span>
+        <span aria-hidden="true">→</span>
+      </a>
     </div>
 
     <!-- 100% Zero-JS Pure CSS :has() Segmented Filter -->
@@ -50,20 +58,17 @@ const t = translations[lang];
     {TECH_STACK.map((group) => (
       <div class="precision-card p-4 sm:p-5 space-y-3 stack-card" data-group={group.key}>
         <div class="relative z-10 space-y-1">
-          <h3 class="text-body font-semibold" style="color: var(--accent);">
+          <h3 class="text-body font-semibold text-accent">
             {lang === "zh" ? group.titleZh : group.titleEn}
           </h3>
-          <p class="text-meta" style="color: var(--ink-muted);">
+          <p class="text-meta text-ink-muted">
             {lang === "zh" ? group.descZh : group.descEn}
           </p>
         </div>
 
-        <ul class="relative z-10 divide-y" style="border-color: var(--border);">
+        <ul class="relative z-10 divide-y divide-line">
           {group.items.map((item) => (
-            <li
-              class="py-2 first:pt-0.5 last:pb-0 flex items-start gap-3"
-              style="border-color: var(--border);"
-            >
+            <li class="py-2 first:pt-0.5 last:pb-0 flex items-start gap-3">
               {item.icon ? (
                 <img
                   src={item.icon}
@@ -101,10 +106,10 @@ const t = translations[lang];
                 </svg>
               )}
               <div class="min-w-0 space-y-0.5">
-                <div class="text-body font-medium leading-snug" style="color: var(--ink);">
+                <div class="text-body font-medium leading-snug text-ink">
                   {item.name}
                 </div>
-                <div class="text-meta leading-snug" style="color: var(--ink-subtle);">
+                <div class="text-meta leading-snug text-ink-subtle">
                   {lang === "zh" ? item.noteZh : item.noteEn}
                 </div>
               </div>

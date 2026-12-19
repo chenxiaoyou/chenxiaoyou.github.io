@@ -23,7 +23,7 @@ export interface Props {
   modifiedTime?: string;
   articleSection?: string;
   jsonLd?: Record<string, unknown>;
-  navMode?: "home" | "blog" | "coordinates" | "none";
+  navMode?: "home" | "projects" | "blog" | "coordinates" | "uses" | "none";
 }
 
 const {
@@ -120,6 +120,7 @@ const t = translations[lang];
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <link rel="me" href={SITE_META.githubUrl} />
 
     <!-- Progressive prerender for internal navigations (Chromium) -->
     <script

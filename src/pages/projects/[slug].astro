@@ -1,0 +1,30 @@
+---
+import { getCollection } from "astro:content";
+import ProjectDetailPage from "@/views/ProjectDetailPage.astro";
+import { PROJECTS } from "@/lib/site-data";
+
+export async function getStaticPaths() {
+  const allPosts = await getCollection("blog");
+  return PROJECTS.map((project, index) => ({
+    params: { slug: project.slug },
+    props: {
+      project,
+      relatedPosts: project.relatedBlogSlugs
+        .map((id) => allPosts.find((p) => p.id === id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
+      prevProject: index > 0 ? PROJECTS[index - 1] : null,
+      nextProject: index < PROJECTS.length - 1 ? PROJECTS[index + 1] : null,
+    },
+  }));
+}
+
+const { project, relatedPosts, prevProject, nextProject } = Astro.props;
+---
+
+<ProjectDetailPage
+  lang="zh"
+  project={project}
+  relatedPosts={relatedPosts}
+  prevProject={prevProject}
+  nextProject={nextProject}
+/>

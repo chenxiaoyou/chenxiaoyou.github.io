@@ -1,0 +1,263 @@
+---
+import "@/styles/blog.css";
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { fetchRepoStats } from "@/lib/github-stats";
+import { SITE_META, type ProjectItem } from "@/lib/site-data";
+import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
+
+export interface Props {
+  lang: Lang;
+  project: ProjectItem;
+  relatedPosts: CollectionEntry<"blog">[];
+  prevProject: ProjectItem | null;
+  nextProject: ProjectItem | null;
+}
+
+const { lang, project, relatedPosts, prevProject, nextProject } = Astro.props;
+const t = translations[lang];
+
+const name = lang === "en" && project.nameEn ? project.nameEn : project.name;
+const role = lang === "zh" ? project.roleZh : project.roleEn;
+const status = lang === "zh" ? project.statusZh : project.statusEn;
+const summary = lang === "zh" ? project.summaryZh : project.summaryEn;
+const detail = lang === "zh" ? project.detailZh : project.detailEn;
+const problem = lang === "zh" ? project.problemZh : project.problemEn;
+const nodes = lang === "zh" ? project.nodesZh : project.nodesEn;
+const nodeNotes = lang === "zh" ? project.nodeNotesZh : project.nodeNotesEn;
+const tradeoffs = lang === "zh" ? project.tradeoffsZh : project.tradeoffsEn;
+const outcomes = lang === "zh" ? project.outcomesZh : project.outcomesEn;
+
+const stats = await fetchRepoStats(project.href);
+const ogImage = `/assets/og/project-${project.slug}-${lang}.png`;
+const pageTitle = `${name} · ${role} | ${t.siteName}`;
+const canonicalUrl = new URL(localizePath(`/projects/${project.slug}/`, lang), SITE_META.siteUrl).toString();
+const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
+const projectsListUrl = new URL(localizePath("/#projects", lang), SITE_META.siteUrl).toString();
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": project.href ? "SoftwareSourceCode" : "CreativeWork",
+      name,
+      description: summary,
+      url: canonicalUrl,
+      ...(project.href ? { codeRepository: project.href, programmingLanguage: project.stack[0]?.label } : {}),
+      inLanguage: lang === "zh" ? "zh-CN" : "en",
+      image: new URL(ogImage, SITE_META.siteUrl).toString(),
+      author: {
+        "@type": "Person",
+        "@id": `${SITE_META.siteUrl}/#person`,
+        name: t.heroName,
+        url: SITE_META.siteUrl,
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: t.siteName, item: homeUrl },
+        { "@type": "ListItem", position: 2, name: t.projectsBreadcrumb, item: projectsListUrl },
+        { "@type": "ListItem", position: 3, name, item: canonicalUrl },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={pageTitle}
+  description={`${summary} ${detail}`}
+  canonicalBasePath={`/projects/${project.slug}/`}
+  ogImage={ogImage}
+  ogImageAlt={`${name} · ${role}`}
+  jsonLd={jsonLd}
+  navMode="projects"
+>
+  <article class="site-container pt-8 pb-10">
+    <div class="max-w-[920px] mx-auto space-y-7">
+      <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
+        <ol>
+          <li>
+            <a href={localizePath("/", lang)}>{t.footerHome}</a>
+            <span aria-hidden="true">/</span>
+          </li>
+          <li>
+            <a href={localizePath("/#projects", lang)}>{t.projectsBreadcrumb}</a>
+            <span aria-hidden="true">/</span>
+          </li>
+          <li class="text-ink-muted">{name}</li>
+        </ol>
+      </nav>
+
+      <header class="pb-6 border-b border-line space-y-4">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-code text-meta">
+          <span class="text-accent">{role}</span>
+          <span class="text-ink-subtle" aria-hidden="true">·</span>
+          <span class="text-ink-subtle">{status}</span>
+          {stats ? (
+            <>
+              <span class="text-ink-subtle" aria-hidden="true">·</span>
+              <span class="tabular text-ink-subtle">
+                {stats.stars > 0 ? `★ ${stats.stars} · ` : ""}
+                {t.projectUpdatedLabel} {stats.pushedAt}
+              </span>
+            </>
+          ) : null}
+        </div>
+
+        <h1 class="text-display text-[clamp(1.85rem,3vw+0.8rem,2.75rem)] text-ink">
+          {name}
+        </h1>
+
+        <p class="text-body max-w-3xl text-ink-muted">
+          {summary} {detail}
+        </p>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code text-ink-muted">
+            {project.stack.map((tech) => (
+              <span class="inline-flex items-center gap-1.5">
+                {tech.icon ? (
+                  <img src={tech.icon} alt="" width="15" height="15" class="w-[15px] h-[15px]" loading="lazy" />
+                ) : null}
+                <span>{tech.label}</span>
+              </span>
+            ))}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            {project.href ? (
+              <a
+                href={project.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-primary text-meta"
+              >
+                {t.projectRepoCta} ↗
+              </a>
+            ) : null}
+            <a href={localizePath("/#projects", lang)} class="btn-surface text-meta">
+              ← {t.projectBackHome}
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <!-- Problem / Context -->
+      <section class="space-y-2.5" aria-labelledby="project-problem">
+        <h2 id="project-problem" class="section-heading text-ink">
+          {t.projectProblemHeading}
+        </h2>
+        <p class="text-body max-w-[70ch] text-ink-muted leading-relaxed">
+          {problem}
+        </p>
+      </section>
+
+      <!-- 4-Stage Architecture Diagram -->
+      <section class="space-y-3" aria-labelledby="project-arch">
+        <h2 id="project-arch" class="section-heading text-ink">
+          {t.projectArchitectureHeading}
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {nodes.map((node, idx) => (
+            <div class="precision-card p-4 sm:p-5 space-y-2">
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <h3 class="text-body font-semibold text-ink">{node}</h3>
+                <span class="font-mono-code text-meta tabular text-accent">0{idx + 1}</span>
+              </div>
+              <p class="relative z-10 text-meta text-ink-muted leading-relaxed">
+                {nodeNotes[idx]}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Engineering Trade-offs -->
+      <section class="space-y-3" aria-labelledby="project-tradeoffs">
+        <h2 id="project-tradeoffs" class="section-heading text-ink">
+          {t.projectTradeoffsHeading}
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          {tradeoffs.map((item) => (
+            <div class="precision-card p-4 sm:p-5 space-y-2">
+              <h3 class="relative z-10 text-body font-semibold text-accent">{item.title}</h3>
+              <p class="relative z-10 text-meta text-ink-muted leading-relaxed">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- Outcomes -->
+      <section class="space-y-3" aria-labelledby="project-outcomes">
+        <h2 id="project-outcomes" class="section-heading text-ink">
+          {t.projectOutcomesHeading}
+        </h2>
+        <ul class="precision-card p-5 space-y-2.5">
+          {outcomes.map((line) => (
+            <li class="relative z-10 flex items-start gap-2.5 text-body text-ink-muted">
+              <span class="mt-2.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- Related Blog Posts -->
+      {relatedPosts.length > 0 ? (
+        <section class="pt-6 border-t border-line space-y-3" aria-labelledby="project-posts">
+          <h2 id="project-posts" class="font-mono-code text-meta font-medium text-ink-subtle">
+            {t.projectRelatedPostsHeading}
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {relatedPosts.map((post) => (
+              <a
+                href={localizePath(`/blog/${post.id}/`, lang)}
+                class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1.5"
+              >
+                <span class="text-meta font-mono-code text-accent">{post.data.category}</span>
+                <span class="text-body font-medium text-ink">
+                  {lang === "zh" ? post.data.title : post.data.titleEn}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <!-- Prev / Next Project Navigation -->
+      <nav class="pt-6 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label={t.projectsBreadcrumb}>
+        {prevProject ? (
+          <a
+            href={localizePath(`/projects/${prevProject.slug}/`, lang)}
+            class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1"
+          >
+            <span class="text-meta font-mono-code text-ink-subtle">← {t.projectPrev}</span>
+            <span class="text-body font-medium text-ink">
+              {lang === "en" && prevProject.nameEn ? prevProject.nameEn : prevProject.name}
+            </span>
+          </a>
+        ) : (
+          <div />
+        )}
+
+        {nextProject ? (
+          <a
+            href={localizePath(`/projects/${nextProject.slug}/`, lang)}
+            class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1 sm:text-right"
+          >
+            <span class="text-meta font-mono-code text-ink-subtle">{t.projectNext} →</span>
+            <span class="text-body font-medium text-ink">
+              {lang === "en" && nextProject.nameEn ? nextProject.nameEn : nextProject.name}
+            </span>
+          </a>
+        ) : (
+          <div />
+        )}
+      </nav>
+    </div>
+  </article>
+</BaseLayout>

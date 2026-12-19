@@ -3,6 +3,7 @@ import type { CoordinatesKey } from "@/lib/i18n";
 export const SITE_META = {
   email: "chenxiaoyou19@gmail.com",
   githubUrl: "https://github.com/chenxiaoyou",
+  repoUrl: "https://github.com/chenxiaoyou/chenxiaoyou.github.io",
   githubHandle: "@chenxiaoyou",
   resumePdf: "/assets/resume.pdf",
   siteUrl: "https://www.chenxiaoyou.com",
@@ -13,6 +14,7 @@ export type ProjectCategory = "fullstack" | "quality";
 
 export type ProjectItem = {
   id: string;
+  slug: string;
   category: ProjectCategory;
   featured?: boolean;
   name: string;
@@ -29,6 +31,13 @@ export type ProjectItem = {
   nodesEn: readonly [string, string, string, string];
   nodeNotesZh: readonly [string, string, string, string];
   nodeNotesEn: readonly [string, string, string, string];
+  problemZh: string;
+  problemEn: string;
+  tradeoffsZh: readonly { title: string; detail: string }[];
+  tradeoffsEn: readonly { title: string; detail: string }[];
+  outcomesZh: readonly string[];
+  outcomesEn: readonly string[];
+  relatedBlogSlugs: readonly string[];
   stack: readonly { label: string; icon?: string }[];
   href: string | null;
 };
@@ -36,6 +45,7 @@ export type ProjectItem = {
 export const PROJECTS: readonly ProjectItem[] = [
   {
     id: "mewcode",
+    slug: "mewcode",
     category: "fullstack",
     featured: true,
     name: "mewcode",
@@ -61,6 +71,27 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Budget-aware compaction summarizes older tool outputs while preserving key facts.",
       "Task delegation isolates sub-agent transcripts so long runs do not pollute parent context.",
     ],
+    problemZh: "开源 Coding Agent 往往被包装成神秘的黑盒提示词工程，但在真实代码库里决定稳定性的核心其实是状态机边界、工具权限控制和上下文预算管理。",
+    problemEn: "Coding Agents are often treated as prompt magic, yet what keeps them reliable inside real repositories is bounded state transitions, explicit tool guards, and disciplined context budgeting.",
+    tradeoffsZh: [
+      { title: "有界循环优于无限重试", detail: "显式限制步数并区分可恢复与终止错误，避免 Token 失控和状态漂移。" },
+      { title: "工具权限前置校验", detail: "所有文件与命令调用统一经过 Schema 与路径沙箱校验，而不是依赖模型自律。" },
+      { title: "上下文摘要而非全量保留", detail: "在窗口预算接近阈值时对历史工具输出做结构化压缩，保留关键事实与最新变更。" },
+    ],
+    tradeoffsEn: [
+      { title: "Bounded loops over open-ended retries", detail: "Explicit step caps and typed error outcomes prevent runaway token spend and state drift." },
+      { title: "Enforced guards before execution", detail: "File and shell tools pass schema validation and path sandboxing instead of relying on prompt obedience." },
+      { title: "Budgeted compaction over full transcripts", detail: "Older tool outputs are summarized structurally to keep active context crisp without losing facts." },
+    ],
+    outcomesZh: [
+      "沉淀了可运行的 TypeScript 最小运行时仓库 mini-agent-runtime，便于逐模块对照源码验证。",
+      "输出配套长文拆解 Agent Loop、权限边界与多智能体上下文隔离的工程取舍。",
+    ],
+    outcomesEn: [
+      "Published the minimal TypeScript runtime repository mini-agent-runtime for hands-on experimentation.",
+      "Documented the core trade-offs across agent loops, permission boundaries, and sub-agent isolation.",
+    ],
+    relatedBlogSlugs: ["coding-agent-architecture"],
     stack: [
       { label: "TypeScript", icon: "/assets/icons/typescript.svg" },
       { label: "Agent Loop" },
@@ -70,6 +101,7 @@ export const PROJECTS: readonly ProjectItem[] = [
   },
   {
     id: "api",
+    slug: "api-auto-test",
     category: "quality",
     name: "api_auto_test",
     roleZh: "分层接口自动化回归框架",
@@ -94,6 +126,27 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Runs on merge events and schedules, blocking risky releases with instant alerts.",
       "Aggregates failure traces, request payloads, and latency trends for fast triage.",
     ],
+    problemZh: "自动化回归容易陷入两大陷阱：全量执行太慢导致开发者绕过门禁，以及脚本与测试数据高度耦合导致维护成本飙升。",
+    problemEn: "Automated API suites often fail in two ways: slow full-suite runs that developers bypass, and tightly coupled scripts that become expensive to maintain.",
+    tradeoffsZh: [
+      { title: "分层执行与 3 分钟预算", detail: "将用例划分为 Smoke / Core / Nightly，确保 PR 阶段快速反馈且高信噪比。" },
+      { title: "数据与断言彻底解耦", detail: "通过 YAML/JSON 管理输入与预期输出，降低新增接口场景的重复代码。" },
+      { title: "可读的失败诊断报告", detail: "借助 Allure 附带请求快照、耗时与堆栈信息，缩短问题定位链路。" },
+    ],
+    tradeoffsEn: [
+      { title: "Tiered execution with a 3-minute budget", detail: "Smoke, Core, and Nightly tiers keep pull-request gates fast and high-signal." },
+      { title: "Data decoupled from assertions", detail: "YAML/JSON fixtures separate test inputs from logic to reduce boilerplate duplication." },
+      { title: "Actionable failure diagnostics", detail: "Allure reports attach request snapshots, latency trends, and traces to speed up triage." },
+    ],
+    outcomesZh: [
+      "打通了本地编写、Jenkins 变更触发、定时巡检与 Allure 归因报告的完整回归闭环。",
+      "沉淀了《把 CI 质量门禁做成产品》实践方法论，指导门禁信噪比治理。",
+    ],
+    outcomesEn: [
+      "Connected authoring, Jenkins triggers, scheduled patrols, and Allure triage into one regression workflow.",
+      "Distilled the practices into an engineering note on treating CI quality gates as an internal product.",
+    ],
+    relatedBlogSlugs: ["ci-quality-gate-as-a-product"],
     stack: [
       { label: "Python", icon: "/assets/icons/python.svg" },
       { label: "Jenkins", icon: "/assets/icons/jenkins.svg" },
@@ -103,6 +156,7 @@ export const PROJECTS: readonly ProjectItem[] = [
   },
   {
     id: "mewhelp",
+    slug: "mewhelp",
     category: "fullstack",
     name: "mewhelp",
     roleZh: "可观测 RAG 知识库助手",
@@ -127,6 +181,27 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Grounded replies cite retrieved passages to curb unsupported claims.",
       "Langfuse traces record latency, retrieved chunks, and eval scores per run.",
     ],
+    problemZh: "调试 RAG 应用时如果只看最终回答，很难区分问题出在切片策略、向量召回噪声，还是生成阶段的提示词约束不足。",
+    problemEn: "Evaluating only the final RAG answer makes it hard to tell whether a failure came from chunking, noisy retrieval recall, or weak generation grounding.",
+    tradeoffsZh: [
+      { title: "按标题层级语义切片", detail: "保留章节元数据，避免固定字数切片把关键结论截断到两个片段。" },
+      { title: "嵌套 Span 全链路追踪", detail: "在 Langfuse 中拆分 retrieve 与 generate Span，独立监控召回耗时与结果质量。" },
+      { title: "强制引用来源片段", detail: "要求生成回答标注出处，降低幻觉并便于人工抽检。" },
+    ],
+    tradeoffsEn: [
+      { title: "Heading-aware chunking", detail: "Preserves section metadata so fixed-length splits do not sever context mid-thought." },
+      { title: "Nested trace spans", detail: "Separating retrieve and generate spans in Langfuse isolates recall latency from model output." },
+      { title: "Citation-grounded replies", detail: "Requiring source passage references curbs unsupported claims and simplifies review." },
+    ],
+    outcomesZh: [
+      "实现了检索与生成阶段的独立观测，支持不同 top_k 与切片策略的量化对比。",
+      "沉淀了《用 Langfuse 追踪每一次 RAG 召回》实操笔记。",
+    ],
+    outcomesEn: [
+      "Enabled side-by-side comparison of chunking strategies and top_k settings through structured traces.",
+      "Captured the instrumentation workflow in a dedicated article on RAG observability with Langfuse.",
+    ],
+    relatedBlogSlugs: ["langfuse-rag-observability"],
     stack: [
       { label: "Langfuse", icon: "/assets/icons/langfuse.svg" },
       { label: "Python", icon: "/assets/icons/python.svg" },
@@ -136,6 +211,7 @@ export const PROJECTS: readonly ProjectItem[] = [
   },
   {
     id: "eval",
+    slug: "ai-eval-practice",
     category: "quality",
     name: "AI 评测实践",
     nameEn: "AI Eval Practice",
@@ -161,12 +237,100 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Combines deterministic assertions with calibrated judge scoring.",
       "Runs baseline diffs before every prompt or model upgrade to catch regressions.",
     ],
+    problemZh: "LLM 输出具有随机性，仅靠人工抽检很难在 Prompt 或模型升级时及时发现“部分场景悄悄退化”的问题。",
+    problemEn: "Non-deterministic LLM outputs make manual spot checks unreliable for catching silent regressions during prompt or model upgrades.",
+    tradeoffsZh: [
+      { title: "确定性断言优先", detail: "对工具参数 Schema、引用存在性和状态机终态优先使用规则校验，减少裁判模型波动。" },
+      { title: "黄金评测集版本化", detail: "将真实高频问题与边界 Case 纳入仓库管理，支持跨版本可重复复现。" },
+      { title: "多维指标联合权衡", detail: "同时观测任务完成率、延迟与 Token 成本，避免为了单一分数牺牲体验。" },
+    ],
+    tradeoffsEn: [
+      { title: "Deterministic assertions first", detail: "Tool schemas, citations, and terminal states are checked with exact rules before invoking a judge model." },
+      { title: "Versioned golden datasets", detail: "High-frequency and edge-case scenarios live under version control for repeatable comparisons." },
+      { title: "Balanced metric suites", detail: "Task success, latency, and token cost are tracked together to avoid gaming a single score." },
+    ],
+    outcomesZh: [
+      "确立了从场景集、指标体系到版本回归门禁的渐进落地路径。",
+      "与 mewhelp 可观测追踪链路协同，将线上 bad case 沉淀为新评测样例。",
+    ],
+    outcomesEn: [
+      "Defined a staged roadmap from golden datasets and metric suites to automated regression gates.",
+      "Designed to pair with mewhelp tracing so production edge cases feed straight back into eval sets.",
+    ],
+    relatedBlogSlugs: ["langfuse-rag-observability", "ci-quality-gate-as-a-product"],
     stack: [
       { label: "Python", icon: "/assets/icons/python.svg" },
       { label: "LLM-as-judge" },
       { label: "Eval Sets" },
     ],
     href: null,
+  },
+];
+
+export type UsesGroup = {
+  id: string;
+  titleZh: string;
+  titleEn: string;
+  descZh: string;
+  descEn: string;
+  items: readonly {
+    name: string;
+    noteZh: string;
+    noteEn: string;
+  }[];
+};
+
+export const USES_GROUPS: readonly UsesGroup[] = [
+  {
+    id: "dev",
+    titleZh: "开发语言与框架",
+    titleEn: "Development & Languages",
+    descZh: "构建现代 Web 应用、工程工具与自动化脚手架的核心组合。",
+    descEn: "Core languages and frameworks for web apps, tooling, and automation.",
+    items: [
+      { name: "TypeScript", noteZh: "前端界面、开发者工具与 Agent 运行时的主力语言。", noteEn: "Primary language for UI, developer tooling, and agent runtimes." },
+      { name: "Python", noteZh: "接口自动化回归、评测脚本与服务端工具。", noteEn: "API regression suites, evaluation pipelines, and backend automation." },
+      { name: "Astro 5 & MDX", noteZh: "内容驱动静态站点与双语技术博客发布。", noteEn: "Content-driven static sites and bilingual MDX technical writing." },
+      { name: "Tailwind CSS v4", noteZh: "基于 @theme 语义变量的设计系统与极简排版。", noteEn: "Tokenized utility styling powered by semantic CSS variables." },
+    ],
+  },
+  {
+    id: "ai",
+    titleZh: "AI 工程与可观测性",
+    titleEn: "AI Engineering & Observability",
+    descZh: "把工程边界、可追踪性与回归评测引入 LLM 应用开发。",
+    descEn: "Bringing tracing, guardrails, and evaluation rigor to LLM engineering.",
+    items: [
+      { name: "Langfuse", noteZh: "记录 RAG 切片、检索召回与生成的嵌套 Span 与延迟。", noteEn: "Nested span tracing for chunking, retrieval recall, and generation latency." },
+      { name: "Coding Agents", noteZh: "从源码拆解 Agent Loop、工具沙箱与上下文压缩机制。", noteEn: "Source-level study of agent loops, tool guards, and context compaction." },
+      { name: "LLM-as-judge", noteZh: "结合确定性断言与裁判模型完成版本效果基线对比。", noteEn: "Calibrated scoring paired with deterministic checks for version diffs." },
+    ],
+  },
+  {
+    id: "quality",
+    titleZh: "质量工程与 CI/CD",
+    titleEn: "Quality Engineering & CI/CD",
+    descZh: "让自动化测试与发布门禁真正保持快速、低噪声且可定位。",
+    descEn: "Keeping automated regression suites fast, low-noise, and actionable.",
+    items: [
+      { name: "Pytest & Playwright", noteZh: "分层接口回归与关键路径端到端校验。", noteEn: "Layered API regression and critical-path end-to-end checks." },
+      { name: "Allure", noteZh: "聚合失败堆栈、请求快照与耗时趋势报告。", noteEn: "Failure diagnostics with request snapshots and latency trends." },
+      { name: "Jenkins & GitHub Actions", noteZh: "发布前质量门禁、静态检查与自动化巡检。", noteEn: "Merge quality gates, static verification, and scheduled patrols." },
+      { name: "Docker / Grafana / Prometheus", noteZh: "可复现运行环境与线上核心指标监控。", noteEn: "Reproducible environments and core reliability monitoring." },
+    ],
+  },
+  {
+    id: "site",
+    titleZh: "本站架构构成",
+    titleEn: "How This Site Is Built",
+    descZh: "围绕零运行时膨胀、双语静态化与严格安全策略搭建。",
+    descEn: "Engineered for zero-framework overhead, static i18n, and strict security.",
+    items: [
+      { name: "Zero-Framework Client", noteZh: "全站零前端框架运行时，纯原生 CSS :has() 与轻量 TypeScript。", noteEn: "Zero client framework runtime across all routes using CSS :has() and vanilla TS." },
+      { name: "Self-Hosted Fonts", noteZh: "Latin 子集 Inter Variable（带度量覆盖）与按需预加载 Fira Code。", noteEn: "Metric-matched Inter Variable subset and article-only Fira Code preload." },
+      { name: "Strict Script CSP", noteZh: "SHA-256 哈希白名单彻底移除 script-src unsafe-inline。", noteEn: "SHA-256 allowlist eliminates unsafe-inline from script-src." },
+      { name: "Vercel + CI Gates", noteZh: "托管于 Vercel，每次推送运行类型检查、死链校验与预算断言。", noteEn: "Hosted on Vercel with automated type, dead-link, and bundle budget checks." },
+    ],
   },
 ];
 

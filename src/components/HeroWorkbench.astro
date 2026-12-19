@@ -31,13 +31,13 @@ const stages = [
   aria-label={t.wbTitle}
 >
   <!-- Workbench Header -->
-  <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+  <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
     <div class="flex items-center gap-2.5 min-w-0">
       <span
         class="wb-tone-dot w-2 h-2 rounded-full shrink-0"
         aria-hidden="true"
       ></span>
-      <span class="text-meta font-medium truncate" style="color: var(--ink);">
+      <span class="text-meta font-medium truncate text-ink">
         {t.wbTitle}
       </span>
     </div>
@@ -76,7 +76,7 @@ const stages = [
             {stage.code}
           </span>
           {idx < stages.length - 1 ? (
-            <span class="hidden md:inline font-mono-code text-meta" style="color: var(--ink-subtle);" aria-hidden="true">
+            <span class="hidden md:inline font-mono-code text-meta text-ink-subtle" aria-hidden="true">
               →
             </span>
           ) : (
@@ -84,10 +84,10 @@ const stages = [
           )}
         </div>
         <div class="space-y-0.5">
-          <div class="text-body font-medium" style="color: var(--ink);">
+          <div class="text-body font-medium text-ink">
             {stage.title}
           </div>
-          <div class="text-meta" style="color: var(--ink-muted);">
+          <div class="text-meta text-ink-muted">
             {stage.sub}
           </div>
         </div>
@@ -97,8 +97,7 @@ const stages = [
 
   <!-- Live Status Readout Line -->
   <div
-    class="relative z-10 flex items-start sm:items-center gap-2.5 px-3 py-2 rounded-[8px] border font-mono-code text-meta"
-    style="border-color: var(--border); background-color: var(--bg); color: var(--ink-muted);"
+    class="relative z-10 flex items-start sm:items-center gap-2.5 px-3 py-2 rounded-[8px] border border-line bg-bg text-ink-muted font-mono-code text-meta"
     role="status"
     aria-live="polite"
   >

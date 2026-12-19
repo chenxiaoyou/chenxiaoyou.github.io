@@ -2,6 +2,7 @@
 import { PROJECTS, type ProjectItem } from "@/lib/site-data";
 import { fetchRepoStats, type RepoStats } from "@/lib/github-stats";
 import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
 
 export interface Props {
   lang?: Lang;
@@ -44,7 +45,7 @@ const spotlightCards = [
       <h2 id="projects-heading" class="section-heading">
         {t.projectsHeading}
       </h2>
-      <p class="text-body max-w-2xl" style="color: var(--ink-muted);">
+      <p class="text-body max-w-2xl text-ink-muted">
         {t.projectsLead}
       </p>
     </div>
@@ -77,25 +78,29 @@ const spotlightCards = [
           <div class="lg:col-span-7 space-y-2.5">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <div class="flex flex-wrap items-baseline gap-3">
-                <h3 class="section-heading">{getProjectName(project)}</h3>
-                <span class="font-mono-code text-meta" style="color: var(--accent);">
+                <h3 class="section-heading">
+                  <a href={localizePath(`/projects/${project.slug}/`, lang)} class="no-underline hover:underline text-ink">
+                    {getProjectName(project)}
+                  </a>
+                </h3>
+                <span class="font-mono-code text-meta text-accent">
                   {getProjectRole(project)}
                 </span>
               </div>
-              <span class="font-mono-code text-meta" style="color: var(--ink-subtle);">
+              <span class="font-mono-code text-meta text-ink-subtle">
                 {getProjectStatus(project)}
               </span>
             </div>
 
-            <p class="text-body" style="color: var(--ink);">
+            <p class="text-body text-ink">
               {getProjectSummary(project)}
             </p>
-            <p class="text-body" style="color: var(--ink-muted);">
+            <p class="text-body text-ink-muted">
               {getProjectDetail(project)}
             </p>
 
             <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code" style="color: var(--ink-muted);">
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code text-ink-muted">
                 {project.stack.map((tech) => (
                   <span class="inline-flex items-center gap-1.5">
                     {tech.icon ? (
@@ -106,43 +111,48 @@ const spotlightCards = [
                 ))}
               </div>
 
-              {project.href ? (
-                <div class="flex flex-wrap items-center gap-3">
-                  {(() => {
-                    const stats = repoStatsMap.get(project.id);
-                    if (!stats) return null;
-                    return (
-                      <span class="inline-flex items-center gap-2 font-mono-code text-meta tabular" style="color: var(--ink-subtle);">
-                        {stats.stars > 0 ? <span>★ {stats.stars}</span> : null}
-                        <span>{t.projectUpdatedLabel} {stats.pushedAt}</span>
-                      </span>
-                    );
-                  })()}
+              <div class="flex flex-wrap items-center gap-3">
+                {(() => {
+                  const stats = repoStatsMap.get(project.id);
+                  if (!stats) return null;
+                  return (
+                    <span class="inline-flex items-center gap-2 font-mono-code text-meta tabular text-ink-subtle">
+                      {stats.stars > 0 ? <span>★ {stats.stars}</span> : null}
+                      <span>{t.projectUpdatedLabel} {stats.pushedAt}</span>
+                    </span>
+                  );
+                })()}
+                <a
+                  href={localizePath(`/projects/${project.slug}/`, lang)}
+                  class="inline-flex items-center gap-1 text-meta font-medium no-underline hover:underline text-accent"
+                >
+                  <span>{t.projectCaseStudyCta}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                {project.href ? (
                   <a
                     href={project.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 text-meta font-medium no-underline hover:underline"
-                    style="color: var(--accent);"
+                    class="inline-flex items-center gap-1 text-meta font-medium no-underline hover:underline text-ink-muted"
                   >
-                    <span>{t.projectRepoCta}</span>
+                    <span>GitHub</span>
                     <span aria-hidden="true">↗</span>
                   </a>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </div>
           </div>
 
           <div class="lg:col-span-5">
             <div
-              class="rounded-[10px] border p-3.5 space-y-2.5 blueprint-box"
-              style="border-color: var(--border); background-color: var(--bg);"
+              class="rounded-[10px] border border-line bg-bg p-3.5 space-y-2.5 blueprint-box"
               data-blueprint
               data-stage-prefix={t.projectStagePrefix}
             >
               <div class="flex items-center justify-between gap-2 text-meta font-mono-code">
-                <span style="color: var(--ink-subtle);">{t.projectFlowHint}</span>
-                <span class="tabular" style="color: var(--accent);" data-blueprint-counter>
+                <span class="text-ink-subtle">{t.projectFlowHint}</span>
+                <span class="tabular text-accent" data-blueprint-counter>
                   {t.projectStagePrefix} 1/4
                 </span>
               </div>
@@ -167,8 +177,7 @@ const spotlightCards = [
               </div>
 
               <p
-                class="blueprint-note text-meta pt-2 border-t leading-relaxed"
-                style="border-color: var(--border); color: var(--ink-muted);"
+                class="blueprint-note text-meta pt-2 border-t border-line text-ink-muted leading-relaxed"
                 data-blueprint-note
                 aria-live="polite"
               >
@@ -193,10 +202,12 @@ const spotlightCards = [
           <div class="relative z-10 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="space-y-0.5 min-w-0">
-                <h3 class="text-body font-semibold" style="color: var(--ink);">
-                  {getProjectName(project)}
+                <h3 class="text-body font-semibold">
+                  <a href={localizePath(`/projects/${project.slug}/`, lang)} class="no-underline hover:underline text-ink">
+                    {getProjectName(project)}
+                  </a>
                 </h3>
-                <div class="text-meta font-mono-code" style="color: var(--accent);">
+                <div class="text-meta font-mono-code text-accent">
                   {getProjectRole(project)}
                 </div>
               </div>
@@ -205,29 +216,25 @@ const spotlightCards = [
                   href={project.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center w-10 h-10 rounded-[8px] border shrink-0 no-underline transition-colors duration-150"
-                  style="border-color: var(--border); color: var(--ink);"
+                  class="inline-flex items-center justify-center w-10 h-10 rounded-[8px] border border-line text-ink shrink-0 no-underline transition-colors duration-150"
                   aria-label={`${getProjectName(project)} ${t.projectRepoCta}`}
                   title={t.projectRepoCta}
                 >
                   ↗
                 </a>
               ) : (
-                <span class="font-mono-code text-meta shrink-0" style="color: var(--ink-subtle);">
+                <span class="font-mono-code text-meta text-ink-subtle shrink-0">
                   {getProjectStatus(project)}
                 </span>
               )}
             </div>
 
-            <p class="text-body" style="color: var(--ink-muted);">
+            <p class="text-body text-ink-muted">
               {getProjectSummary(project)}
             </p>
 
             <!-- Compact architecture flow line -->
-            <div
-              class="pt-2 border-t font-mono-code text-meta flex flex-wrap items-center gap-x-1.5 gap-y-1"
-              style="border-color: var(--border); color: var(--ink-subtle);"
-            >
+            <div class="pt-2 border-t border-line font-mono-code text-meta text-ink-subtle flex flex-wrap items-center gap-x-1.5 gap-y-1">
               {nodes.map((n, i) => (
                 <span class="inline-flex items-center gap-1.5">
                   <span>{n}</span>
@@ -237,10 +244,7 @@ const spotlightCards = [
             </div>
           </div>
 
-          <div
-            class="relative z-10 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-meta font-mono-code"
-            style="border-color: var(--border); color: var(--ink-muted);"
-          >
+          <div class="relative z-10 pt-2.5 border-t border-line flex flex-wrap items-center justify-between gap-2 text-meta font-mono-code text-ink-muted">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               {project.stack.map((tech) => (
                 <span class="inline-flex items-center gap-1.5">
@@ -251,16 +255,13 @@ const spotlightCards = [
                 </span>
               ))}
             </div>
-            {(() => {
-              const stats = repoStatsMap.get(project.id);
-              if (!stats) return null;
-              return (
-                <span class="inline-flex items-center gap-2 tabular shrink-0" style="color: var(--ink-subtle);">
-                  {stats.stars > 0 ? <span>★ {stats.stars}</span> : null}
-                  <span>{t.projectUpdatedLabel} {stats.pushedAt}</span>
-                </span>
-              );
-            })()}
+            <a
+              href={localizePath(`/projects/${project.slug}/`, lang)}
+              class="inline-flex items-center gap-1 text-accent no-underline hover:underline shrink-0"
+            >
+              <span>{t.projectCaseStudyCta}</span>
+              <span aria-hidden="true">→</span>
+            </a>
           </div>
         </article>
       );

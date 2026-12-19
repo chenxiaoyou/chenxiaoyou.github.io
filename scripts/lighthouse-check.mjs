@@ -1,7 +1,13 @@
 import { execFileSync, spawn } from "node:child_process";
 
 const PORT = 4322;
-const ROUTES = ["/", "/blog/coding-agent-architecture/", "/coordinates/"];
+const ROUTES = [
+  "/",
+  "/blog/coding-agent-architecture/",
+  "/projects/mewcode/",
+  "/uses/",
+  "/coordinates/",
+];
 const THRESHOLD = 95;
 
 function hasLighthouse() {
@@ -14,7 +20,12 @@ function hasLighthouse() {
 }
 
 if (!hasLighthouse()) {
-  console.log("Lighthouse CLI not found globally. Install with: npm i -g lighthouse");
+  const msg = "Lighthouse CLI not found globally. Install with: npm i -g lighthouse";
+  if (process.env.CI === "true") {
+    console.error(msg);
+    process.exit(1);
+  }
+  console.log(msg);
   console.log("Skipping Lighthouse check cleanly.");
   process.exit(0);
 }
@@ -35,7 +46,7 @@ try {
       [
         url,
         "--quiet",
-        "--chrome-flags=--headless=new",
+        "--chrome-flags=--headless=new --no-sandbox --disable-gpu",
         "--output=json",
         "--only-categories=performance,accessibility,best-practices,seo",
       ],
