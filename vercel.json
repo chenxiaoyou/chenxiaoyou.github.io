@@ -14,6 +14,20 @@
       "source": "/archive/",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/coordinates/",
+      "has": [{ "type": "query", "key": "city", "value": "(?<city>yangzhou|nanjing|beijing|suzhou)" }],
+      "missing": [{ "type": "query", "key": "landmark" }],
+      "destination": "/coordinates/:city/",
+      "permanent": true
+    },
+    {
+      "source": "/en/coordinates/",
+      "has": [{ "type": "query", "key": "city", "value": "(?<city>yangzhou|nanjing|beijing|suzhou)" }],
+      "missing": [{ "type": "query", "key": "landmark" }],
+      "destination": "/en/coordinates/:city/",
+      "permanent": true
     }
   ],
   "headers": [

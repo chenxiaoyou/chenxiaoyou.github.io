@@ -136,6 +136,12 @@ expect(
 );
 
 const parsedVercel = JSON.parse(vercelConfig);
+for (const prefix of ["", "/en"]) {
+  const redirect = parsedVercel.redirects.find((entry) => entry.source === `${prefix}/coordinates/`);
+  expect(redirect?.permanent && redirect.destination === `${prefix}/coordinates/:city/`
+    && redirect.has?.some((condition) => condition.type === "query" && condition.key === "city")
+    && redirect.missing?.some((condition) => condition.key === "landmark"), `${prefix || "ZH"} legacy city links should redirect to their canonical static route`);
+}
 const globalHeaders = parsedVercel.headers.find((h) => h.source === "/(.*)")?.headers || [];
 const cspValue = globalHeaders.find((h) => h.key === "Content-Security-Policy")?.value || "";
 const scriptSrcMatch = cspValue.match(/script-src\s+([^;]+)/);
@@ -388,6 +394,48 @@ expect(distCoordinatesEn.includes('rel="canonical" href="https://www.chenxiaoyou
 expect(distCoordinates.includes("/assets/og/coordinates-zh.jpg"), "/coordinates/ should use compressed JPEG ZH OG image");
 expect(distCoordinatesEn.includes("/assets/og/coordinates-en.jpg"), "/en/coordinates/ should use compressed JPEG EN OG image");
 expect(distCoordinates.includes("map-light.avif") && distCoordinates.includes("/assets/coordinates/film/finale-720.avif"), "/coordinates/ should reference AVIF map and film cover");
+
+// Each city and landmark is a complete static page in both languages.
+const coordinatePlaces = {
+  yangzhou: { "five-pavilion-bridge": "yangzhou", "wenchang-pavilion": "yz-wenchang", "rapeseed-fields": "yz-rapeseed" },
+  nanjing: { "njupt-xianlin-campus": "nanjing", "ming-city-wall": "nj-maple", "qinhuai-river": "nj-qinhuai" },
+  beijing: { "bupt-xitucheng-campus": "beijing", "avic-plaza": "bj-frost", "forbidden-city-corner-tower": "bj-gugong" },
+  suzhou: { "humble-administrators-garden": "suzhou", "pingjiang-road": "sz-pingjiang", "jinji-lake": "sz-jinjilake" },
+};
+const coordinateTitles = new Set();
+const coordinateDescriptions = new Set();
+const sitemapEntries = distSitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
+for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
+  for (const [slug, image] of [["", Object.values(landmarks)[0]], ...Object.entries(landmarks)]) {
+    const suffix = `${city}/${slug ? `${slug}/` : ""}`;
+    const zhPath = `/coordinates/${suffix}`;
+    const enPath = `/en/coordinates/${suffix}`;
+    for (const [path, alternate, index] of [[zhPath, enPath, distCoordinates], [enPath, zhPath, distCoordinatesEn]]) {
+      const html = readRequired(`dist${path}index.html`);
+      const url = `https://www.chenxiaoyou.com${path}`;
+      const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+      const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+      expect(title && !coordinateTitles.has(title), `${path} should have a unique title`);
+      expect(description && !coordinateDescriptions.has(description), `${path} should have a unique description`);
+      coordinateTitles.add(title);
+      coordinateDescriptions.add(description);
+      expect(html.includes(`rel="canonical" href="${url}"`) && html.includes(`hreflang="zh-CN" href="https://www.chenxiaoyou.com${zhPath}"`) && html.includes(`hreflang="en" href="https://www.chenxiaoyou.com${enPath}"`), `${path} should have self-canonical and reciprocal alternates`);
+      expect(html.includes(`href="${alternate}" data-lang-toggle`), `${path} should switch language to the same place without JavaScript`);
+      expect(html.includes(`data-season="${city}"`) && html.includes('id="coord-heading-context">'), `${path} should display its location on first render`);
+      const picture = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
+      expect(picture.includes(`src="/assets/coordinates/${image}.jpg"`) && picture.includes('fetchpriority="high"'), `${path} should render the selected artwork as high-priority HTML`);
+      expect(html.includes(`imagesrcset="/assets/coordinates/mobile/${image}.avif 720w, /assets/coordinates/${image}.avif 1440w`), `${path} should preload only the selected responsive artwork`);
+      const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
+      expect(graph.some((node) => node.url === url && node.mainEntity?.["@type"] === (slug ? "Place" : "ItemList")), `${path} should have place or city collection metadata`);
+      expect(graph.some((node) => node["@type"] === "BreadcrumbList" && node.itemListElement.length === (slug ? 4 : 3)), `${path} should have accurate breadcrumb depth`);
+      expect(graph.every((node) => node["@type"] !== "VideoObject"), `${path} should keep film metadata on the main gallery`);
+      expect(index.includes(`href="${path}" data-coordinate-route data-coordinate-scroll`), `${path} should be crawlable from the gallery directory`);
+      const sitemapEntry = sitemapEntries.find((entry) => entry.includes(`<loc>${url}</loc>`)) ?? "";
+      expect(sitemapEntry.includes(`href="https://www.chenxiaoyou.com${alternate}"`) && sitemapEntry.includes("<lastmod>"), `${path} should be listed in the bilingual sitemap`);
+      expect(distLlms.includes(url), `${path} should be listed in llms.txt`);
+    }
+  }
+}
 
 // Compressed asset size budgets
 expect(!existsSync(join(root, "public/assets/og/coordinates-zh.png")), "old 1.24MB coordinates-zh.png should be removed");

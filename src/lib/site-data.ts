@@ -475,6 +475,7 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
 
 export type CityLandmark = {
   id: string;
+  slug: string;
   image: string;
   nameKey: CoordinatesKey;
   captionKey: CoordinatesKey;
@@ -518,6 +519,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
     landmarks: [
       {
         id: "yz-wuting",
+        slug: "five-pavilion-bridge",
         image: "/assets/coordinates/yangzhou.jpg",
         nameKey: "lmYzWutingName",
         captionKey: "lmYzWutingCap",
@@ -525,6 +527,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "yz-wenchang",
+        slug: "wenchang-pavilion",
         image: "/assets/coordinates/yz-wenchang.jpg",
         nameKey: "lmYzWenchangName",
         captionKey: "lmYzWenchangCap",
@@ -532,6 +535,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "yz-rapeseed",
+        slug: "rapeseed-fields",
         image: "/assets/coordinates/yz-rapeseed.jpg",
         nameKey: "lmYzRapeseedName",
         captionKey: "lmYzRapeseedCap",
@@ -557,6 +561,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
     landmarks: [
       {
         id: "nj-njupt",
+        slug: "njupt-xianlin-campus",
         image: "/assets/coordinates/nanjing.jpg",
         nameKey: "lmNjNjuptName",
         captionKey: "lmNjNjuptCap",
@@ -564,6 +569,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "nj-wall",
+        slug: "ming-city-wall",
         image: "/assets/coordinates/nj-maple.jpg",
         nameKey: "lmNjWallName",
         captionKey: "lmNjWallCap",
@@ -571,6 +577,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "nj-qinhuai",
+        slug: "qinhuai-river",
         image: "/assets/coordinates/nj-qinhuai.jpg",
         nameKey: "lmNjQinhuaiName",
         captionKey: "lmNjQinhuaiCap",
@@ -596,6 +603,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
     landmarks: [
       {
         id: "bj-bupt",
+        slug: "bupt-xitucheng-campus",
         image: "/assets/coordinates/beijing.jpg",
         nameKey: "lmBjBuptName",
         captionKey: "lmBjBuptCap",
@@ -603,6 +611,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "bj-avic",
+        slug: "avic-plaza",
         image: "/assets/coordinates/bj-frost.jpg",
         nameKey: "lmBjAvicName",
         captionKey: "lmBjAvicCap",
@@ -610,6 +619,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "bj-gugong",
+        slug: "forbidden-city-corner-tower",
         image: "/assets/coordinates/bj-gugong.jpg",
         nameKey: "lmBjGugongName",
         captionKey: "lmBjGugongCap",
@@ -635,6 +645,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
     landmarks: [
       {
         id: "sz-garden",
+        slug: "humble-administrators-garden",
         image: "/assets/coordinates/suzhou.jpg",
         nameKey: "lmSzGardenName",
         captionKey: "lmSzGardenCap",
@@ -642,6 +653,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "sz-pingjiang",
+        slug: "pingjiang-road",
         image: "/assets/coordinates/sz-pingjiang.jpg",
         nameKey: "lmSzPingjiangName",
         captionKey: "lmSzPingjiangCap",
@@ -649,6 +661,7 @@ export const COORDINATES: readonly CityCoordinate[] = [
       },
       {
         id: "sz-jinjilake",
+        slug: "jinji-lake",
         image: "/assets/coordinates/sz-jinjilake.jpg",
         nameKey: "lmSzJinjiName",
         captionKey: "lmSzJinjiCap",

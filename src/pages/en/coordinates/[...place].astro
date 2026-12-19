@@ -1,0 +1,13 @@
+---
+import CoordinatesPage from "@/views/CoordinatesPage.astro";
+import { COORDINATES } from "@/lib/site-data";
+import { coordinateStaticPaths } from "@/lib/coordinates-routes";
+
+export function getStaticPaths() {
+  return coordinateStaticPaths(COORDINATES);
+}
+
+const { city, landmark } = Astro.props;
+---
+
+<CoordinatesPage lang="en" city={city} landmark={landmark} />

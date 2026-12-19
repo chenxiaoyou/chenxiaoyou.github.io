@@ -7,6 +7,8 @@ const ROUTES = [
   "/projects/mewcode/",
   "/uses/",
   "/coordinates/",
+  "/coordinates/nanjing/",
+  "/en/coordinates/suzhou/jinji-lake/",
 ];
 const THRESHOLD = 95;
 

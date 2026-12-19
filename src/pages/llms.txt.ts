@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import { EXPERIENCE, PROJECTS, SITE_META, TECH_STACK } from "@/lib/site-data";
+import { COORDINATES, EXPERIENCE, PROJECTS, SITE_META, TECH_STACK } from "@/lib/site-data";
+import { translations } from "@/lib/i18n";
+import { coordinatePath } from "@/lib/coordinates-routes";
 
 export const prerender = true;
 
@@ -39,9 +41,19 @@ export const GET: APIRoute = async () => {
     `- [The Coordinates of Life (ZH)](${SITE_META.siteUrl}/coordinates/): Interactive map and four-season painted landmarks across Yangzhou, Nanjing, Beijing, and Suzhou.`,
     `- [The Coordinates of Life (EN)](${SITE_META.siteUrl}/en/coordinates/): English edition of the interactive four-city map.`,
     "",
-    "## Selected Projects",
+    "## Life Coordinates — Cities & Landmarks",
     "",
   ];
+
+  for (const city of COORDINATES) {
+    const route = { city: city.id };
+    lines.push(`- [${translations.en[city.titleKey]}](${SITE_META.siteUrl}${coordinatePath(route, "en")}) ([中文](${SITE_META.siteUrl}${coordinatePath(route)})) — ${translations.en[city.noteKey]}`);
+    for (const landmark of city.landmarks) {
+      const route = { city: city.id, landmark: landmark.slug };
+      lines.push(`  - [${translations.en[landmark.nameKey]}](${SITE_META.siteUrl}${coordinatePath(route, "en")}) ([中文](${SITE_META.siteUrl}${coordinatePath(route)})) — ${translations.en[landmark.captionKey]}`);
+    }
+  }
+  lines.push("", "## Selected Projects", "");
 
   for (const p of PROJECTS) {
     const caseStudyUrl = `${SITE_META.siteUrl}/en/projects/${p.slug}/`;

@@ -142,6 +142,26 @@
   border-bottom: 1px solid var(--rule);
 }
 
+.coord-heading-context {
+  display: block;
+  margin-top: 8px;
+  color: var(--accent-hover);
+  font: 500 clamp(14px, 1.6vw, 20px)/1.4 var(--font-sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.coord-heading-context[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  .coord-heading-context:lang(en):not([hidden]) {
+    min-height: 2.8em;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
 .coord-workbench {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.88fr);
@@ -215,6 +235,10 @@
 .atlas__note {
   font-size: var(--text-body);
   color: var(--ink-muted);
+}
+
+@media (min-width: 961px) {
+  .coordinates-page[data-coordinate-view="city"] .atlas__note { display: none; }
 }
 
 .landmark-feature { display: contents; }
@@ -342,6 +366,26 @@
   font-weight: 700;
   color: var(--ink);
 }
+
+.landmark-feature__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.coord-copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  flex-shrink: 0;
+  padding-inline: 4px;
+  color: var(--accent-hover);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.coord-copy-link[hidden] { display: none; }
+.coord-copy-link:hover { text-decoration: underline; }
 
 .landmark-feature__desc {
   font-size: var(--text-body);
@@ -482,7 +526,7 @@
 }
 
 /* Playback remains in reach even when the map is collapsed. */
-.coord-player, .coord-map-play, .coord-steps, .coord-steps button {
+.coord-player, .coord-map-play, .coord-steps, .coord-steps a {
   display: flex;
   align-items: center;
 }
@@ -497,7 +541,7 @@
   border-block: 1px solid var(--rule-strong);
 }
 
-.coord-player button, #coord-map-toggle {
+.coord-player button, .coord-steps a, #coord-map-toggle {
   min-height: 44px;
   cursor: pointer;
 }
@@ -520,7 +564,7 @@
 .coord-map-play svg[hidden] { display: none; }
 .coord-map-play:hover { color: var(--accent-hover); }
 
-.coord-steps button {
+.coord-steps a {
   width: 44px;
   justify-content: center;
 }
@@ -533,7 +577,7 @@
   border: 1px solid var(--rule-strong);
 }
 
-.coord-steps button:hover svg {
+.coord-steps a:hover svg {
   background-color: var(--accent-soft);
   border-color: currentColor;
 }
@@ -952,6 +996,9 @@
 
 .coord-map-sequence__btn {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 48px;
   padding-bottom: 15px;
   cursor: pointer;
@@ -980,13 +1027,13 @@
   background-color: var(--bg);
 }
 
-.coord-map-sequence__btn[aria-selected="true"],
+.coord-map-sequence__btn[aria-current="location"],
 .coord-map-sequence__btn:hover {
   color: var(--accent-hover);
   font-weight: 700;
 }
 
-.coord-map-sequence__btn[aria-selected="true"]::after {
+.coord-map-sequence__btn[aria-current="location"]::after {
   background-color: var(--accent-hover);
 }
 
@@ -994,6 +1041,32 @@
   font-size: var(--text-sm);
   color: var(--ink-muted);
   line-height: 1.45;
+}
+
+/* A crawlable atlas index mirrors the four-city route in the gallery. */
+.coord-index {
+  margin-top: clamp(28px, 4vw, 48px);
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 18px;
+}
+.coord-index__cities {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 2.5vw, 28px);
+  margin-top: 14px;
+  list-style: none;
+  padding: 0;
+}
+.coord-index__city { border-top: 1px solid var(--rule); padding-top: 10px; min-width: 0; }
+.coord-index__city h3 { color: var(--ink); font-size: var(--text-body); font-weight: 650; }
+.coord-index__city ul { padding: 0; margin-top: 5px; list-style: none; }
+.coord-index__city li { color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.5; }
+.coord-index__city a { display: inline-block; padding-block: 5px; }
+.coord-index__city a:hover, .coord-index__city a[aria-current="page"] { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .coord-index__cities { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .coord-index__city a { padding-block: 8px; }
 }
 
 /* The V44 closing scene: a dark cinema frame around the warm original artwork. */
@@ -1500,7 +1573,7 @@
   }
 
   .coord-map-sequence { flex: 1; }
-  .coord-map-sequence__btn[aria-selected="true"]:lang(zh) { font-size: 1.12em; }
+  .coord-map-sequence__btn[aria-current="location"]:lang(zh) { font-size: 1.12em; }
 
   .coord-route #coord-map-toggle {
     display: flex;
@@ -1540,6 +1613,7 @@
   .atlas__note { order: 1; }
   .landmark-feature__caption { margin-top: 0; }
   .landmark-feature__name { font-weight: 450; color: var(--ink-muted); }
+  .coordinates-page[data-coordinate-view="landmark"] .landmark-feature__desc { display: block; font-size: var(--text-sm); }
   .landmark-list { gap: 8px; margin-block: 6px 12px; }
 
   .landmark-row, .landmark-row.is-selected {

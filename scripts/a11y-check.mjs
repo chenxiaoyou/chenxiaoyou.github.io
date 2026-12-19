@@ -13,6 +13,8 @@ const ROUTES = [
   "/uses/",
   "/coordinates/",
   "/en/coordinates/",
+  "/coordinates/nanjing/",
+  "/en/coordinates/suzhou/jinji-lake/",
 ];
 
 const server = spawn(process.execPath, ["node_modules/astro/astro.js", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
