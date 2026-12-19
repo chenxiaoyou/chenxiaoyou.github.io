@@ -1,4 +1,15 @@
 export type Theme = "light" | "dark";
+export type ThemeMode = "system" | "manual";
+
+export function getSystemTheme(): Theme {
+  if (typeof window === "undefined") return "dark";
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+export function getThemeMode(): ThemeMode {
+  if (typeof document === "undefined") return "system";
+  return document.documentElement.dataset.themeMode === "manual" ? "manual" : "system";
+}
 
 export function getTheme(): Theme {
   if (typeof document === "undefined") return "dark";
@@ -18,9 +29,19 @@ export function applyTheme(next: Theme, persist = true): Theme {
     metaTheme.setAttribute("content", next === "dark" ? "#08090a" : "#f6f7f9");
   }
   if (persist) {
-    try {
-      localStorage.setItem("site-theme", next);
-    } catch {}
+    if (next === getSystemTheme()) {
+      document.documentElement.dataset.themeMode = "system";
+      try {
+        localStorage.removeItem("site-theme");
+      } catch {}
+    } else {
+      document.documentElement.dataset.themeMode = "manual";
+      try {
+        localStorage.setItem("site-theme", next);
+      } catch {}
+    }
+  } else {
+    document.documentElement.dataset.themeMode = "system";
   }
   window.dispatchEvent(new CustomEvent<Theme>("site-theme-change", { detail: next }));
   return next;

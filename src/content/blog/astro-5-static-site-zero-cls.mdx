@@ -25,7 +25,7 @@ Astro 5 的核心优势在于**默认零客户端 JavaScript**. 导航栏, 个�
 
 要彻底消除首屏白屏闪烁 (FOUC) 与累积布局偏移 (CLS), 主题与语言的初始化必须在 `<head>` 内同步完成:
 
-```html
+```html title="src/layouts/BaseLayout.astro" {6}
 <script is:inline>
   (function () {
     var root = document.documentElement;

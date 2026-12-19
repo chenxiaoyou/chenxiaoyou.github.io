@@ -7,7 +7,7 @@ The easiest trap when tuning a RAG system is prompt tweaking by gut feel: raisin
 
 With Langfuse, I split every user query into nested spans instead of logging only the final input and output:
 
-```python
+```python title="src/rag/pipeline.py" {2,6}
 with langfuse.trace(name="rag-query", input={"question": query}) as trace:
     with trace.span(name="retrieve", input={"top_k": 6}) as ret:
         chunks = retriever.search(query, top_k=6)

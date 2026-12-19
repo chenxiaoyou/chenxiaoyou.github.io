@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { JSX } from "preact";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import SeasonAtmosphere from "@/components/SeasonAtmosphere";
 import { useSite } from "@/lib/useSite";
 import { COORDINATES } from "@/lib/site-data";
@@ -492,7 +493,7 @@ export default function LifeCoordinates({ initialLang = "zh" }: { initialLang?: 
     };
   }, [applyCityFromUrl, stopTour]);
 
-  const onCityTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+  const onCityTabKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIdx: number | null = null;
     if (event.key === "ArrowRight") nextIdx = (index + 1) % COORDINATES.length;
     else if (event.key === "ArrowLeft") nextIdx = (index - 1 + COORDINATES.length) % COORDINATES.length;

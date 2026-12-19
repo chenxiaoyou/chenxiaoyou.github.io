@@ -15,7 +15,7 @@ Astro 5's core advantage is **zero client JavaScript by default**. The navigatio
 
 To eliminate First-Paint Flash of Unstyled Content (FOUC) and Cumulative Layout Shift (CLS), theme resolution must run synchronously inside `<head>`:
 
-```html
+```html title="src/layouts/BaseLayout.astro" {6}
 <script is:inline>
   (function () {
     var root = document.documentElement;

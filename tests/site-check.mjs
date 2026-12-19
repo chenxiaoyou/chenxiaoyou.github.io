@@ -36,7 +36,7 @@ function measureReferencedJsGzip(html) {
 
 const pkg = readRequired("package.json");
 const astroConfig = readRequired("astro.config.mjs");
-const workflow = readRequired(".github/workflows/deploy.yml");
+const workflow = readRequired(".github/workflows/ci.yml");
 const vercelConfig = readRequired("vercel.json");
 const globalCss = readRequired("src/styles/global.css");
 const coordinatesCss = readRequired("src/styles/coordinates.css");
@@ -66,12 +66,14 @@ expect(pkg.includes('"astro"'), "package.json should depend on Astro 5");
 expect(pkg.includes('"@astrojs/mdx"'), "package.json should depend on @astrojs/mdx");
 expect(pkg.includes('"tailwindcss"'), "package.json should depend on Tailwind CSS");
 expect(!pkg.includes('"@astrojs/rss"'), "package.json should not depend on removed @astrojs/rss");
+expect(!pkg.includes('"@astrojs/react"') && pkg.includes('"@astrojs/preact"'), "package.json should use @astrojs/preact instead of @astrojs/react");
 expect(
   astroConfig.includes("mdx()") &&
-    astroConfig.includes("react()") &&
+    astroConfig.includes("preact(") &&
     astroConfig.includes("sitemap(") &&
-    astroConfig.includes("prefetch: true"),
-  "astro.config.mjs should enable mdx, react, sitemap, and prefetch"
+    astroConfig.includes("prefetchAll: true") &&
+    astroConfig.includes("transformerCodeMeta"),
+  "astro.config.mjs should enable mdx, preact, sitemap, hover prefetchAll, and Shiki transformers"
 );
 expect(astroConfig.includes('trailingSlash: "always"'), "astro.config.mjs should enforce trailing slashes");
 expect(vercelConfig.includes('"outputDirectory": "dist"'), "vercel.json should publish dist");
@@ -83,7 +85,13 @@ expect(
     vercelConfig.includes("Content-Security-Policy"),
   "vercel.json should declare security headers"
 );
-expect(workflow.includes("publish_dir: ./dist") && workflow.includes("tests/site-check.mjs"), "deploy workflow should verify and publish ./dist");
+expect(!existsSync(join(root, ".github/workflows/deploy.yml")), "duplicate deploy.yml workflow should be removed");
+expect(
+  workflow.includes("npm run check") &&
+    workflow.includes("npm test") &&
+    workflow.includes("node-version: 24"),
+  "ci.yml should run type check and tests on Node 24"
+);
 
 // RSS completely removed
 expect(!existsSync(join(root, "dist/rss.xml")), "dist/rss.xml should be removed");
@@ -167,11 +175,21 @@ for (const [label, html] of [
 // Gzipped JS budget checks
 const homeJs = measureReferencedJsGzip(distHome);
 const postJs = measureReferencedJsGzip(distPost);
+const coordsJs = measureReferencedJsGzip(distCoordinates);
 expect(homeJs.total <= 12 * 1024, `homepage JS gzip (${homeJs.total} B) should be <= 12 KB`);
 expect(postJs.total <= 10 * 1024, `blog post JS gzip (${postJs.total} B) should be <= 10 KB`);
+expect(coordsJs.total <= 35 * 1024, `coordinates JS gzip (${coordsJs.total} B) should be <= 35 KB with Preact`);
 for (const f of homeJs.files) {
   const txt = readFileSync(join(root, "dist/_astro", f.file), "utf8");
   expect(!txt.includes("coordMapSource"), `homepage JS bundle ${f.file} should not include coordinates i18n dictionary`);
+}
+
+// Inter font subset hygiene (Latin only; no cyrillic/greek/vietnamese/latin-ext)
+const astroFiles = readdirSync(join(root, "dist/_astro"));
+const interWoff2 = astroFiles.filter((f) => /^inter-.*\.woff2$/.test(f));
+expect(interWoff2.some((f) => f.includes("inter-latin-wght-normal")), "dist/_astro should include inter-latin-wght-normal.woff2");
+for (const subset of ["cyrillic", "greek", "vietnamese", "latin-ext"]) {
+  expect(!interWoff2.some((f) => f.includes(subset)), `dist/_astro should omit unused Inter subset: ${subset}`);
 }
 
 // Homepage modules, SEO, hreflang, JSON-LD
@@ -183,10 +201,13 @@ expect(!distHome.includes('id="contact"'), "homepage should not render removed #
 expect(distHome.includes('rel="canonical" href="https://www.chenxiaoyou.com/"'), "ZH homepage should have canonical URL");
 expect(distHomeEn.includes('rel="canonical" href="https://www.chenxiaoyou.com/en/"'), "EN homepage should have canonical URL");
 expect(distHome.includes('hreflang="zh-CN"') && distHome.includes('hreflang="en"') && distHome.includes('hreflang="x-default"'), "homepage should emit hreflang alternates");
-expect(distHome.includes('"@type":"Person"') && distHome.includes('"@type":"WebSite"') && distHome.includes('"knowsAbout"'), "homepage should emit enriched Person and WebSite JSON-LD");
+expect(distHome.includes('"@type":"Person"') && distHome.includes('"@type":"WebSite"') && distHome.includes('"@type":"ProfilePage"') && distHome.includes('"knowsAbout"'), "homepage should emit enriched Person, ProfilePage, and WebSite JSON-LD");
 expect(distHome.includes('id="meta-theme-color"') && distHome.includes('rel="manifest"') && distHome.includes('type="speculationrules"'), "homepage should include dynamic theme-color, webmanifest, and speculationrules");
+expect(distHome.includes('id="lang-banner"') && distHome.includes("themeMode"), "homepage should include language suggestion banner and theme mode tracking");
 expect(distHome.includes("data-nav-section") && distHome.includes("data-copy-email"), "homepage should wire navbar scroll-spy and email click-to-copy");
 expect(distHome.includes("profile-96.avif") && distHome.includes("profile-96.webp"), "homepage avatar should serve AVIF and WebP");
+expect(!distHome.includes('fetchpriority="high"'), "homepage 48px avatar should not set fetchpriority=high");
+expect(distHome.includes("logo-bupt.webp") && distHome.includes("logo-njupt.webp"), "homepage experience logos should serve WebP");
 expect(distHome.includes("mailto:chenxiaoyou19@gmail.com"), "homepage should link email");
 expect(distHome.includes('href="/assets/resume.pdf"'), "homepage should link resume PDF");
 expect(distHome.includes('href="/coordinates/"'), "homepage should link /coordinates/");
@@ -203,6 +224,8 @@ expect(distBlog.includes("coding-agent-architecture") && distBlog.includes('"@ty
 expect(distBlog.includes("4 篇") && distBlogEn.includes("4 posts"), "blog index count should be localized in ZH and EN");
 expect(distBlogEn.includes("/en/blog/coding-agent-architecture/"), "EN blog index should link EN posts");
 expect(distPost.includes("Agent Loop") && distPost.includes("astro-code"), "MDX article should render Shiki code blocks");
+expect(distPost.includes('data-title="src/runtime/agent-loop.ts"') && distPost.includes("highlighted"), "MDX code blocks should render filename titles and highlighted lines");
+expect(distPost.includes("article-breadcrumb"), "blog post should render visible breadcrumb navigation");
 expect(distPost.includes('property="og:type" content="article"'), "blog post should set og:type=article");
 expect(distPost.includes('"@type":"BlogPosting"') && distPost.includes('"@type":"BreadcrumbList"') && distPost.includes('"timeRequired"') && distPost.includes('"wordCount"'), "blog post should emit enriched BlogPosting and BreadcrumbList JSON-LD");
 expect(distPostEn.includes('"inLanguage":"en"') && distPostEn.includes("Bounded State Machine") && !distPostEn.includes("written in Chinese"), "EN blog post should render native English article content");
@@ -237,7 +260,9 @@ for (const asset of [
   "public/assets/resume.pdf",
   "public/assets/logo-bytedance.svg",
   "public/assets/logo-bupt.png",
+  "public/assets/logo-bupt.webp",
   "public/assets/logo-njupt.png",
+  "public/assets/logo-njupt.webp",
   "public/assets/coordinates/map-light.jpg",
   "public/assets/coordinates/map-light.webp",
   "public/assets/coordinates/map-light.avif",
@@ -249,12 +274,21 @@ for (const asset of [
   "public/assets/og/blog-en.png",
   "public/assets/og/blog-coding-agent-architecture-zh.png",
   "public/assets/og/blog-coding-agent-architecture-en.png",
-  "public/share.jpg",
   "public/robots.txt",
   "public/site.webmanifest",
   "public/favicon.ico",
 ]) {
   expect(existsSync(join(root, asset)), `${asset} should exist`);
+}
+
+// Unused legacy assets should stay removed
+for (const removed of [
+  "public/share.jpg",
+  "public/assets/profile.svg",
+  "public/assets/logo-bupt.svg",
+  "public/assets/logo-njupt.svg",
+]) {
+  expect(!existsSync(join(root, removed)), `unused asset should be removed: ${removed}`);
 }
 
 // Static dead-link & internal asset integrity check across all built HTML files
@@ -309,6 +343,8 @@ for (const tech of ["Next.js", "Astro", "npm run", "GitHub Pages"]) {
 
 console.log(`Homepage JS gzip total: ${(homeJs.total / 1024).toFixed(2)} KB (${homeJs.files.map((f) => f.file).join(", ")})`);
 console.log(`Blog post JS gzip total: ${(postJs.total / 1024).toFixed(2)} KB (${postJs.files.map((f) => f.file).join(", ")})`);
+console.log(`Coordinates JS gzip total: ${(coordsJs.total / 1024).toFixed(2)} KB (${coordsJs.files.map((f) => f.file).join(", ")})`);
+console.log(`Inter font files in dist/_astro: ${interWoff2.join(", ")}`);
 
 if (failures.length) {
   console.error(`Site check failed with ${failures.length} issue(s):`);

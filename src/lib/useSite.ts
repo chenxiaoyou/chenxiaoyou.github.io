@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import { getLang, tKey, toggleLang, type Lang, type TranslationKey } from "@/lib/i18n";
 import { getTheme, toggleTheme, type Theme } from "@/lib/theme";
 

@@ -55,7 +55,17 @@ const jsonLd = {
         "Quality Engineering",
         "CI/CD Quality Gates",
       ],
-      sameAs: [SITE_META.githubUrl],
+      sameAs: [...SITE_META.sameAs],
+      mainEntityOfPage: { "@id": `${canonicalUrl}#profilepage` },
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": `${canonicalUrl}#profilepage`,
+      url: canonicalUrl,
+      name: t.pageTitleHome,
+      inLanguage: lang === "zh" ? "zh-CN" : "en",
+      mainEntity: { "@id": `${SITE_META.siteUrl}/#person` },
+      isPartOf: { "@id": `${SITE_META.siteUrl}/#website` },
     },
     {
       "@type": "WebSite",
@@ -95,7 +105,6 @@ const jsonLd = {
               class="w-12 h-12 rounded-full object-cover border shrink-0"
               style="border-color: var(--border-strong);"
               decoding="async"
-              fetchpriority="high"
             />
           </picture>
           <div class="space-y-0.5 min-w-0">
@@ -204,15 +213,30 @@ const jsonLd = {
                 <span
                   class="exp-logo-badge w-10 h-10 rounded-[9px] border flex items-center justify-center p-1.5 shrink-0"
                 >
-                  <img
-                    src={item.logo}
-                    alt=""
-                    width="28"
-                    height="28"
-                    class="w-7 h-7 object-contain"
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  {item.logo.endsWith(".png") ? (
+                    <picture class="flex items-center justify-center w-7 h-7">
+                      <source srcset={item.logo.replace(/\.png$/i, ".webp")} type="image/webp" />
+                      <img
+                        src={item.logo}
+                        alt=""
+                        width="28"
+                        height="28"
+                        class="w-7 h-7 object-contain"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
+                  ) : (
+                    <img
+                      src={item.logo}
+                      alt=""
+                      width="28"
+                      height="28"
+                      class="w-7 h-7 object-contain"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
                 </span>
                 <div class="min-w-0">
                   <h3 class="text-body font-semibold" style="color: var(--ink);">

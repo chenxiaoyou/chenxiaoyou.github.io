@@ -144,6 +144,7 @@ const t = translations[lang];
                 : "light";
         } catch (e) {}
         r.dataset.theme = t;
+        r.dataset.themeMode = s === "dark" || s === "light" ? "manual" : "system";
         var m = document.getElementById("meta-theme-color");
         if (m) m.setAttribute("content", t === "dark" ? "#08090a" : "#f6f7f9");
       })();
@@ -167,9 +168,61 @@ const t = translations[lang];
 
     <div id="site-toast" class="site-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    {includeAlternates ? (
+      <aside
+        id="lang-banner"
+        class="lang-banner"
+        hidden
+        data-page-lang={lang}
+        data-target-lang={lang === "zh" ? "en" : "zh"}
+        aria-label={t.langBannerCta}
+      >
+        <span>{t.langBannerPrompt}</span>
+        <a
+          href={localizePath(canonicalBasePath, lang === "zh" ? "en" : "zh")}
+          data-lang-toggle
+          data-target-lang={lang === "zh" ? "en" : "zh"}
+          hreflang={lang === "zh" ? "en" : "zh-CN"}
+          class="lang-banner__cta"
+        >
+          {t.langBannerCta} →
+        </a>
+        <button
+          type="button"
+          class="lang-banner__dismiss"
+          data-lang-banner-dismiss
+          aria-label={t.langBannerDismiss}
+        >
+          ×
+        </button>
+      </aside>
+    ) : null}
+
     <!-- Lightweight global runtime (zero i18n dictionary, zero React) -->
     <script>
-      import { applyTheme, toggleTheme } from "@/lib/theme";
+      import { applyTheme, getSystemTheme, getThemeMode, toggleTheme, type ThemeMode } from "@/lib/theme";
+
+      // Toast helper (reused for email copy and returning to system theme)
+      const toastEl = document.getElementById("site-toast");
+      let toastTimer: number | undefined;
+      const showToast = (msg: string) => {
+        if (!toastEl || !msg) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add("is-visible");
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toastEl.classList.remove("is-visible");
+        }, 2000);
+      };
+
+      const themeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]"));
+      const syncThemeTitles = (mode: ThemeMode = getThemeMode()) => {
+        themeButtons.forEach((btn) => {
+          const title = mode === "system" ? btn.dataset.titleSystem : btn.dataset.titleManual;
+          if (title) btn.title = title;
+        });
+      };
+      syncThemeTitles();
 
       // Auto-follow OS light/dark changes when user hasn't pinned a manual preference
       const colorSchemeMq = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -177,6 +230,7 @@ const t = translations[lang];
         try {
           if (!localStorage.getItem("site-theme")) {
             applyTheme(event.matches ? "dark" : "light", false);
+            syncThemeTitles("system");
           }
         } catch {}
       });
@@ -190,13 +244,19 @@ const t = translations[lang];
       updateNavScroll();
       window.addEventListener("scroll", updateNavScroll, { passive: true });
 
-      // Theme toggle with radial circular View Transition origin
-      document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
+      // Theme toggle with radial circular View Transition origin & auto-return to system mode
+      themeButtons.forEach((btn) => {
         btn.addEventListener("click", (event) => {
+          const prevMode = getThemeMode();
           const rect = btn.getBoundingClientRect();
           const x = event.clientX || rect.left + rect.width / 2;
           const y = event.clientY || rect.top + rect.height / 2;
-          toggleTheme({ x, y });
+          const nextTheme = toggleTheme({ x, y });
+          const nextMode: ThemeMode = nextTheme === getSystemTheme() ? "system" : "manual";
+          syncThemeTitles(nextMode);
+          if (prevMode === "manual" && nextMode === "system") {
+            showToast(btn.dataset.themeSystemToast || "");
+          }
         });
       });
 
@@ -219,60 +279,135 @@ const t = translations[lang];
         });
       });
 
-      // Mobile navigation drawer
+      // SEO-safe floating language suggestion banner (never auto-redirects)
+      const langBanner = document.getElementById("lang-banner");
+      if (langBanner) {
+        try {
+          const savedLang = localStorage.getItem("site-language");
+          const dismissed = localStorage.getItem("lang-banner-dismissed");
+          const pageLang = langBanner.dataset.pageLang;
+          const browserLang = (navigator.languages?.[0] || navigator.language || "").toLowerCase();
+          const shouldSuggest =
+            !savedLang &&
+            !dismissed &&
+            ((pageLang === "zh" && browserLang.startsWith("en")) ||
+              (pageLang === "en" && browserLang.startsWith("zh")));
+          if (shouldSuggest) {
+            langBanner.hidden = false;
+            window.requestAnimationFrame(() => {
+              langBanner.classList.add("is-visible");
+            });
+          }
+        } catch {}
+
+        langBanner.querySelector("[data-lang-banner-dismiss]")?.addEventListener("click", () => {
+          langBanner.classList.remove("is-visible");
+          langBanner.hidden = true;
+          try {
+            localStorage.setItem("lang-banner-dismissed", "1");
+          } catch {}
+        });
+      }
+
+      // Mobile navigation drawer with focus management, Esc restore & outside click
       const menuBtn = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
       const drawer = document.getElementById("mobile-nav-drawer");
       const openIcon = menuBtn?.querySelector(".menu-icon-open");
       const closeIcon = menuBtn?.querySelector(".menu-icon-close");
 
-      const setMenuOpen = (open: boolean) => {
+      const isMenuOpen = () => menuBtn?.getAttribute("aria-expanded") === "true";
+
+      const setMenuOpen = (open: boolean, restoreFocus = false) => {
         if (!menuBtn || !drawer) return;
         menuBtn.setAttribute("aria-expanded", String(open));
+        const nextLabel = open ? menuBtn.dataset.labelClose : menuBtn.dataset.labelOpen;
+        if (nextLabel) menuBtn.setAttribute("aria-label", nextLabel);
         drawer.classList.toggle("hidden", !open);
         openIcon?.classList.toggle("hidden", open);
         closeIcon?.classList.toggle("hidden", !open);
+        if (open) {
+          window.requestAnimationFrame(() => {
+            drawer.querySelector<HTMLElement>("a, button")?.focus();
+          });
+        } else if (restoreFocus) {
+          menuBtn.focus();
+        }
       };
 
       menuBtn?.addEventListener("click", () => {
-        const isOpen = menuBtn.getAttribute("aria-expanded") === "true";
-        setMenuOpen(!isOpen);
+        setMenuOpen(!isMenuOpen(), false);
       });
 
       drawer?.querySelectorAll("[data-mobile-nav-link]").forEach((link) => {
-        link.addEventListener("click", () => setMenuOpen(false));
+        link.addEventListener("click", () => setMenuOpen(false, false));
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!isMenuOpen() || !nav) return;
+        const target = event.target as Node | null;
+        if (target && !nav.contains(target)) {
+          setMenuOpen(false, false);
+        }
       });
 
       window.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") setMenuOpen(false);
+        if (!isMenuOpen() || !menuBtn || !drawer) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setMenuOpen(false, true);
+          return;
+        }
+        if (event.key === "Tab") {
+          const focusables = [
+            menuBtn,
+            ...Array.from(drawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')),
+          ];
+          if (focusables.length < 2) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
       });
 
-      // Signature Proposal B radial spotlight border tracking
-      document.addEventListener(
-        "pointermove",
-        (event) => {
-          const target = event.target as HTMLElement | null;
-          const card = target?.closest<HTMLElement>(".precision-card");
-          if (!card) return;
-          const rect = card.getBoundingClientRect();
-          card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-          card.style.setProperty("--my", `${event.clientY - rect.top}px`);
-        },
-        { passive: true }
-      );
+      window.matchMedia?.("(min-width: 768px)")?.addEventListener?.("change", (event) => {
+        if (event.matches && isMenuOpen()) setMenuOpen(false, false);
+      });
+
+      // Signature Proposal B radial spotlight border tracking (desktop fine pointers only, rAF-throttled)
+      if (window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) {
+        let spotRaf = 0;
+        let spotCard: HTMLElement | null = null;
+        let spotX = 0;
+        let spotY = 0;
+        document.addEventListener(
+          "pointermove",
+          (event) => {
+            const target = event.target as HTMLElement | null;
+            const card = target?.closest<HTMLElement>(".precision-card");
+            if (!card) return;
+            spotCard = card;
+            spotX = event.clientX;
+            spotY = event.clientY;
+            if (spotRaf) return;
+            spotRaf = window.requestAnimationFrame(() => {
+              spotRaf = 0;
+              if (!spotCard) return;
+              const rect = spotCard.getBoundingClientRect();
+              spotCard.style.setProperty("--mx", `${spotX - rect.left}px`);
+              spotCard.style.setProperty("--my", `${spotY - rect.top}px`);
+            });
+          },
+          { passive: true }
+        );
+      }
 
       // Copy-on-click for email quick icons (keeps mailto: for right-click / modifier-click)
-      const toastEl = document.getElementById("site-toast");
-      let toastTimer: number | undefined;
-      const showToast = (msg: string) => {
-        if (!toastEl) return;
-        toastEl.textContent = msg;
-        toastEl.classList.add("is-visible");
-        if (toastTimer) window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => {
-          toastEl.classList.remove("is-visible");
-        }, 2000);
-      };
-
       document.querySelectorAll<HTMLAnchorElement>("[data-copy-email]").forEach((link) => {
         link.addEventListener("click", async (event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

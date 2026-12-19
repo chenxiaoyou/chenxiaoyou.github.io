@@ -21,7 +21,7 @@ readTime: 7
 
 在 `api_auto_test` 的分层设计里, 我们把用例严格拆成三层, 并给 PR 门禁设定硬性的 3 分钟时间预算:
 
-```python
+```python title="tests/gates/test_checkout_contract.py" {1,6-7}
 @pytest.mark.gate_p0
 @pytest.mark.parametrize("case", load_contract_cases("checkout"))
 def test_checkout_contract_guard(api_client, case):

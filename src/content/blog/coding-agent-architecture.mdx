@@ -16,7 +16,7 @@ featured: true
 
 很多人把 Agent 想象成无限思考循环, 但在生产环境里, 不设边界的循环只会放大 Token 消耗和漂移风险. 一个可维护的 Loop 通常显式区分四个阶段:
 
-```ts
+```ts title="src/runtime/agent-loop.ts" {12-14}
 type StepOutcome =
   | { kind: "tool_calls"; calls: ToolCall[] }
   | { kind: "final_answer"; text: string }

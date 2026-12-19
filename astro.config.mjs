@@ -3,9 +3,10 @@ import { join, parse } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
-import react from "@astrojs/react";
+import preact from "@astrojs/preact";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
+import { transformerCodeAnnotations, transformerCodeMeta } from "./src/lib/shiki-transformers.mjs";
 
 const blogDir = fileURLToPath(new URL("./src/content/blog", import.meta.url));
 const blogLastMod = new Map();
@@ -24,10 +25,13 @@ for (const file of readdirSync(blogDir)) {
 export default defineConfig({
   site: "https://www.chenxiaoyou.com",
   trailingSlash: "always",
-  prefetch: true,
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: "hover",
+  },
   integrations: [
     mdx(),
-    react(),
+    preact({ compat: true }),
     sitemap({
       filter: (page) => !page.includes("/archive/"),
       i18n: {
@@ -56,6 +60,7 @@ export default defineConfig({
         dark: "github-dark-default",
       },
       wrap: true,
+      transformers: [transformerCodeMeta(), transformerCodeAnnotations()],
     },
   },
 });

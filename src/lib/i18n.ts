@@ -18,8 +18,14 @@ export const translations = {
     navMenuOpen: "打开导航菜单",
     navMenuClose: "关闭导航菜单",
     themeToggleAria: "切换浅色或深色主题",
+    themeSystemToast: "已恢复跟随系统主题",
+    themeToggleSystemTitle: "切换主题（当前跟随系统）",
+    themeToggleManualTitle: "切换主题（再次切回可恢复跟随系统）",
     langToggleAria: "Switch to English",
     langToggleLabel: "EN",
+    langBannerPrompt: "Prefer reading in English?",
+    langBannerCta: "Read in English",
+    langBannerDismiss: "关闭语言提示",
 
     // Hero
     heroName: "辰小右",
@@ -67,6 +73,7 @@ export const translations = {
     projectFlowHint: "点击或悬停节点查看架构阶段",
     projectStagePrefix: "阶段",
     projectRepoCta: "查看 GitHub 仓库",
+    projectUpdatedLabel: "更新于",
     projectFeaturedLabel: "核心项目",
 
     // Tech Stack
@@ -99,6 +106,7 @@ export const translations = {
     blogUpdatedLabel: "更新于",
     blogCopyLinkAria: "复制小节链接",
     blogLinkCopied: "已复制链接",
+    breadcrumbAria: "面包屑导航",
     backToTopAria: "返回顶部",
     notFoundHeading: "页面未找到",
     notFoundLead: "你访问的页面可能已移动、删除，或链接地址有误。",
@@ -211,8 +219,14 @@ export const translations = {
     navMenuOpen: "Open navigation menu",
     navMenuClose: "Close navigation menu",
     themeToggleAria: "Toggle light or dark theme",
+    themeSystemToast: "Following system theme",
+    themeToggleSystemTitle: "Toggle theme (following system)",
+    themeToggleManualTitle: "Toggle theme (toggle back to follow system)",
     langToggleAria: "切换为中文",
     langToggleLabel: "中",
+    langBannerPrompt: "更习惯中文阅读？",
+    langBannerCta: "切换至中文",
+    langBannerDismiss: "Dismiss language suggestion",
 
     // Hero
     heroName: "Chen Xiaoyou",
@@ -260,6 +274,7 @@ export const translations = {
     projectFlowHint: "Click or hover a node to inspect each stage",
     projectStagePrefix: "Stage",
     projectRepoCta: "View on GitHub",
+    projectUpdatedLabel: "Updated",
     projectFeaturedLabel: "Featured",
 
     // Tech Stack
@@ -292,6 +307,7 @@ export const translations = {
     blogUpdatedLabel: "Updated",
     blogCopyLinkAria: "Copy section link",
     blogLinkCopied: "Link copied",
+    breadcrumbAria: "Breadcrumb",
     backToTopAria: "Back to top",
     notFoundHeading: "Page not found",
     notFoundLead: "The page you are looking for may have moved, been removed, or does not exist.",

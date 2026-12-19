@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef } from "preact/hooks";
 import type { CityCoordinate } from "@/lib/site-data";
 
 type SeasonId = CityCoordinate["id"];

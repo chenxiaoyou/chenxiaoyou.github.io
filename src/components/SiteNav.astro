@@ -89,9 +89,13 @@ const navLinks = [
       <button
         type="button"
         data-theme-toggle
+        data-theme-system-toast={t.themeSystemToast}
+        data-title-system={t.themeToggleSystemTitle}
+        data-title-manual={t.themeToggleManualTitle}
         class="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border cursor-pointer transition-colors duration-150 util-btn"
         style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
         aria-label={t.themeToggleAria}
+        title={t.themeToggleSystemTitle}
       >
         <!-- Sun icon (visible in dark mode) -->
         <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -117,6 +121,8 @@ const navLinks = [
       <button
         type="button"
         data-mobile-menu-toggle
+        data-label-open={t.navMenuOpen}
+        data-label-close={t.navMenuClose}
         class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-[8px] border cursor-pointer transition-colors duration-150 util-btn"
         style="border-color: var(--border); background-color: var(--surface); color: var(--ink);"
         aria-expanded="false"
@@ -160,6 +166,7 @@ const navLinks = [
           href={SITE_META.resumePdf}
           target="_blank"
           rel="noopener noreferrer"
+          data-astro-prefetch="false"
           class="btn-surface flex-1 min-h-[44px]"
         >
           {t.heroResumeCta}
@@ -174,6 +181,8 @@ const navLinks = [
         </a>
         <a
           href={`mailto:${SITE_META.email}`}
+          data-copy-email={SITE_META.email}
+          data-copied-toast={t.emailCopiedToast}
           class="btn-surface flex-1 min-h-[44px]"
         >
           Email

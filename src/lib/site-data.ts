@@ -6,6 +6,7 @@ export const SITE_META = {
   githubHandle: "@chenxiaoyou",
   resumePdf: "/assets/resume.pdf",
   siteUrl: "https://www.chenxiaoyou.com",
+  sameAs: ["https://github.com/chenxiaoyou"] as readonly string[],
 } as const;
 
 export type ProjectCategory = "fullstack" | "quality";

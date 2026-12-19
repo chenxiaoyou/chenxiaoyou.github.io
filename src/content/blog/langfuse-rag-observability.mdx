@@ -15,7 +15,7 @@ readTime: 8
 
 接入 Langfuse 后, 我习惯把一次用户提问严格拆分为三个嵌套 Span, 而不是只记录最终输入输出:
 
-```python
+```python title="src/rag/pipeline.py" {2,6}
 with langfuse.trace(name="rag-query", input={"question": query}) as trace:
     with trace.span(name="retrieve", input={"top_k": 6}) as ret:
         chunks = retriever.search(query, top_k=6)

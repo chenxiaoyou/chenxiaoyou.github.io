@@ -7,7 +7,7 @@ After reading through the source code of several representative open-source Codi
 
 It is tempting to imagine an agent as an open-ended reasoning loop, yet in production an unbounded loop amplifies token burn and drift. A maintainable loop explicitly separates four states:
 
-```ts
+```ts title="src/runtime/agent-loop.ts" {12-14}
 type StepOutcome =
   | { kind: "tool_calls"; calls: ToolCall[] }
   | { kind: "final_answer"; text: string }

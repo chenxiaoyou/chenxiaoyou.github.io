@@ -76,5 +76,19 @@ async function optimizeCoordinates() {
   );
 }
 
+async function optimizeLogos() {
+  const logos = ["logo-bupt.png", "logo-njupt.png"];
+  for (const fileName of logos) {
+    const src = join(assetsDir, fileName);
+    const out = join(assetsDir, fileName.replace(/\.png$/i, ".webp"));
+    await sharp(src)
+      .resize(96, 96, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } })
+      .webp({ quality: 88, alphaQuality: 95, effort: 5 })
+      .toFile(out);
+    console.log(`${fileName}: ${fmtKb(statSync(src).size)} -> webp ${fmtKb(statSync(out).size)}`);
+  }
+}
+
 await optimizeProfile();
+await optimizeLogos();
 await optimizeCoordinates();

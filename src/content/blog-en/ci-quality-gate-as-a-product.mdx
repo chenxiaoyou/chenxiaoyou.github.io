@@ -13,7 +13,7 @@ Many teams build automated test pipelines that quietly turn into ignored red bad
 
 In `api_auto_test`, suites are strictly partitioned into three layers with a hard 3-minute budget on pull requests:
 
-```python
+```python title="tests/gates/test_checkout_contract.py" {1,6-7}
 @pytest.mark.gate_p0
 @pytest.mark.parametrize("case", load_contract_cases("checkout"))
 def test_checkout_contract_guard(api_client, case):

@@ -109,17 +109,24 @@ const jsonLd = {
 
   <article class="site-container pt-7 pb-8">
     <div class="max-w-[960px] mx-auto space-y-5">
-      <!-- Back Link -->
-      <div>
-        <a
-          href={localizePath("/blog/", lang)}
-          class="inline-flex items-center gap-1.5 text-meta font-medium no-underline transition-colors duration-150 hover:underline"
-          style="color: var(--ink-muted);"
-        >
-          <span aria-hidden="true">←</span>
-          <span>{t.blogBackList}</span>
-        </a>
-      </div>
+      <!-- Breadcrumb Navigation (matches BreadcrumbList JSON-LD) -->
+      <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
+        <ol>
+          <li>
+            <a href={localizePath("/", lang)}>{t.footerHome}</a>
+            <span aria-hidden="true">/</span>
+          </li>
+          <li>
+            <a href={localizePath("/blog/", lang)}>{t.navBlog}</a>
+            <span aria-hidden="true">/</span>
+          </li>
+          <li>
+            <a href={`${localizePath("/blog/", lang)}?category=${encodeURIComponent(post.data.category)}`}>
+              {post.data.category}
+            </a>
+          </li>
+        </ol>
+      </nav>
 
       <!-- Article Header -->
       <header class="pb-5 border-b space-y-3" style="border-color: var(--border);">
@@ -341,7 +348,16 @@ const jsonLd = {
 
       let timerId: number | undefined;
       copyBtn.addEventListener("click", async () => {
-        const text = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+        const codeEl = pre.querySelector("code");
+        let text = "";
+        if (codeEl && pre.classList.contains("has-diff")) {
+          const kept = Array.from(codeEl.querySelectorAll<HTMLElement>(".line"))
+            .filter((line) => !line.classList.contains("remove"))
+            .map((line) => line.textContent ?? "");
+          text = kept.join("\n");
+        } else {
+          text = codeEl?.textContent ?? pre.textContent ?? "";
+        }
         try {
           await navigator.clipboard.writeText(text);
           copyBtn.textContent = copiedLabel;
@@ -354,7 +370,18 @@ const jsonLd = {
         }
       });
 
-      toolbar.append(langEl, copyBtn);
+      const titleText = pre.dataset.title;
+      if (titleText) {
+        const metaEl = document.createElement("div");
+        metaEl.className = "code-block__meta";
+        const titleEl = document.createElement("span");
+        titleEl.className = "code-block__title";
+        titleEl.textContent = titleText;
+        metaEl.append(titleEl, langEl);
+        toolbar.append(metaEl, copyBtn);
+      } else {
+        toolbar.append(langEl, copyBtn);
+      }
       pre.parentNode?.insertBefore(wrapper, pre);
       wrapper.append(toolbar, pre);
     });
