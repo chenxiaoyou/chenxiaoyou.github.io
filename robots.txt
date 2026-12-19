@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.chenxiaoyou.com/sitemap-index.xml
