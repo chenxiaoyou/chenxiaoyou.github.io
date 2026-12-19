@@ -136,6 +136,11 @@ expect(
 );
 
 const parsedVercel = JSON.parse(vercelConfig);
+const generalAssetsIndex = parsedVercel.headers.findIndex((rule) => rule.source === "/assets/(.*)");
+for (const source of ["/assets/fonts/(.*)", "/assets/resume.pdf", "/assets/coordinates/(.*)", "/assets/og/(.*)"]) {
+  expect(generalAssetsIndex >= 0 && parsedVercel.headers.findIndex((rule) => rule.source === source) > generalAssetsIndex,
+    `${source} must override the general assets cache policy`);
+}
 for (const prefix of ["", "/en"]) {
   const redirect = parsedVercel.redirects.find((entry) => entry.source === `${prefix}/coordinates/`);
   expect(redirect?.permanent && redirect.destination === `${prefix}/coordinates/:city/`
@@ -309,6 +314,9 @@ expect(distHome.includes('hreflang="zh-CN"') && distHome.includes('hreflang="en"
 expect(distHome.includes('"@type":"Person"') && distHome.includes('"@type":"WebSite"') && distHome.includes('"@type":"ProfilePage"') && distHome.includes('"knowsAbout"'), "homepage should emit enriched Person, ProfilePage, and WebSite JSON-LD");
 expect(distHome.includes('id="meta-theme-color"') && distHome.includes('rel="manifest"') && distHome.includes('type="speculationrules"'), "homepage should include dynamic theme-color, webmanifest, and speculationrules");
 expect(distHome.includes("/coordinates/*") && distHome.includes("/en/coordinates/*"), "speculationrules should exclude heavy coordinates routes");
+const speculation = JSON.parse(distCoordinates.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
+expect(speculation.prefetch?.[0]?.where?.and?.some((rule) => rule.not?.selector_matches === "[data-coordinate-route]"),
+  "same-document coordinate controls should not trigger redundant speculation prefetches");
 expect(distHome.includes('rel="preload"') && distHome.includes("inter-latin-wght-normal"), "homepage should preload Inter Latin woff2");
 expect(distHome.includes('property="og:image:alt"') && distHome.includes('name="twitter:image:alt"'), "homepage should emit og:image:alt and twitter:image:alt");
 expect((distHome.match(/<link rel="stylesheet"/g) || []).length === 1, "homepage should emit only 1 external stylesheet");

@@ -149,9 +149,12 @@ const t = translations[lang];
         prefetch: [
           {
             where: {
-              or: [
-                { href_matches: "/coordinates/*" },
-                { href_matches: "/en/coordinates/*" },
+              and: [
+                { or: [
+                  { href_matches: "/coordinates/*" },
+                  { href_matches: "/en/coordinates/*" },
+                ] },
+                { not: { selector_matches: "[data-coordinate-route]" } },
               ],
             },
             eagerness: "moderate",

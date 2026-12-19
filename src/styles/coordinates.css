@@ -384,7 +384,7 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.coord-copy-link[hidden] { display: none; }
+.coord-copy-link[hidden] { display: inline-flex !important; visibility: hidden; }
 .coord-copy-link:hover { text-decoration: underline; }
 
 .landmark-feature__desc {
@@ -1111,7 +1111,19 @@
 
 .coord-film [hidden] { display: none; }
 .coord-film :focus-visible { outline: 2px solid var(--film-accent); outline-offset: 3px; }
-.coord-film__stage { position: relative; background: #080e0d; }
+.coord-film__stage {
+  position: relative;
+  background: #080e0d;
+  content-visibility: auto;
+  aspect-ratio: 16 / 9;
+}
+
+@media (max-width: 640px) {
+  .coord-film__stage {
+    aspect-ratio: auto;
+    contain-intrinsic-block-size: auto calc(100vw / 1.4 + 17rem);
+  }
+}
 
 @media (min-width: 1100px) {
   .coord-film {
