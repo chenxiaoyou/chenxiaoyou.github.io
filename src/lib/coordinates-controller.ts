@@ -106,7 +106,7 @@ function supportsAvif(): Promise<boolean> {
   return avifSupportPromise;
 }
 
-function setResponsivePicture(picture: HTMLPictureElement, src: string, alt: string, isCurrent: boolean) {
+function setResponsivePicture(picture: HTMLPictureElement, src: string, alt: string) {
   const avifSrc = picture.querySelector<HTMLSourceElement>('source[type="image/avif"]');
   const webpSrc = picture.querySelector<HTMLSourceElement>('source[type="image/webp"]');
   const img = picture.querySelector<HTMLImageElement>("img");
@@ -117,13 +117,33 @@ function setResponsivePicture(picture: HTMLPictureElement, src: string, alt: str
     img.srcset = `${mob} 720w, ${src} 1440w`;
     img.src = src;
     img.alt = alt;
-    if (isCurrent) {
-      // Restart crossfade animation cleanly
-      img.classList.remove("landmark-feature__img--current");
-      void img.offsetWidth;
-      img.classList.add("landmark-feature__img--current");
-    }
   }
+}
+
+function waitPictureReady(img: HTMLImageElement, prevCurrentSrc: string): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      img.removeEventListener("load", finish);
+      img.removeEventListener("error", finish);
+      window.clearTimeout(timer);
+      if (typeof img.decode === "function") {
+        img.decode().catch(() => {}).finally(resolve);
+      } else {
+        resolve();
+      }
+    };
+    const timer = window.setTimeout(finish, 1200);
+    img.addEventListener("load", finish, { once: true });
+    img.addEventListener("error", finish, { once: true });
+    queueMicrotask(() => {
+      if (img.complete && img.naturalWidth > 0 && img.currentSrc && img.currentSrc !== prevCurrentSrc) {
+        finish();
+      }
+    });
+  });
 }
 
 export function initCoordinatesPage() {
@@ -184,8 +204,12 @@ export function initCoordinatesPage() {
 
   let activeCityIdx = 0;
   let activeLandmark: LandmarkPayload = cities[0].landmarks[0];
-  let prevLandmark: LandmarkPayload | null = null;
+  let activePic: HTMLPictureElement | null = currentPic;
+  let standbyPic: HTMLPictureElement | null = prevPic;
+  let displayedLandmarkId: string = cities[0].landmarks[0].id;
+  let featureSeq = 0;
   let renderedListCityId: CityPayload["id"] = cities[0].id;
+  if (activePic) activePic.dataset.lmId = displayedLandmarkId;
   let isPlaying = false;
   let tourLegToIndex: number | null = null;
   let tourPreloaded = false;
@@ -336,7 +360,7 @@ export function initCoordinatesPage() {
         img.alt = "";
         img.width = 192;
         img.height = 108;
-        img.loading = "lazy";
+        img.loading = "eager";
         img.decoding = "async";
         pic.append(avif, webp, img);
         thumbWrap.append(pic);
@@ -371,23 +395,57 @@ export function initCoordinatesPage() {
   };
 
   const syncLandmarkFeature = () => {
-    if (prevPic && prevLandmark && prevLandmark.id !== activeLandmark.id) {
-      prevPic.hidden = false;
-      setResponsivePicture(prevPic, prevLandmark.image, "", false);
-    } else if (prevPic) {
-      prevPic.hidden = true;
-    }
-    if (currentPic) {
-      setResponsivePicture(currentPic, activeLandmark.image, activeLandmark.alt, true);
-    }
-    if (lmName) lmName.textContent = activeLandmark.name;
-    if (lmDesc) lmDesc.textContent = activeLandmark.caption;
+    const target = activeLandmark;
     renderLandmarkList();
+    if (!activePic || !standbyPic) {
+      if (lmName) lmName.textContent = target.name;
+      if (lmDesc) lmDesc.textContent = target.caption;
+      return;
+    }
+    if (displayedLandmarkId === target.id) return;
+
+    const seq = ++featureSeq;
+    const incomingPic = standbyPic;
+    const outgoingPic = activePic;
+    const incomingImg = incomingPic.querySelector<HTMLImageElement>("img");
+    const outgoingImg = outgoingPic.querySelector<HTMLImageElement>("img");
+    if (!incomingImg || !outgoingImg) return;
+
+    const alreadyLoaded =
+      incomingPic.dataset.lmId === target.id && incomingImg.complete && incomingImg.naturalWidth > 0;
+    const prevSrc = incomingImg.currentSrc;
+    incomingPic.hidden = false;
+    incomingImg.className = "landmark-feature__img landmark-feature__img--preparing";
+    if (!alreadyLoaded) {
+      setResponsivePicture(incomingPic, target.image, target.alt);
+      incomingPic.dataset.lmId = target.id;
+    } else {
+      incomingImg.alt = target.alt;
+    }
+
+    const ready = alreadyLoaded
+      ? typeof incomingImg.decode === "function"
+        ? incomingImg.decode().catch(() => {})
+        : Promise.resolve()
+      : waitPictureReady(incomingImg, prevSrc);
+
+    ready.then(() => {
+      if (seq !== featureSeq) return;
+      outgoingImg.className = "landmark-feature__img landmark-feature__img--under";
+      outgoingImg.setAttribute("aria-hidden", "true");
+      void incomingImg.offsetWidth;
+      incomingImg.removeAttribute("aria-hidden");
+      incomingImg.className = "landmark-feature__img landmark-feature__img--current";
+      activePic = incomingPic;
+      standbyPic = outgoingPic;
+      displayedLandmarkId = target.id;
+      if (lmName) lmName.textContent = target.name;
+      if (lmDesc) lmDesc.textContent = target.caption;
+    });
   };
 
   const setLandmark = (next: LandmarkPayload) => {
     if (next.id === activeLandmark.id) return;
-    prevLandmark = activeLandmark;
     activeLandmark = next;
     syncLandmarkFeature();
   };
@@ -408,7 +466,6 @@ export function initCoordinatesPage() {
     activeCityIdx = safeIdx;
     syncCityHeader();
     if (city.landmarks[0].id !== activeLandmark.id) {
-      prevLandmark = activeLandmark;
       activeLandmark = city.landmarks[0];
     }
     syncLandmarkFeature();
@@ -419,13 +476,18 @@ export function initCoordinatesPage() {
   const preloadTourImages = () => {
     if (tourPreloaded) return;
     tourPreloaded = true;
-    const useMobile = window.innerWidth <= 640;
+    const slotW = window.innerWidth <= 640 ? window.innerWidth : 720;
+    const useMobile = slotW * (window.devicePixelRatio || 1) <= 720;
     supportsAvif().then((hasAvif) => {
+      const fmt = hasAvif ? toAvif : toWebp;
       for (const item of flatLandmarks) {
         const base = useMobile ? mobileUrl(item.landmark.image) : item.landmark.image;
-        const img = new window.Image();
-        img.decoding = "async";
-        img.src = hasAvif ? toAvif(base) : toWebp(base);
+        const hero = new window.Image();
+        hero.decoding = "async";
+        hero.src = fmt(base);
+        const thumb = new window.Image();
+        thumb.decoding = "async";
+        thumb.src = fmt(thumbUrl(item.landmark.image));
       }
     });
   };
@@ -488,7 +550,6 @@ export function initCoordinatesPage() {
         syncMapState();
       }
       if (activeLandmark.id !== nextLm.id) {
-        prevLandmark = activeLandmark;
         activeLandmark = nextLm;
         syncLandmarkFeature();
       }
@@ -496,7 +557,7 @@ export function initCoordinatesPage() {
 
     showTourLandmark(0, 0);
 
-    const LM_MS = 1450;
+    const LM_MS = 1750;
     const ZOOM_ARRIVE = 1.42;
     const ZOOM_DEPART = 1.46;
     const T_YZ_HOLD = yz.landmarks.length * LM_MS;
@@ -689,7 +750,6 @@ export function initCoordinatesPage() {
       syncCityHeader();
       syncMapState();
     }
-    prevLandmark = activeLandmark;
     activeLandmark = nextItem.landmark;
     syncLandmarkFeature();
     syncLightboxContent();
@@ -697,6 +757,9 @@ export function initCoordinatesPage() {
 
   // Bind controls
   playBtn?.addEventListener("click", () => (isPlaying ? stopTour() : startTour()));
+  playBtn?.addEventListener("pointerenter", preloadTourImages, { once: true });
+  playBtn?.addEventListener("focus", preloadTourImages, { once: true });
+  window.setTimeout(preloadTourImages, 1500);
   nextCityBtn?.addEventListener("click", () => selectCityByIndex(activeCityIdx + 1));
   featureBtn?.addEventListener("click", () => openLightbox(false));
   posterBtn?.addEventListener("click", () => openLightbox(true));
