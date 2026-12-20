@@ -8,6 +8,8 @@ const ROUTES = [
   "/projects/mewcode/",
   "/uses/",
   "/coordinates/",
+  "/coordinates/film/",
+  "/en/coordinates/film/",
   "/coordinates/nanjing/",
   "/en/coordinates/suzhou/jinji-lake/",
 ];

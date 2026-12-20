@@ -1359,6 +1359,7 @@
 }
 .coord-film__notes h3 { font: 600 0.9rem/1.5 var(--font-sans); color: var(--film-ink); margin-bottom: 4px; }
 .coord-film__notes h3 span { margin-left: 6px; color: var(--film-muted); font-size: 0.75rem; font-weight: 400; white-space: nowrap; }
+.coord-film__watch-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--film-accent); text-decoration: underline; text-underline-offset: 3px; }
 .coord-film__notes summary { cursor: pointer; color: var(--film-ink); min-height: 34px; line-height: 1.8; }
 .coord-film__notes details[open] { grid-column: 1 / -1; }
 .coord-film__notes details ul { list-style: none; padding: 0; display: grid; gap: 6px; }

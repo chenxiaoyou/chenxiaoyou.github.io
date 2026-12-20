@@ -1,4 +1,6 @@
 import { coordinatePath, type CoordPayload, type CoordinateRoute } from "@/lib/coordinates-routes";
+import { COORDINATES_FILM } from "@/lib/coordinates-film";
+import { localizePath } from "@/lib/routes";
 
 export function getCoordinatesMeta(payload: CoordPayload, route: CoordinateRoute) {
   const { meta, labels, cities } = payload;
@@ -9,6 +11,7 @@ export function getCoordinatesMeta(payload: CoordPayload, route: CoordinateRoute
   const absolute = (path: string) => new URL(path, meta.siteUrl).toString();
   const url = absolute(coordinatePath(route, meta.lang));
   const galleryUrl = absolute(coordinatePath({}, meta.lang));
+  const filmUrl = absolute(localizePath(COORDINATES_FILM.path, meta.lang));
   const cityUrl = city ? absolute(coordinatePath({ city: city.id }, meta.lang)) : undefined;
   const title = landmark ? `${landmark.name} | ${city!.shortLabel} · ${meta.siteName}`
     : city ? `${city.title} | ${meta.title}` : meta.title;
@@ -43,7 +46,7 @@ export function getCoordinatesMeta(payload: CoordPayload, route: CoordinateRoute
       "@type": landmark ? "WebPage" : "CollectionPage",
       "@id": `${url}#webpage`, name: title, description, url, inLanguage: language,
       image: absolute(ogImage), mainEntity,
-      ...(cityPlace ? { about: cityPlace } : { hasPart: { "@id": `${galleryUrl}#film` } }),
+      ...(cityPlace ? { about: cityPlace } : { hasPart: { "@id": `${filmUrl}#video` } }),
       ...(art ? { primaryImageOfPage: { "@type": "ImageObject", contentUrl: absolute(art.image), name: art.name, caption: art.caption, width: 1440, height: 810 } } : {}),
     },
     {
@@ -52,9 +55,9 @@ export function getCoordinatesMeta(payload: CoordPayload, route: CoordinateRoute
     },
   ];
   if (!city) graph.push({
-    "@type": "VideoObject", "@id": `${galleryUrl}#film`, name: labels.filmTitle,
-    description: meta.filmDescription, thumbnailUrl: absolute("/assets/coordinates/film/still-1440.jpg"),
-    uploadDate: "2026-12-19", duration: "PT1M", contentUrl: absolute("/assets/coordinates/film/life-coordinates-v44.mp4"),
+    "@type": "VideoObject", "@id": `${filmUrl}#video`, name: labels.filmTitle, url: filmUrl,
+    description: meta.filmDescription, thumbnailUrl: absolute(COORDINATES_FILM.thumbnail),
+    uploadDate: COORDINATES_FILM.uploadDate, duration: "PT1M", contentUrl: absolute(COORDINATES_FILM.src),
     inLanguage: ["zh-CN", "en"],
   });
   return { canonicalBasePath, title, description, context, view, lead, ogImage, ogImageAlt, ogImageWidth, ogImageHeight, jsonLd: { "@context": "https://schema.org", "@graph": graph } };

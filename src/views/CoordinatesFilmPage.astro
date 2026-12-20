@@ -1,0 +1,244 @@
+---
+import PlayIcon from "feather-icons/dist/icons/play.svg";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { COORDINATES_FILM as film } from "@/lib/coordinates-film";
+import { coordinatePath } from "@/lib/coordinates-routes";
+import { translations, type Lang } from "@/lib/i18n";
+import { localizePath } from "@/lib/routes";
+import { COORDINATES, SITE_META } from "@/lib/site-data";
+
+export interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = translations[lang];
+const absolute = (path: string) => new URL(path, SITE_META.siteUrl).href;
+const filmPath = localizePath(film.path, lang);
+const url = absolute(filmPath);
+const galleryPath = coordinatePath({}, lang);
+const title = `${t.coordFilmTitle} | ${t.siteName}`;
+const chapters = film.chapters.map((chapter, index) => ({
+  ...chapter,
+  name: lang === "zh" ? COORDINATES[index].shortLabelZh : COORDINATES[index].shortLabelEn,
+  end: film.chapters[index + 1]?.time ?? film.duration,
+}));
+const timePath = (seconds: number) => `${filmPath}?t=${seconds}`;
+const videoId = `${url}#video`;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage", "@id": `${url}#webpage`, url, name: title,
+      description: t.coordFilmDescription, inLanguage: lang === "zh" ? "zh-CN" : "en",
+      mainEntity: { "@id": videoId },
+      isPartOf: { "@id": `${SITE_META.siteUrl}/#website` },
+    },
+    {
+      "@type": "VideoObject", "@id": videoId, url, name: t.coordFilmTitle,
+      description: t.coordFilmDescription, thumbnailUrl: absolute(film.thumbnail),
+      uploadDate: film.uploadDate, duration: "PT1M", contentUrl: absolute(film.src),
+      inLanguage: ["zh-CN", "en"], mainEntityOfPage: { "@id": `${url}#webpage` },
+      hasPart: chapters.map((chapter) => ({
+        "@type": "Clip", name: chapter.name, startOffset: chapter.time,
+        endOffset: chapter.end, url: absolute(timePath(chapter.time)),
+      })),
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: t.siteName, item: absolute(localizePath("/", lang)) },
+        { "@type": "ListItem", position: 2, name: t.coordHeading, item: absolute(galleryPath) },
+        { "@type": "ListItem", position: 3, name: t.coordFilmTitle, item: url },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={title}
+  description={t.coordFilmDescription}
+  canonicalBasePath={film.path}
+  ogImage={film.thumbnail}
+  ogImageAlt={t.coordFilmStillAlt}
+  ogImageWidth={1440}
+  ogImageHeight={810}
+  jsonLd={jsonLd}
+  navMode="coordinates"
+>
+  <link slot="head" rel="preload" as="image" href={film.poster} fetchpriority="high" />
+  <section class="film-watch site-container" aria-labelledby="film-watch-title">
+    <header class="film-watch__header">
+      <div class="film-watch__rail">
+        <a class="film-watch__back" href={`${galleryPath}#film`}><span aria-hidden="true">←</span> {t.coordHeading}</a>
+        <span class="film-watch__format tabular">01:00 / 1080p / 24fps</span>
+      </div>
+      <h1 id="film-watch-title">{t.coordFilmTitle}</h1>
+      <p>{t.coordFilmMeta}</p>
+    </header>
+
+    <div class="film-watch__screen">
+      <div class="film-watch__stage">
+        <video id="film-watch-video" src={film.src} poster={film.poster} width="1920" height="1080" controls playsinline preload="none" aria-label={t.coordFilmTitle}>
+          <track kind="captions" src={`${film.dir}/captions-zh.vtt`} srclang="zh" label="简体中文" />
+          <track kind="captions" src={`${film.dir}/captions-en.vtt`} srclang="en" label="English" />
+        </video>
+        <button type="button" id="film-watch-start" class="film-watch__start" aria-controls="film-watch-video" hidden>
+          <PlayIcon width="20" height="20" fill="currentColor" aria-hidden="true" />
+          <span>{t.coordFilmPlay}</span>
+        </button>
+      </div>
+      <nav aria-label={t.coordFilmChapters}>
+        <ol class="film-watch__chapters">
+          {chapters.map((chapter) => (
+            <li>
+              <a href={timePath(chapter.time)} data-film-time={chapter.time} data-film-chapter data-astro-prefetch="false">
+                <span class="film-watch__chapter-time tabular">{chapter.label}</span>
+                <span>{chapter.name}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+    <p id="film-watch-error" role="status" class="film-watch__error" hidden>{t.coordFilmError} <a href={film.src}>{t.coordFilmOpenFile}</a></p>
+
+    <div class="film-watch__notes">
+      <p>{t.coordFilmDescription}</p>
+      <section aria-labelledby="film-watch-notes">
+        <h2 id="film-watch-notes">{t.coordFilmGuide}</h2>
+        <ul>
+          {film.cues.map((cue) => (
+            <li>
+              <a href={timePath(cue.time)} class="tabular" data-film-time={cue.time} data-astro-prefetch="false">{cue.label}</a>
+              <span>{t[cue.key]}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <noscript><a href={film.src}>{t.coordFilmOpenFile}</a></noscript>
+    </div>
+  </section>
+
+  <script>
+    const video = document.querySelector<HTMLVideoElement>("#film-watch-video");
+    if (video) {
+      const start = document.querySelector<HTMLButtonElement>("#film-watch-start");
+      const error = document.getElementById("film-watch-error");
+      const chapterLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-film-chapter]"));
+      const languageLinks = document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]");
+      const syncPlayback = () => {
+        const current = video.currentTime;
+        const active = chapterLinks.findLast((link) => Number(link.dataset.filmTime) <= current);
+        chapterLinks.forEach((link) => {
+          if (link === active) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        });
+        languageLinks.forEach((link) => {
+          const target = new URL(link.href);
+          target.search = location.search;
+          target.hash = location.hash;
+          if (current > 0) target.searchParams.set("t", String(video.paused ? Math.round(current * 100) / 100 : Math.floor(current)));
+          const href = `${target.pathname}${target.search}${target.hash}`;
+          if (link.getAttribute("href") !== href) link.href = href;
+        });
+      };
+
+      const seekFromUrl = () => {
+        const value = new URLSearchParams(location.search).get("t");
+        const offset = Number(value);
+        if (value && Number.isFinite(offset) && offset >= 0 && offset <= 60) video.currentTime = offset;
+        syncPlayback();
+      };
+      seekFromUrl();
+      window.addEventListener("popstate", seekFromUrl);
+      for (const event of ["loadedmetadata", "timeupdate", "seeked", "pause"]) video.addEventListener(event, syncPlayback);
+
+      const revealControls = () => {
+        video.controls = true;
+        if (start) start.hidden = true;
+      };
+      const play = () => {
+        revealControls();
+        if (error) error.hidden = true;
+        void video.play().catch((reason: DOMException) => {
+          if (error && reason.name !== "AbortError") error.hidden = false;
+        });
+      };
+      if (start) {
+        video.controls = false;
+        start.hidden = false;
+        start.addEventListener("click", () => {
+          play();
+          video.focus({ preventScroll: true });
+        });
+      }
+      video.addEventListener("play", revealControls);
+
+      document.querySelectorAll<HTMLAnchorElement>("[data-film-time]").forEach((link) => {
+        link.addEventListener("click", (event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          const offset = Number(link.dataset.filmTime);
+          const url = new URL(location.href);
+          url.searchParams.set("t", String(offset));
+          history.replaceState(history.state, "", url);
+          video.currentTime = offset;
+          syncPlayback();
+          play();
+          video.scrollIntoView({ block: "nearest" });
+        });
+      });
+      video.addEventListener("error", () => { if (error) error.hidden = false; });
+    }
+  </script>
+</BaseLayout>
+
+<style>
+  .film-watch {
+    --film-bg: #101817;
+    --film-ink: #f7e8c8;
+    --film-muted: #bfc3b6;
+    --film-accent: #9de1c6;
+    --film-rule: #596660;
+    --film-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+    max-width: 1120px;
+    padding-top: clamp(20px, 3vw, 35px);
+    padding-bottom: clamp(27px, 4vw, 48px);
+  }
+  .film-watch__header { margin-bottom: 21px; }
+  .film-watch__rail { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .film-watch__back { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; color: var(--ink-muted); font-size: var(--text-sm); }
+  .film-watch__back:hover { color: var(--accent); }
+  .film-watch__format { font-size: var(--text-sm); color: var(--ink-subtle); white-space: nowrap; }
+  .film-watch h1 { margin: 13px 0 6px; font: 500 clamp(27px, 3.6vw, 47px)/1.2 var(--film-serif); color: var(--ink); }
+  .film-watch__header p { color: var(--ink-muted); font: 400 clamp(15px, 1.8vw, 19px)/1.6 var(--film-serif); }
+  .film-watch__screen { overflow: hidden; background: var(--film-bg); color: var(--film-ink); border: 1px solid var(--film-rule); border-radius: 9px; }
+  .film-watch__stage { position: relative; background: #080e0d; }
+  .film-watch__screen video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #080e0d; object-fit: contain; scroll-margin-top: calc(var(--nav-h) + 12px); }
+  .film-watch__start { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 17px; background: rgba(8, 14, 13, 0.89); color: var(--film-ink); border: 1px solid var(--film-accent); border-radius: 6px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .film-watch__start[hidden] { display: none; }
+  .film-watch__start:hover { background: var(--film-bg); color: var(--film-accent); }
+  .film-watch__screen :focus-visible { outline: 2px solid var(--film-accent); outline-offset: -4px; }
+  .film-watch__chapters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+  .film-watch__chapters li + li { border-left: 1px solid var(--film-rule); }
+  .film-watch__chapters a { display: flex; flex-direction: column; gap: 3px; padding: 11px 18px 13px; min-height: 68px; color: var(--film-ink); text-decoration: none; border-top: 2px solid transparent; }
+  .film-watch__chapter-time { color: var(--film-muted); font-size: 0.74rem; }
+  .film-watch__chapters a:hover, .film-watch__chapters a[aria-current="location"] { color: var(--film-accent); border-top-color: var(--film-accent); background: #1a2522; }
+  .film-watch__notes { max-width: 740px; margin-top: clamp(20px, 3vw, 32px); color: var(--ink-muted); line-height: 1.75; }
+  .film-watch__notes h2 { margin: 22px 0 10px; font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+  .film-watch__notes ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+  .film-watch__notes li { display: grid; grid-template-columns: 75px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+  .film-watch__notes a, .film-watch__error a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .film-watch__error { padding: 10px 0; color: var(--ink-muted); }
+  @media (max-width: 540px) {
+    .film-watch__header { margin-bottom: 15px; }
+    .film-watch h1 { margin-top: 8px; }
+    .film-watch__chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .film-watch__chapters li:nth-child(odd) { border-left: 0; }
+    .film-watch__chapters li:nth-child(n + 3) { border-top: 1px solid var(--film-rule); }
+    .film-watch__chapters a { min-height: 61px; padding: 9px 14px 11px; }
+  }
+</style>

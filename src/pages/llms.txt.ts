@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import { COORDINATES, EXPERIENCE, PROJECTS, SITE_META, TECH_STACK } from "@/lib/site-data";
 import { translations } from "@/lib/i18n";
 import { coordinatePath } from "@/lib/coordinates-routes";
+import { COORDINATES_FILM } from "@/lib/coordinates-film";
 
 export const prerender = true;
 
@@ -40,6 +41,8 @@ export const GET: APIRoute = async () => {
     `- [Uses (EN)](${SITE_META.siteUrl}/en/uses/): English edition of the tools and workflow list.`,
     `- [The Coordinates of Life (ZH)](${SITE_META.siteUrl}/coordinates/): Interactive map and four-season painted landmarks across Yangzhou, Nanjing, Beijing, and Suzhou.`,
     `- [The Coordinates of Life (EN)](${SITE_META.siteUrl}/en/coordinates/): English edition of the interactive four-city map.`,
+    `- [人生的坐标 · 我们过得很好 (ZH)](${SITE_META.siteUrl}${COORDINATES_FILM.path}): The one-minute film, with chapter and viewing notes in Chinese.`,
+    `- [The Coordinates of Life: We Are Doing Well (EN)](${SITE_META.siteUrl}/en${COORDINATES_FILM.path}): The English film page with timestamped chapter and viewing notes.`,
     "",
     "## Life Coordinates — Cities & Landmarks",
     "",

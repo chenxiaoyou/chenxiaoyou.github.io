@@ -317,6 +317,8 @@ expect(distHome.includes("/coordinates/*") && distHome.includes("/en/coordinates
 const speculation = JSON.parse(distCoordinates.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
 expect(speculation.prefetch?.[0]?.where?.and?.some((rule) => rule.not?.selector_matches === "[data-coordinate-route]"),
   "same-document coordinate controls should not trigger redundant speculation prefetches");
+expect(speculation.prefetch?.[0]?.where?.and?.some((rule) => rule.not?.selector_matches === '[data-astro-prefetch="false"]'),
+  "media timestamp links that opt out should not trigger speculation prefetches");
 expect(distHome.includes('rel="preload"') && distHome.includes("inter-latin-wght-normal"), "homepage should preload Inter Latin woff2");
 expect(distHome.includes('property="og:image:alt"') && distHome.includes('name="twitter:image:alt"'), "homepage should emit og:image:alt and twitter:image:alt");
 expect((distHome.match(/<link rel="stylesheet"/g) || []).length === 1, "homepage should emit only 1 external stylesheet");
@@ -409,7 +411,7 @@ for (const html of [distCoordinates, distCoordinatesEn]) {
   const video = html.match(/<video id="coord-film-video"[^>]*>/)?.[0] ?? "";
   expect(video.includes('preload="none"') && !video.includes("autoplay") && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), "the V44 film should be discoverable without preloading or autoplay");
   expect((html.match(/<track kind="captions"/g) || []).length === 2, "the film should have both caption languages");
-  expect((html.match(/data-film-time=/g) || []).length === 7, "the film should have four chapter markers and three viewing cues");
+  expect((html.match(/data-film-time=/g) || []).length === 8, "the film should have four chapter markers and four viewing cues");
   const schema = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
   const film = schema.find((node) => node["@type"] === "VideoObject");
   expect(film?.duration === "PT1M" && film.contentUrl.endsWith("/life-coordinates-v44.mp4") && film.thumbnailUrl.endsWith("/still-1440.jpg"), "VideoObject should describe the published film and its thumbnail");
@@ -443,6 +445,27 @@ const articleLastmods = zhSlugs.map((slug) => {
 }).sort();
 expect(lastmodFor("/blog/") === articleLastmods.at(-1) && lastmodFor("/en/blog/") === articleLastmods.at(-1), "blog index should use the latest article update date");
 expect(!lastmodFor("/uses/") && !lastmodFor("/en/uses/"), "pages without a known update date should omit lastmod");
+const videoSitemap = readRequired("dist/video-sitemap.xml");
+expect(readRequired("dist/sitemap-index.xml").includes("https://www.chenxiaoyou.com/video-sitemap.xml"), "sitemap index should list the video sitemap");
+for (const prefix of ["", "/en"]) {
+  const path = `${prefix}/coordinates/film/`;
+  const alternate = `${prefix ? "" : "/en"}/coordinates/film/`;
+  const html = readRequired(`dist${path}index.html`);
+  const url = `https://www.chenxiaoyou.com${path}`;
+  const video = html.match(/<video id="film-watch-video"[^>]*>/)?.[0] ?? "";
+  expect(video.includes('preload="none"') && video.includes("controls") && !video.includes("hidden") && !video.includes("autoplay"), `${path} should have a visible native player with no automatic media loading`);
+  expect(video.includes('poster="/assets/coordinates/film/still-1440.webp"') && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), `${path} should use the original film and optimized poster`);
+  expect(html.includes(`rel="canonical" href="${url}"`) && html.includes(`href="${alternate}" data-lang-toggle`), `${path} should have its own bilingual canonical route`);
+  expect(html.includes('src="/assets/coordinates/film/captions-zh.vtt"') && html.includes('src="/assets/coordinates/film/captions-en.vtt"'), `${path} should provide both caption tracks`);
+  const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
+  const film = graph.find((node) => node["@type"] === "VideoObject");
+  expect(film?.url === url && film?.hasPart?.length === 4 && film.hasPart.every((clip) => clip.url === `${url}?t=${clip.startOffset}` && clip.endOffset > clip.startOffset), `${path} should identify the video and four timestamped clips`);
+  expect(sitemapEntryFor(path).includes(`href="https://www.chenxiaoyou.com${alternate}"`) && lastmodFor(path), `${path} should be discoverable in the bilingual sitemap`);
+  const videoEntry = (videoSitemap.match(/<url>[\s\S]*?<\/url>/g) ?? []).find((entry) => entry.includes(`<loc>${url}</loc>`)) ?? "";
+  expect(videoEntry.includes("<video:duration>60</video:duration>") && videoEntry.includes("/life-coordinates-v44.mp4"), `${path} should appear in the video sitemap`);
+  expect((prefix ? distCoordinatesEn : distCoordinates).includes(`href="${path}"`) && distLlms.includes(url), `${path} should have internal links from the gallery and llms.txt`);
+  expect(measureReferencedJsGzip(html).total <= 10 * 1024, `${path} should meet the video page JS budget`);
+}
 for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
   for (const [slug, image] of [["", Object.values(landmarks)[0]], ...Object.entries(landmarks)]) {
     const suffix = `${city}/${slug ? `${slug}/` : ""}`;

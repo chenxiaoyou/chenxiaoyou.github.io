@@ -155,6 +155,7 @@ const t = translations[lang];
                   { href_matches: "/en/coordinates/*" },
                 ] },
                 { not: { selector_matches: "[data-coordinate-route]" } },
+                { not: { selector_matches: '[data-astro-prefetch="false"]' } },
               ],
             },
             eagerness: "moderate",

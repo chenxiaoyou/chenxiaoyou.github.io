@@ -14,6 +14,8 @@ import { COORDINATES, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { coordinatePath, coordinateTourTiming, LM_MS, type CoordPayload } from "@/lib/coordinates-routes";
 import { getCoordinatesMeta } from "@/lib/coordinates-meta";
+import { COORDINATES_FILM } from "@/lib/coordinates-film";
+import { localizePath } from "@/lib/routes";
 
 export interface Props {
   lang: Lang;
@@ -92,17 +94,7 @@ const toAvif = (src: string) => src.replace(/\.jpe?g$/i, ".avif");
 const { lang, city: selectedCity, landmark: selectedLandmark } = Astro.props;
 const t = translations[lang];
 const ogImage = `/assets/og/coordinates-${lang}.jpg`;
-const filmDir = "/assets/coordinates/film";
-const filmSrc = `${filmDir}/life-coordinates-v44.mp4`;
-const filmStill = `${filmDir}/still-1440.jpg`;
-// Match the actual V44 edit, including the opening title before Yangzhou.
-const chapterStarts = [4, 13.666667, 24, 40.75];
-const chapterLabels = ["00:04", "00:13.67", "00:24", "00:40.75"];
-const filmCues = [
-  { time: 12, label: "00:12", description: t.coordFilmCue1 },
-  { time: 47.625, label: "00:47.63", description: t.coordFilmCue2 },
-  { time: 52.166667, label: "00:52.17", description: t.coordFilmCue3 },
-];
+const { dir: filmDir, src: filmSrc, thumbnail: filmStill, chapters, cues: filmCues } = COORDINATES_FILM;
 
 const initialCity = COORDINATES.find((city) => city.id === selectedCity) ?? COORDINATES[0];
 const initialCityIndex = COORDINATES.indexOf(initialCity);
@@ -610,9 +602,9 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
             </div>
             <ol class="coord-film__chapters" aria-label={t.coordFilmChapters}>
               {coordPayload.cities.map((city, idx) => (
-                <li style={`--chapter-position:${chapterStarts[idx] / 60 * 100}%`}>
-                  <button type="button" data-film-time={chapterStarts[idx]}>
-                    <span>{city.shortLabel}</span><span class="coord-film__chapter-time tabular">{chapterLabels[idx]}</span>
+                <li style={`--chapter-position:${chapters[idx].time / COORDINATES_FILM.duration * 100}%`}>
+                  <button type="button" data-film-time={chapters[idx].time}>
+                    <span>{city.shortLabel}</span><span class="coord-film__chapter-time tabular">{chapters[idx].label}</span>
                   </button>
                 </li>
               ))}
@@ -624,12 +616,13 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
           <div>
             <h3>{t.coordFilmTitle} <span class="tabular">60s · 24fps</span></h3>
             <p>{t.coordFilmDescription}</p>
+            <a class="coord-film__watch-link" href={localizePath(COORDINATES_FILM.path, lang)}>{t.coordFilmWatchPage}</a>
           </div>
           <details>
             <summary>{t.coordFilmGuide}</summary>
             <ul>
               {filmCues.map((cue) => (
-                <li><button type="button" data-film-time={cue.time} class="tabular">{cue.label}</button><span>{cue.description}</span></li>
+                <li><button type="button" data-film-time={cue.time} class="tabular">{cue.label}</button><span>{t[cue.key]}</span></li>
               ))}
             </ul>
           </details>
