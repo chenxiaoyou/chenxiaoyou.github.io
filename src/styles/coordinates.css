@@ -384,7 +384,7 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.coord-copy-link[hidden] { display: inline-flex !important; visibility: hidden; }
+.coord-copy-link:disabled { visibility: hidden; }
 .coord-copy-link:hover { text-decoration: underline; }
 
 .landmark-feature__desc {

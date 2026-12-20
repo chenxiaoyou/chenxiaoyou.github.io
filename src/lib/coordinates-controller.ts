@@ -709,7 +709,7 @@ export function initCoordinatesPage() {
   });
 
   if (copyLink && copyLabel && navigator.clipboard?.writeText) {
-    copyLink.hidden = false;
+    copyLink.disabled = false;
     copyLink.addEventListener("click", async () => {
       const path = coordinatePath({ city: getCity().id, landmark: activeLandmark.slug }, payload.meta.lang);
       try {

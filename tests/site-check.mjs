@@ -381,6 +381,7 @@ expect(coordinatesView.includes("map-flow-arrow") && coordinatesView.includes("a
 for (const html of [distCoordinates, distCoordinatesEn]) {
   expect((html.match(/class="landmark-row__trigger"/g) || []).length === 12, "all twelve landmarks should be in static HTML");
   expect(html.includes('aria-controls="coord-map"') && html.includes('aria-valuenow="0"'), "map toggle and initial tour progress must be accessible");
+  expect(/<button[^>]*id="coord-copy-link"[^>]*disabled/.test(html) && coordinatesCss.includes(".coord-copy-link:disabled { visibility: hidden; }"), "the copy control should reserve its layout before JavaScript enables it");
   const initialArt = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
   expect(initialArt.includes('fetchpriority="high"') && !initialArt.includes('loading="lazy"'), "initial artwork should be eager and high priority");
   expect(html.includes('rel="preload" as="image"') && html.includes('imagesrcset="/assets/coordinates/mobile/yangzhou.avif 720w'), "responsive initial artwork should be preloaded");
