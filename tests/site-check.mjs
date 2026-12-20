@@ -344,6 +344,7 @@ expect(distBlog.includes("coding-agent-architecture") && distBlog.includes('"@ty
 expect(distBlog.includes("4 篇") && distBlogEn.includes("4 posts"), "blog index count should be localized in ZH and EN");
 for (const html of [distBlog, distBlogEn]) {
   expect(/data-post-search="[^"]*质量门禁[^"]*quality gates[^"]*"/.test(html), "blog search should include titles from both languages");
+  expect(html.indexOf('root.dataset.blogPending') > 0 && html.indexOf('root.dataset.blogPending') < html.indexOf('</head>'), "blog query bootstrap should run before the first content paint");
 }
 expect(distPost.includes('href="/blog/tag/coding-agent/"'), "blog post tags should link to static tag pages");
 expect(distPost.includes("github.com/chenxiaoyou/chenxiaoyou.github.io/edit/main/src/content/blog/coding-agent-architecture.mdx"), "blog post should include Edit on GitHub link");

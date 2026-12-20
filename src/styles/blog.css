@@ -2,6 +2,12 @@
    Blog & Article Styles (loaded only on /blog/* and /en/blog/*)
    ========================================================================== */
 
+/* Query-filtered indexes reveal their final layout as soon as filters restore. */
+html[data-blog-pending] main#top,
+html[data-blog-pending] footer {
+  visibility: hidden;
+}
+
 /* Shiki Dual Theme for MDX Code Blocks */
 [data-theme="dark"] .astro-code,
 [data-theme="dark"] .astro-code span {

@@ -3,6 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 const PORT = 4322;
 const ROUTES = [
   "/",
+  "/en/blog/?category=Quality&q=quality+gate",
   "/blog/coding-agent-architecture/",
   "/projects/mewcode/",
   "/uses/",

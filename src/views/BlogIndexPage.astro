@@ -68,6 +68,15 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="blog"
 >
+  <script is:inline slot="head">
+    (() => {
+      const params = new URLSearchParams(location.search);
+      if (!["category", "tag", "q"].some((key) => params.get(key)?.trim())) return;
+      const root = document.documentElement;
+      root.dataset.blogPending = "";
+      window.setTimeout(() => { delete root.dataset.blogPending; }, 1500);
+    })();
+  </script>
   <section class="site-container pt-8 pb-6 space-y-6">
     <!-- Page Masthead (RSS removed) -->
     <header class="pb-5 border-b border-line space-y-3">
@@ -319,6 +328,7 @@ const jsonLd = {
       applyFilters(false);
     };
     restoreFilters();
+    delete document.documentElement.dataset.blogPending;
     window.addEventListener("popstate", restoreFilters);
     window.addEventListener("hashchange", () => applyFilters(false));
   </script>
