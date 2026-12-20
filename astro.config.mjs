@@ -19,28 +19,29 @@ const slugifyTag = (tag) =>
 const blogDir = fileURLToPath(new URL("./src/content/blog", import.meta.url));
 const blogLastMod = new Map();
 const tagCounts = new Map();
-let latestSiteLastMod = "";
+const tagLastMod = new Map();
+let latestBlogLastMod = "";
 
 for (const file of readdirSync(blogDir)) {
   if (!/\.(md|mdx)$/i.test(file)) continue;
   const raw = readFileSync(join(blogDir, file), "utf8");
   const updated = raw.match(/^updatedDate:\s*["']?([^"'\r\n]+)["']?/m)?.[1];
   const pub = raw.match(/^pubDate:\s*["']?([^"'\r\n]+)["']?/m)?.[1];
+  const dateStr = updated || pub;
+  const iso = dateStr ? new Date(dateStr).toISOString() : "";
+  if (iso) {
+    blogLastMod.set(parse(file).name, iso);
+    if (iso > latestBlogLastMod) latestBlogLastMod = iso;
+  }
   const tagsLine = raw.match(/^tags:\s*\[([^\]]*)\]/m)?.[1];
   if (tagsLine) {
     for (const part of tagsLine.split(",")) {
       const cleaned = part.trim().replace(/^["']|["']$/g, "");
       if (!cleaned) continue;
       const slug = slugifyTag(cleaned);
-      if (slug) tagCounts.set(slug, (tagCounts.get(slug) || 0) + 1);
-    }
-  }
-  const dateStr = updated || pub;
-  if (dateStr) {
-    const iso = new Date(dateStr).toISOString();
-    blogLastMod.set(parse(file).name, iso);
-    if (!latestSiteLastMod || iso > latestSiteLastMod) {
-      latestSiteLastMod = iso;
+      if (!slug) continue;
+      tagCounts.set(slug, (tagCounts.get(slug) || 0) + 1);
+      if (iso && iso > (tagLastMod.get(slug) || "")) tagLastMod.set(slug, iso);
     }
   }
 }
@@ -78,13 +79,17 @@ export default defineConfig({
         },
       },
       serialize(item) {
-        const match = item.url.match(/\/(?:en\/)?blog\/([^/]+)\/$/);
-        if (match && blogLastMod.has(match[1])) {
-          item.lastmod = blogLastMod.get(match[1]);
-        } else if (/\/coordinates\/(?:[^/]+\/){0,2}$/.test(item.url)) {
+        const path = new URL(item.url).pathname.replace(/^\/en\//, "/");
+        const postMatch = path.match(/^\/blog\/([^/]+)\/$/);
+        const tagMatch = path.match(/^\/blog\/tag\/([^/]+)\/$/);
+        if (postMatch && blogLastMod.has(postMatch[1])) {
+          item.lastmod = blogLastMod.get(postMatch[1]);
+        } else if (tagMatch && tagLastMod.has(decodeURIComponent(tagMatch[1]))) {
+          item.lastmod = tagLastMod.get(decodeURIComponent(tagMatch[1]));
+        } else if (path === "/blog/" && latestBlogLastMod) {
+          item.lastmod = latestBlogLastMod;
+        } else if (/^\/coordinates\/(?:[^/]+\/){0,2}$/.test(path)) {
           item.lastmod = "2026-12-20T01:36:00+08:00";
-        } else if (latestSiteLastMod) {
-          item.lastmod = latestSiteLastMod;
         }
         if (Array.isArray(item.links)) {
           const zhLink = item.links.find((l) => l.lang === "zh-CN");

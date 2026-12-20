@@ -466,6 +466,24 @@ const jsonLd = {
       window.addEventListener("popstate", syncLanguageLinks);
     }
 
+    // Keep the reading area clear once a visitor starts reading the article.
+    const langBanner = document.getElementById("lang-banner");
+    if (langBanner) {
+      const hideSuggestion = () => {
+        langBanner.classList.remove("is-visible");
+        langBanner.hidden = true;
+        window.removeEventListener("scroll", hideWhenReading);
+        window.removeEventListener("hashchange", hideSuggestion);
+      };
+      const hideWhenReading = () => {
+        if (window.scrollY > window.innerHeight * 0.5 && !langBanner.contains(document.activeElement)) {
+          hideSuggestion();
+        }
+      };
+      window.addEventListener("scroll", hideWhenReading, { passive: true });
+      window.addEventListener("hashchange", hideSuggestion);
+    }
+
     // 3. Track the active heading in both desktop and mobile TOCs.
     const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
     if (tocLinks.length > 0) {

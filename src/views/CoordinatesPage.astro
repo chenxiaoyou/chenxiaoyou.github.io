@@ -315,6 +315,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               <div class="landmark-feature__heading">
                 <h3 class="landmark-feature__name" id="coord-lm-name">{t[initialLandmark.nameKey]}</h3>
                 <button type="button" id="coord-copy-link" class="coord-copy-link" disabled
+                  aria-label={t.coordCopyLink}
                   data-label={t.coordCopyLink} data-copied={t.coordLinkCopied} data-failed={t.coordCopyFailed}>
                   <LinkIcon width="15" height="15" aria-hidden="true" />
                   <span aria-live="polite">{t.coordCopyLink}</span>

@@ -342,6 +342,9 @@ expect(!distSitemap.includes("/blog/tag/astro/"), "sitemap should exclude noinde
 // MDX Blog, Edit on GitHub, static tag links, 404 recommendations
 expect(distBlog.includes("coding-agent-architecture") && distBlog.includes('"@type":"ItemList"'), "blog index should link MDX posts and emit ItemList JSON-LD");
 expect(distBlog.includes("4 篇") && distBlogEn.includes("4 posts"), "blog index count should be localized in ZH and EN");
+for (const html of [distBlog, distBlogEn]) {
+  expect(/data-post-search="[^"]*质量门禁[^"]*quality gates[^"]*"/.test(html), "blog search should include titles from both languages");
+}
 expect(distPost.includes('href="/blog/tag/coding-agent/"'), "blog post tags should link to static tag pages");
 expect(distPost.includes("github.com/chenxiaoyou/chenxiaoyou.github.io/edit/main/src/content/blog/coding-agent-architecture.mdx"), "blog post should include Edit on GitHub link");
 expect(distPostEn.includes("github.com/chenxiaoyou/chenxiaoyou.github.io/edit/main/src/content/blog-en/coding-agent-architecture.mdx"), "EN blog post should include Edit on GitHub link for blog-en");
@@ -397,6 +400,7 @@ for (const html of [distCoordinates, distCoordinatesEn]) {
   expect((html.match(/class="landmark-row__trigger"/g) || []).length === 12, "all twelve landmarks should be in static HTML");
   expect(html.includes('aria-controls="coord-map"') && html.includes('aria-valuenow="0"'), "map toggle and initial tour progress must be accessible");
   expect(/<button[^>]*id="coord-copy-link"[^>]*disabled/.test(html) && coordinatesCss.includes(".coord-copy-link:disabled { visibility: hidden; }"), "the copy control should reserve its layout before JavaScript enables it");
+  expect(/<button[^>]*id="coord-copy-link"[^>]*aria-label="[^"]+"/.test(html), "the copy control should have a static accessible name");
   const initialArt = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
   expect(initialArt.includes('fetchpriority="high"') && !initialArt.includes('loading="lazy"'), "initial artwork should be eager and high priority");
   expect(html.includes('rel="preload" as="image"') && html.includes('imagesrcset="/assets/coordinates/mobile/yangzhou.avif 720w'), "responsive initial artwork should be preloaded");
@@ -429,6 +433,15 @@ const coordinatePlaces = {
 const coordinateTitles = new Set();
 const coordinateDescriptions = new Set();
 const sitemapEntries = distSitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
+const sitemapEntryFor = (path) => sitemapEntries.find((entry) => entry.includes(`<loc>https://www.chenxiaoyou.com${path}</loc>`)) ?? "";
+const lastmodFor = (path) => sitemapEntryFor(path).match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+const articleLastmods = zhSlugs.map((slug) => {
+  const date = lastmodFor(`/blog/${slug}/`);
+  expect(date && date === lastmodFor(`/en/blog/${slug}/`), `${slug} should share its article update date across languages`);
+  return date;
+}).sort();
+expect(lastmodFor("/blog/") === articleLastmods.at(-1) && lastmodFor("/en/blog/") === articleLastmods.at(-1), "blog index should use the latest article update date");
+expect(!lastmodFor("/uses/") && !lastmodFor("/en/uses/"), "pages without a known update date should omit lastmod");
 for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
   for (const [slug, image] of [["", Object.values(landmarks)[0]], ...Object.entries(landmarks)]) {
     const suffix = `${city}/${slug ? `${slug}/` : ""}`;

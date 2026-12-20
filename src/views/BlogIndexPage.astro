@@ -115,6 +115,7 @@ const jsonLd = {
             class="font-mono-code text-meta text-ink-subtle tabular shrink-0"
             id="blog-count"
             data-count-suffix={t.blogCountSuffix}
+            role="status"
           >
             {posts.length} {t.blogCountSuffix}
           </span>
@@ -144,7 +145,11 @@ const jsonLd = {
       {posts.map((post) => {
         const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
         const postDesc = lang === "zh" ? post.data.description : post.data.descriptionEn;
-        const searchIndex = `${postTitle} ${postDesc} ${post.data.category} ${post.data.tags.join(" ")}`.toLowerCase();
+        const searchIndex = [
+          post.data.title, post.data.titleEn,
+          post.data.description, post.data.descriptionEn,
+          post.data.category, ...post.data.tags,
+        ].join(" ").toLowerCase();
         return (
           <a
             href={localizePath(`/blog/${post.id}/`, lang)}
@@ -239,7 +244,8 @@ const jsonLd = {
       });
 
       emptyEl?.classList.toggle("hidden", visible > 0);
-      if (countEl) countEl.textContent = `${visible} ${countSuffix}`;
+      const count = `${visible} ${countSuffix}`;
+      if (countEl && countEl.textContent?.trim() !== count) countEl.textContent = count;
 
       if (syncUrl && window.history?.replaceState) {
         const url = new URL(window.location.href);
@@ -253,8 +259,20 @@ const jsonLd = {
         } else {
           url.searchParams.set("tag", activeTag);
         }
-        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+        if (q) url.searchParams.set("q", searchQuery.trim());
+        else url.searchParams.delete("q");
+        if (url.href !== window.location.href) {
+          window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+        }
       }
+
+      // Keep shareable, open-in-new-tab and ordinary language links in sync.
+      document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]").forEach((link) => {
+        const target = new URL(link.href);
+        target.search = window.location.search;
+        target.hash = window.location.hash;
+        link.href = `${target.pathname}${target.search}${target.hash}`;
+      });
     };
 
     const selectCategory = (selected: string, syncUrl = true) => {
@@ -283,7 +301,7 @@ const jsonLd = {
 
     searchInput?.addEventListener("input", () => {
       searchQuery = searchInput.value;
-      applyFilters(false);
+      applyFilters();
     });
 
     activeTagClear?.addEventListener("click", () => {
@@ -291,17 +309,17 @@ const jsonLd = {
       applyFilters(true);
     });
 
-    const params = new URLSearchParams(window.location.search);
-    const initialCat = params.get("category");
-    const initialTag = params.get("tag");
-    if (initialCat) {
-      activeCategory = filterButtons.some((b) => b.dataset.blogFilter === initialCat) ? initialCat : "All";
-    }
-    if (initialTag) {
-      activeTag = initialTag;
-    }
-    if (initialCat || initialTag) {
+    const restoreFilters = () => {
+      const params = new URLSearchParams(window.location.search);
+      const category = params.get("category") || "All";
+      activeCategory = filterButtons.some((b) => b.dataset.blogFilter === category) ? category : "All";
+      activeTag = params.get("tag") || "";
+      searchQuery = params.get("q") || "";
+      if (searchInput) searchInput.value = searchQuery;
       applyFilters(false);
-    }
+    };
+    restoreFilters();
+    window.addEventListener("popstate", restoreFilters);
+    window.addEventListener("hashchange", () => applyFilters(false));
   </script>
 </BaseLayout>
