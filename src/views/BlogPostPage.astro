@@ -2,7 +2,7 @@
 import "@/styles/blog.css";
 import { render, type CollectionEntry } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { SITE_META } from "@/lib/site-data";
+import { PROJECTS, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
 import { slugifyTag } from "@/lib/tags";
@@ -22,6 +22,15 @@ const hasEnglishBody = lang === "en" && Boolean(enEntry);
 const { Content, headings } = await render(activeEntry);
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const t = translations[lang];
+const relatedProjects = PROJECTS.filter((project) => project.relatedBlogSlugs.includes(post.id));
+const alternateHeadings = enEntry
+  ? (await render(lang === "en" ? post : enEntry)).headings.filter((h) => h.depth === 2 || h.depth === 3)
+  : [];
+// The translations share the same section order. Only map matching heading structures.
+const alternateSections = tocHeadings.length === alternateHeadings.length &&
+  tocHeadings.every((h, index) => h.depth === alternateHeadings[index].depth)
+  ? tocHeadings.map((h, index) => [h.slug, alternateHeadings[index].slug])
+  : [];
 
 const rawBody = activeEntry.body ?? "";
 const cjkCount = (rawBody.match(/[\u4e00-\u9fff]/g) ?? []).length;
@@ -206,7 +215,7 @@ const jsonLd = {
           <ul class="article-toc__list mt-2.5">
             {tocHeadings.map((h) => (
               <li class={h.depth === 3 ? "pl-3" : ""}>
-                <a href={`#${h.slug}`} class="article-toc__link">
+                <a href={`#${h.slug}`} class="article-toc__link" data-toc-link={h.slug}>
                   {h.text}
                 </a>
               </li>
@@ -220,8 +229,8 @@ const jsonLd = {
         <div class="min-w-0 space-y-6">
           <div
             class="mdx-prose"
-            data-copy-link-aria={t.blogCopyLinkAria}
             data-link-copied={t.blogLinkCopied}
+            data-alternate-sections={alternateSections.length > 0 ? JSON.stringify(alternateSections) : undefined}
           >
             <Content />
           </div>
@@ -265,6 +274,22 @@ const jsonLd = {
               </a>
             </div>
           </div>
+
+          {relatedProjects.length > 0 ? (
+            <section class="article-related pt-6 mt-7 border-t border-line space-y-3" aria-labelledby="related-projects-heading">
+              <h2 id="related-projects-heading" class="text-meta font-mono-code font-medium text-ink-subtle">
+                {t.blogRelatedProjects}
+              </h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {relatedProjects.map((project) => (
+                  <a href={localizePath(`/projects/${project.slug}/`, lang)} class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1.5">
+                    <span class="text-meta font-mono-code text-accent">{lang === "zh" ? project.name : project.nameEn ?? project.name}</span>
+                    <span class="text-body font-medium text-ink">{lang === "zh" ? project.roleZh : project.roleEn}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <!-- Related Reading -->
           {relatedPosts.length > 0 ? (
@@ -377,24 +402,11 @@ const jsonLd = {
     const copiedLabel = isEn ? "Copied" : "已复制";
     const failedLabel = isEn ? "Failed" : "复制失败";
 
-    // 1. Code block toolbar + Copy button
-    document.querySelectorAll<HTMLPreElement>(".mdx-prose pre.astro-code").forEach((pre) => {
-      if (pre.parentElement?.classList.contains("code-block")) return;
-      const wrapper = document.createElement("div");
-      wrapper.className = "code-block";
-
-      const toolbar = document.createElement("div");
-      toolbar.className = "code-block__toolbar";
-
-      const langEl = document.createElement("span");
-      langEl.className = "code-block__lang";
-      langEl.textContent = pre.dataset.language || "code";
-
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.className = "code-block__copy";
-      copyBtn.textContent = copyLabel;
-
+    // 1. Enable the static code block controls when clipboard access is available.
+    document.querySelectorAll<HTMLButtonElement>(".mdx-prose .code-block__copy").forEach((copyBtn) => {
+      const pre = copyBtn.closest(".code-block")?.querySelector("pre");
+      if (!pre || !navigator.clipboard?.writeText) return;
+      copyBtn.disabled = false;
       let timerId: number | undefined;
       copyBtn.addEventListener("click", async () => {
         const codeEl = pre.querySelector("code");
@@ -419,54 +431,62 @@ const jsonLd = {
         }
       });
 
-      const titleText = pre.dataset.title;
-      if (titleText) {
-        const metaEl = document.createElement("div");
-        metaEl.className = "code-block__meta";
-        const titleEl = document.createElement("span");
-        titleEl.className = "code-block__title";
-        titleEl.textContent = titleText;
-        metaEl.append(titleEl, langEl);
-        toolbar.append(metaEl, copyBtn);
-      } else {
-        toolbar.append(langEl, copyBtn);
-      }
-      pre.parentNode?.insertBefore(wrapper, pre);
-      wrapper.append(toolbar, pre);
     });
 
     // 2. Heading anchor links (#)
     const prose = document.querySelector<HTMLElement>(".mdx-prose");
-    const copyLinkAria = prose?.dataset.copyLinkAria || "Copy section link";
     const linkCopiedText = prose?.dataset.linkCopied || "Link copied";
 
-    document.querySelectorAll<HTMLHeadingElement>(".mdx-prose h2[id], .mdx-prose h3[id]").forEach((heading) => {
-      if (heading.querySelector(".heading-anchor")) return;
-      const anchor = document.createElement("a");
-      anchor.className = "heading-anchor";
-      anchor.href = `#${heading.id}`;
-      anchor.textContent = "#";
-      anchor.setAttribute("aria-label", copyLinkAria);
+    document.querySelectorAll<HTMLAnchorElement>(".mdx-prose .heading-anchor").forEach((anchor) => {
       anchor.addEventListener("click", async () => {
-        const url = `${window.location.origin}${window.location.pathname}#${heading.id}`;
+        const url = new URL(anchor.href);
+        url.search = "";
         try {
-          await navigator.clipboard.writeText(url);
+          await navigator.clipboard.writeText(url.href);
           window.dispatchEvent(new CustomEvent("site-toast", { detail: linkCopiedText }));
         } catch {}
       });
-      heading.appendChild(anchor);
     });
 
-    // 3. Active heading tracking in sticky desktop TOC (handles upward scroll & bottom-of-page)
+    if (prose?.dataset.alternateSections) {
+      const sections = new Map<string, string>(JSON.parse(prose.dataset.alternateSections));
+      const langLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]"));
+      const syncLanguageLinks = () => {
+        let section = window.location.hash.slice(1);
+        try { section = decodeURIComponent(section); } catch {}
+        langLinks.forEach((link) => {
+          const target = new URL(link.href);
+          target.search = window.location.search;
+          target.hash = sections.get(section) || window.location.hash;
+          link.href = `${target.pathname}${target.search}${target.hash}`;
+        });
+      };
+      syncLanguageLinks();
+      window.addEventListener("hashchange", syncLanguageLinks);
+      window.addEventListener("popstate", syncLanguageLinks);
+    }
+
+    // 3. Track the active heading in both desktop and mobile TOCs.
     const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
     if (tocLinks.length > 0) {
-      const tocHeadings = tocLinks
-        .map((el) => document.getElementById(el.dataset.tocLink || ""))
+      const tocIds = new Set(tocLinks.map((el) => el.dataset.tocLink || ""));
+      const tocHeadings = Array.from(tocIds)
+        .map((id) => document.getElementById(id))
         .filter((el): el is HTMLElement => Boolean(el));
 
       const setActive = (id: string) => {
-        tocLinks.forEach((el) => el.classList.toggle("is-active", el.dataset.tocLink === id));
+        tocLinks.forEach((el) => {
+          const active = el.dataset.tocLink === id;
+          el.classList.toggle("is-active", active);
+          if (active) el.setAttribute("aria-current", "location");
+          else el.removeAttribute("aria-current");
+        });
       };
+
+      tocLinks.forEach((link) => {
+        const mobileToc = link.closest<HTMLDetailsElement>(".article-toc-mobile");
+        if (mobileToc) link.addEventListener("click", () => { mobileToc.open = false; });
+      });
 
       let tocRaf = 0;
       const updateToc = () => {

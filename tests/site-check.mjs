@@ -372,7 +372,22 @@ expect(JSON.stringify(zhSlugs) === JSON.stringify(enSlugs), `blog and blog-en sl
 for (const slug of zhSlugs) {
   expect(existsSync(join(root, `public/assets/og/blog-${slug}-zh.png`)), `OG card missing: blog-${slug}-zh.png`);
   expect(existsSync(join(root, `public/assets/og/blog-${slug}-en.png`)), `OG card missing: blog-${slug}-en.png`);
+  for (const prefix of ["", "en/"]) {
+    const path = `dist/${prefix}blog/${slug}/index.html`;
+    const html = readRequired(path);
+    const anchors = html.match(/<a class="heading-anchor" href="#[^"]+" aria-label="[^"]+"><\/a>/g) ?? [];
+    const tocLinks = html.match(/data-toc-link="[^"]+"/g) ?? [];
+    expect(tocLinks.length === anchors.length * 2, `${path} should render static heading links and both TOCs`);
+    const toolbars = html.match(/class="code-block__toolbar"/g) ?? [];
+    const copyButtons = html.match(/class="code-block__copy" type="button" disabled>/g) ?? [];
+    const codeBlocks = html.match(/<pre class="astro-code\b/g) ?? [];
+    expect(toolbars.length === codeBlocks.length && copyButtons.length === codeBlocks.length, `${path} should render one static toolbar per code fence`);
+  }
 }
+expect(distPost.includes('class="heading-anchor"') && distPostEn.includes('class="heading-anchor"'), "translated posts should render static section links");
+expect(distPost.includes("data-alternate-sections=") && distPostEn.includes("data-alternate-sections="), "translated posts should carry reciprocal heading mappings");
+expect(distPost.includes('id="related-projects-heading"') && distPost.includes('href="/projects/mewcode/"'), "blog post should link to its related project");
+expect(distPostEn.includes('id="related-projects-heading"') && distPostEn.includes('href="/en/projects/mewcode/"'), "English blog post should link to its localized related project");
 const astroPostMdx = readRequired("src/content/blog/astro-5-static-site-zero-cls.mdx");
 expect(!astroPostMdx.includes("RSS") && !astroPostMdx.includes("⌘K") && !astroPostMdx.includes("Preact"), "Astro 5 blog post should reflect zero-framework architecture");
 
