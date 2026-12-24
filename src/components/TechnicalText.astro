@@ -1,0 +1,10 @@
+---
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+const terms = /(?<![\w/.@-])(Tailwind CSS(?: v4)?|Astro(?: 5)?|TypeScript|JavaScript|Node(?:\.js| 24)|Python|Langfuse|Lighthouse|Playwright|Pytest|pytest|Allure|Jenkins|Vercel|GitHub Actions|Docker|Grafana|Prometheus|Fira Code|Inter Variable|mini-agent-runtime|api_auto_test|mewhelp|mewcode|@theme|:has\(\)|script-src|unsafe-inline|top_k|pricing\.md|p99)(?![\w/@-])/g;
+const parts = text.split(terms);
+---
+{parts.map((part, index) => index % 2 === 1 ? <code class="font-mono-code">{part}</code> : part)}

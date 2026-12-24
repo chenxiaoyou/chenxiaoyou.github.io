@@ -3,17 +3,17 @@
 
 A personal homepage is fundamentally **85% content and brand, 15% interactive islands**. Shipping a full SPA framework feels convenient during development, but bundling an entire client runtime for every static article is wasteful on slower networks.
 
-## Why Astro Islands Architecture
+## Why `Astro` Islands Architecture
 
-Astro 5's core advantage is **zero client JavaScript by default**. The navigation bar, bio, experience timeline, and MDX article body compile down to pure HTML and CSS at build time, while only genuinely interactive surfaces hydrate on demand:
+`Astro 5`'s core advantage is **zero client `JavaScript` by default**. The navigation bar, bio, experience timeline, and MDX article body compile down to pure HTML and CSS at build time, while only genuinely interactive surfaces hydrate on demand:
 
 - **Static & pure CSS controls**: project filters and tech stack matrices run on native CSS `:has()` with zero framework hydration.
 - **Lightweight vanilla scripts**: the hero workbench, Scroll-Spy, and reading helpers stay around 3 KB gzipped.
-- **Zero-framework TypeScript controllers**: even the interactive `/coordinates/` map and lightbox run on plain TypeScript with zero client framework runtime site-wide.
+- **Zero-framework `TypeScript` controllers**: even the interactive `/coordinates/` map and lightbox run on plain `TypeScript` with zero client framework runtime site-wide.
 
 ## Zero-Flash Theme and Language Bootstrap
 
-To eliminate First-Paint Flash of Unstyled Content (FOUC) and Cumulative Layout Shift (CLS), theme resolution must run synchronously inside `<head>`:
+To eliminate First-Paint Flash of Unstyled Content ( FOUC) and Cumulative Layout Shift ( CLS), theme resolution must run synchronously inside `<head>`:
 
 ```html title="src/layouts/BaseLayout.astro" {6}
 <script is:inline>
@@ -30,11 +30,11 @@ Combined with explicit image dimensions (`width`, `height`, `aspect-ratio`), AVI
 
 ## Long-Term Maintainability with MDX Content Collections
 
-With Astro 5's `glob()` Content Layer, publishing a new post only requires adding `.mdx` files under `src/content/blog/` and `src/content/blog-en/`. Build-time schemas validate titles, dates, categories, tags, and read times while automatically updating static bilingual pages, structured data, the sitemap, and `/llms.txt`.
+With `Astro 5`'s `glob()` Content Layer, publishing a new post only requires adding `.mdx` files under `src/content/blog/` and `src/content/blog-en/`. Build-time schemas validate titles, dates, categories, tags, and read times while automatically updating static bilingual pages, structured data, the sitemap, and `/llms.txt`.
 
 ## Measure the budget from the build
 
-One December 2026 build weighed about 5 KiB after gzipping the external JavaScript referenced by the homepage HTML. The gallery’s lightbox and postcard renderer load when opened and have their own interaction tests.
+One December 2026 build weighed about 5 KiB after gzipping the external `JavaScript` referenced by the homepage HTML. The gallery's lightbox and postcard renderer load when opened and have their own interaction tests.
 
 To reproduce the measurement, enumerate and deduplicate the script files referenced by the built HTML, gzip each file, then sum the sizes. Use the same process across commits and pair it with a browser trace when investigating loading or layout shifts.
 

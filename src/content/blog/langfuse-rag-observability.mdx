@@ -7,7 +7,7 @@ pubDate: 2025-12-10
 updatedDate: 2026-12-24
 revisions:
   - date: 2026-12-24
-    zh: "增加逐场景对比的评测样例。"
+    zh: "增加逐场景对比的评测样例."
     en: "Added a per-case evaluation comparison."
 category: "AI Engineering"
 tags: ["RAG", "Langfuse", "Evaluation", "Observability", "AI Engineering"]
@@ -17,7 +17,7 @@ tags: ["RAG", "Langfuse", "Evaluation", "Observability", "AI Engineering"]
 
 ## 把 RAG 拆成可独立观测的 Span
 
-接入 Langfuse 后, 我习惯把一次用户提问严格拆分为三个嵌套 Span, 而不是只记录最终输入输出:
+接入 `Langfuse` 后, 我习惯把一次用户提问严格拆分为三个嵌套 Span, 而不是只记录最终输入输出:
 
 ```python title="src/rag/pipeline.py" {2,6}
 with langfuse.trace(name="rag-query", input={"question": query}) as trace:
@@ -37,7 +37,7 @@ with langfuse.trace(name="rag-query", input={"question": query}) as trace:
 ## 建立小型黄金评测集
 
 不需要一开始就攒上千条数据. 先从真实高频问题和历史坏案例中挑出 40 到 60 条问答对, 固定三个核心指标:
-1. **Recall@k**: 目标证据片段是否命中.
+1. **`Recall@k`**: 目标证据片段是否命中.
 2. **Faithfulness**: 回答中的断言是否能回溯到召回片段.
 3. **End-to-End Latency**: 检索与首字输出延迟是否在预算内.
 
@@ -45,8 +45,8 @@ with langfuse.trace(name="rag-query", input={"question": query}) as trace:
 
 ## 把回归测试的做法带进 AI 评测
 
-接口回归通常有明确的预期结果。RAG 系统也有可以确定性校验的边界，例如有没有引用、引用 ID 是否在召回列表内、空结果时是否提示缺少证据。需要判断回答质量时，再看答案是否忠实于证据片段，并抽查评判不一致的样例。
+接口回归通常有明确的预期结果. RAG 系统也有可以确定性校验的边界, 例如有没有引用, 引用 ID 是否在召回列表内, 空结果时是否提示缺少证据. 需要判断回答质量时, 再看答案是否忠实于证据片段, 并抽查评判不一致的样例.
 
-实验室的模拟评测复用了同一份场景清单。两个版本都通过 3 条中的 2 条，候选版修复了来源引用，却在空检索场景退化。保留逐条结果和稳定的场景 ID，才能让人从评测结果回到对应的检索记录。
+实验室的模拟评测复用了同一份场景清单. 两个版本都通过 3 条中的 2 条, 候选版修复了来源引用, 却在空检索场景退化. 保留逐条结果和稳定的场景 ID, 才能让人从评测结果回到对应的检索记录.
 
-[查看样例评测，筛出回归场景](/lab/#evaluation)
+[查看样例评测, 筛出回归场景](/lab/#evaluation)

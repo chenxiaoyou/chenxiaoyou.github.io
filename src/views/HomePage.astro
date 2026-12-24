@@ -1,4 +1,5 @@
 ---
+import TechnicalText from "@/components/TechnicalText.astro";
 import { getCollection } from "astro:content";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
 import ArrowDown from "feather-icons/dist/icons/arrow-down.svg";
@@ -100,7 +101,7 @@ const jsonLd = {
 >
   <section class="site-container home-hero">
     <div class="hero-copy">
-      <p class="hero-byline">{t.heroName}　/　{t.heroRole}</p>
+      <p class="hero-byline">{t.heroName} / {t.heroRole}</p>
       <h1>{t.heroHeadline}</h1>
       <p class="text-ink-muted">{t.heroLead}</p>
       <div class="hero-actions">
@@ -336,7 +337,7 @@ const jsonLd = {
               class="text-body font-medium text-ink line-clamp-2 sm:line-clamp-1"
               style={`view-transition-name: post-${post.id}`}
             >
-              {lang === "zh" ? post.data.title : post.data.titleEn}
+              <TechnicalText text={lang === "zh" ? post.data.title : post.data.titleEn} />
             </span>
           </div>
 

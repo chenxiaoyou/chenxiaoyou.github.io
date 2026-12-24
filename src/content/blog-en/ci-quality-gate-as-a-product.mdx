@@ -24,7 +24,7 @@ def test_checkout_contract_guard(api_client, case):
 ```
 
 - **P0 Contracts & Critical Paths (< 3 min)**: merge-blocking guard covering authentication, core write paths, and schema drift detection.
-- **P1 Full Scenario Regression (scheduled / pre-release)**: parallel execution across full business branches with Allure trend and latency reporting.
+- **P1 Full Scenario Regression ( scheduled / pre-release)**: parallel execution across full business branches with `Allure` trend and latency reporting.
 - **Production Patrols**: low-frequency probes on critical read endpoints that automatically feed anomalies back as new P0 guard tests.
 
 ## Making Failure Reports Self-Diagnosing
@@ -33,9 +33,9 @@ Every blocking failure should attach **the request snapshot, sanitized context, 
 
 <h2 id="gate-fixture">Reproduce a simulated block</h2>
 
-The sample order response is missing its `currency` field. The HTTP request still succeeds, but the gate blocks the release at the contract check. A second fixture keeps the fields intact and sets p99 to 276 ms so we can exercise a separate latency budget of 250 ms. These are fixture values.
+The sample order response is missing its `currency` field. The HTTP request still succeeds, but the gate blocks the release at the contract check. A second fixture keeps the fields intact and sets `p99` to 276 ms so we can exercise a separate latency budget of 250 ms. These are fixture values.
 
-Run the command below from the repository with Node 24. It asserts the expected outcome of all three paths.
+Run the command below from the repository with `Node 24`. It asserts the expected outcome of all three paths.
 
 ```sh title="Terminal"
 node --input-type=module -e '
@@ -47,6 +47,6 @@ node --input-type=module -e '
 '
 ```
 
-Start with the failure class, then compare the observed and expected values. The repaired fixture restores a valid currency and a p99 of 200 ms. Rerunning the same checks is what confirms the release can proceed.
+Start with the failure class, then compare the observed and expected values. The repaired fixture restores a valid currency and a `p99` of 200 ms. Rerunning the same checks is what confirms the release can proceed.
 
 [Inspect the simulated gate report](/en/lab/#release-gate) · [See the source of the check](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/src/lib/release-gate.ts)

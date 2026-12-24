@@ -7,7 +7,7 @@ pubDate: 2026-06-22
 updatedDate: 2026-12-24
 revisions:
   - date: 2026-12-24
-    zh: "增加可在本地验证的模拟故障和修复。"
+    zh: "增加可在本地验证的模拟故障和修复."
     en: "Added a reproducible failure and repair fixture."
 category: "Quality"
 tags: ["CI/CD", "Pytest", "Quality Gate", "Testing", "Engineering Productivity"]
@@ -36,7 +36,7 @@ def test_checkout_contract_guard(api_client, case):
 ```
 
 - **P0 契约与核心主链路 (< 3 分钟)**: 强阻断合并, 覆盖鉴权, 关键写路径与 Schema 漂移检测.
-- **P1 全量场景回归 (定时 / 预发前)**: 并行执行全量业务分支, 输出 Allure 趋势与耗时分布.
+- **P1 全量场景回归 (定时 / 预发前)**: 并行执行全量业务分支, 输出 `Allure` 趋势与耗时分布.
 - **线上常态巡检**: 对核心读接口做低频拨测, 异常自动回流为新的 P0 守卫用例.
 
 ## 让失败报告自带诊断上下文
@@ -45,9 +45,9 @@ def test_checkout_contract_guard(api_client, case):
 
 <h2 id="gate-fixture">复现一次模拟阻断</h2>
 
-实验室的场景是订单接口的 `currency` 字段丢失。HTTP 请求仍然返回成功，但把这份响应交给门禁，会在契约校验阶段拦住发布。另一个样例保留完整字段，把 p99 改为 276 ms，用来验证独立的 250 ms 延迟阈值。这里的数字是样例输入。
+实验室的场景是订单接口的 `currency` 字段丢失. HTTP 请求仍然返回成功, 但把这份响应交给门禁, 会在契约校验阶段拦住发布. 另一个样例保留完整字段, 把 `p99` 改为 276 ms, 用来验证独立的 250 ms 延迟阈值. 这里的数字是样例输入.
 
-在仓库根目录用 Node 24 运行以下命令，断言三条路径都符合预期。
+在仓库根目录用 `Node 24` 运行以下命令, 断言三条路径都符合预期.
 
 ```sh title="Terminal"
 node --input-type=module -e '
@@ -59,6 +59,6 @@ node --input-type=module -e '
 '
 ```
 
-排查时先看失败类型，再查报告里的实际值与预期值。修复样例恢复了合法的币种字段和 200 ms 的 p99。重跑同一组校验后，才能显示已放行。
+排查时先看失败类型, 再查报告里的实际值与预期值. 修复样例恢复了合法的币种字段和 200 ms 的 `p99`. 重跑同一组校验后, 才能显示已放行.
 
 [查看模拟门禁报告](/lab/#release-gate) · [定位到校验源码](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/src/lib/release-gate.ts)

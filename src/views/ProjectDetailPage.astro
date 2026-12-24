@@ -1,4 +1,5 @@
 ---
+import TechnicalText from "@/components/TechnicalText.astro";
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
 import ProjectExperiment from "@/components/ProjectExperiment.astro";
@@ -96,7 +97,7 @@ const jsonLd = {
             <a href={localizePath("/#projects", lang)}>{t.projectsBreadcrumb}</a>
             <span aria-hidden="true">/</span>
           </li>
-          <li class="text-ink-muted">{name}</li>
+          <li class="text-ink-muted"><TechnicalText text={name} /></li>
         </ol>
       </nav>
 
@@ -120,11 +121,11 @@ const jsonLd = {
           class="text-display text-ink"
           style={`view-transition-name: project-${project.slug}`}
         >
-          {name}
+          <TechnicalText text={name} />
         </h1>
 
         <p class="text-body max-w-3xl text-ink-muted">
-          {summary} {detail}
+          <TechnicalText text={summary} /> <TechnicalText text={detail} />
         </p>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -176,11 +177,11 @@ const jsonLd = {
           {nodes.map((node, idx) => (
             <div class="precision-card p-3 space-y-1.5">
               <div class="relative z-10 flex items-center justify-between gap-2">
-                <h3 class="text-body font-semibold text-ink">{node}</h3>
+                <h3 class="text-body font-semibold text-ink"><TechnicalText text={node} /></h3>
                 <span class="font-mono-code text-meta tabular text-accent">0{idx + 1}</span>
               </div>
               <p class="relative z-10 text-meta text-ink-muted leading-relaxed">
-                {nodeNotes[idx]}
+                <TechnicalText text={nodeNotes[idx]} />
               </p>
             </div>
           ))}
@@ -198,7 +199,7 @@ const jsonLd = {
           {tradeoffs.map((item) => (
             <div class="precision-card p-3 space-y-1.5">
               <h3 class="relative z-10 text-body font-semibold text-accent">{item.title}</h3>
-              <p class="relative z-10 text-meta text-ink-muted leading-relaxed">{item.detail}</p>
+              <p class="relative z-10 text-meta text-ink-muted leading-relaxed"><TechnicalText text={item.detail} /></p>
             </div>
           ))}
         </div>
@@ -213,7 +214,7 @@ const jsonLd = {
           {outcomes.map((line) => (
             <li class="relative z-10 flex items-start gap-2.5 text-body text-ink-muted">
               <span class="mt-2.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
-              <span>{line}</span>
+              <span><TechnicalText text={line} /></span>
             </li>
           ))}
         </ul>
@@ -233,7 +234,7 @@ const jsonLd = {
               >
                 <span class="text-meta font-mono-code text-accent">{post.data.category}</span>
                 <span class="text-body font-medium text-ink">
-                  {lang === "zh" ? post.data.title : post.data.titleEn}
+                  <TechnicalText text={lang === "zh" ? post.data.title : post.data.titleEn} />
                 </span>
               </a>
             ))}

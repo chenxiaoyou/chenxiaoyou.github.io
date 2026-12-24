@@ -1,4 +1,5 @@
 ---
+import TechnicalText from "@/components/TechnicalText.astro";
 import { checkRelease, releaseFixtures } from "@/lib/release-gate";
 import { localizePath } from "@/lib/routes";
 import type { Lang } from "@/lib/i18n";
@@ -18,16 +19,16 @@ const titles = {
 };
 
 const trace = [
-  { call: "read_file · task.md", output: zh ? "读取验收要求：只修改工作区内的文档。" : "Read the acceptance criteria: edit a document inside the workspace." },
-  { call: "write_file · docs/setup.md", output: zh ? "工具层校验目标路径，并等待用户确认。" : "The tool layer validates the destination and waits for user approval." },
-  { call: "compact_context", output: zh ? "保留目标、已确认的写入和待验收项，压缩早期日志。" : "Keep the goal, approved write and pending checks, then summarize the early logs." },
-  { call: "verify · git diff --check", output: zh ? "确认补丁没有空白字符错误，记录退出码 0。" : "Check the patch for whitespace errors and record exit code 0." },
+  { call: "read_file · task.md", output: zh ? "读取验收要求: 只修改工作区内的文档." : "Read the acceptance criteria: edit a document inside the workspace." },
+  { call: "write_file · docs/setup.md", output: zh ? "工具层校验目标路径, 并等待用户确认." : "The tool layer validates the destination and waits for user approval." },
+  { call: "compact_context", output: zh ? "保留目标, 已确认的写入和待验收项, 压缩早期日志." : "Keep the goal, approved write and pending checks, then summarize the early logs." },
+  { call: "verify · git diff --check", output: zh ? "确认补丁没有空白字符错误, 记录退出码 0." : "Check the patch for whitespace errors and record exit code 0." },
 ];
 
 const retrieval = [
-  { doc: "pricing.md §2", score: "0.91", text: zh ? "试用期为 14 天，结束后默认切换到免费方案。" : "The trial lasts 14 days and defaults to the free plan when it ends.", cited: true },
-  { doc: "billing.md §4", score: "0.72", text: zh ? "付费方案从下一结算周期开始生效。" : "Paid plans take effect at the next billing cycle.", cited: false },
-  { doc: "archive.md §1", score: "0.48", text: zh ? "旧活动包含 30 天试用，已结束。" : "An expired promotion offered 30 days.", cited: false },
+  { doc: "pricing.md §2", score: "0.91", text: zh ? "试用期为 14 天, 结束后默认切换到免费方案." : "The trial lasts 14 days and defaults to the free plan when it ends.", cited: true },
+  { doc: "billing.md §4", score: "0.72", text: zh ? "付费方案从下一结算周期开始生效." : "Paid plans take effect at the next billing cycle.", cited: false },
+  { doc: "archive.md §1", score: "0.48", text: zh ? "旧活动包含 30 天试用, 已结束." : "An expired promotion offered 30 days.", cited: false },
 ];
 
 const rows = [
@@ -89,7 +90,7 @@ const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
 
   {experiment === "rag" && (
     <div class="space-y-2">
-      <p>{zh ? "问：试用期多久，结束后会怎样？" : "Q: How long is the trial, and what happens when it ends?"}</p>
+      <p>{zh ? "问: 试用期多久, 结束后会怎样?" : "Q: How long is the trial, and what happens when it ends?"}</p>
       {retrieval.map((row) => (
         <details class="precision-card p-3" open={row.cited}>
           <summary class="cursor-pointer font-mono-code text-meta text-accent">
@@ -99,14 +100,14 @@ const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
         </details>
       ))}
       <p class="text-meta text-ink-muted">
-        {zh ? "回答引用 pricing.md。归档活动虽被召回，因相关性较低且已失效而排除。" : "The answer cites pricing.md. The archived promotion was retrieved and excluded for low relevance and expired terms."}
+        <TechnicalText text={zh ? "回答引用 pricing.md. 归档活动虽被召回, 因相关性较低且已失效而排除." : "The answer cites pricing.md. The archived promotion was retrieved and excluded for low relevance and expired terms."} />
       </p>
     </div>
   )}
 
   {experiment === "evaluation" && (
     <div class="space-y-3" data-eval-comparison>
-      <p>{zh ? "候选版修复了来源引用，但在空结果场景出现回归。总体通过率无法反映这一变化。" : "The candidate fixes citations and regresses on empty retrieval. The aggregate pass rate hides that change."}</p>
+      <p>{zh ? "候选版修复了来源引用, 但在空结果场景出现回归. 总体通过率无法反映这一变化." : "The candidate fixes citations and regresses on empty retrieval. The aggregate pass rate hides that change."}</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {(["baseline", "candidate"] as const).map((version, index) => (
           <div class="precision-card p-3">

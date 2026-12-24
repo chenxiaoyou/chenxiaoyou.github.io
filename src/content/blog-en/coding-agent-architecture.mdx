@@ -35,7 +35,7 @@ Coding Agents make teams nervous because they can mutate files and run shell com
 
 - **Read-only inspection** (`read_file`, `grep`, `git status`): auto-approved by default and tuned for minimal latency.
 - **Workspace mutations** (`edit_file`, `write_file`): strictly scoped to the repository root, validated with exact anchor matching, and rolled back atomically on mismatch.
-- **External side effects** (network installs, background processes, remote pushes): isolated in a sandbox and gated behind human confirmation.
+- **External side effects** ( network installs, background processes, remote pushes): isolated in a sandbox and gated behind human confirmation.
 
 > A sound security model does not rely on prompts hoping the model behaves; it makes out-of-bounds actions impossible at the tool layer.
 

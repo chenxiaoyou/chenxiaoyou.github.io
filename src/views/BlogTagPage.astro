@@ -1,4 +1,5 @@
 ---
+import TechnicalText from "@/components/TechnicalText.astro";
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
 import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
@@ -112,9 +113,9 @@ const jsonLd = {
                 </span>
               </div>
               <h2 class="section-heading group-hover:underline decoration-1 underline-offset-4">
-                {postTitle}
+                <TechnicalText text={postTitle} />
               </h2>
-              <p class="text-body max-w-3xl text-ink-muted">{postDesc}</p>
+              <p class="text-body max-w-3xl text-ink-muted"><TechnicalText text={postDesc} /></p>
             </div>
           </a>
         );

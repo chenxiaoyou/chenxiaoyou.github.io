@@ -5,7 +5,7 @@ The easiest trap when tuning a RAG system is prompt tweaking by gut feel: raisin
 
 ## Breaking RAG into Independently Observable Spans
 
-With Langfuse, I split every user query into nested spans instead of logging only the final input and output:
+With `Langfuse`, I split every user query into nested spans instead of logging only the final input and output:
 
 ```python title="src/rag/pipeline.py" {2,6}
 with langfuse.trace(name="rag-query", input={"question": query}) as trace:
@@ -25,7 +25,7 @@ Whenever an answer hallucinates, ownership becomes obvious within seconds:
 ## Building a Compact Golden Evaluation Set
 
 You do not need thousands of labeled rows to start. Curate 40 to 60 real high-frequency questions and historical bad cases, and track three core metrics:
-1. **Recall@k**: whether the target evidence chunk was retrieved.
+1. **`Recall@k`**: whether the target evidence chunk was retrieved.
 2. **Faithfulness**: whether claims in the answer trace back to retrieved chunks.
 3. **End-to-End Latency**: whether retrieval plus time-to-first-token stay within budget.
 

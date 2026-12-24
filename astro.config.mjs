@@ -116,6 +116,7 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   markdown: {
+    smartypants: false,
     rehypePlugins: [rehypeHeadingIds, rehypeArticleChrome],
     shikiConfig: {
       themes: {

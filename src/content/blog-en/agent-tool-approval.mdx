@@ -20,7 +20,7 @@ function decideToolCall(call) {
 
 ## Record the decision and the verification
 
-Start with three cases: a workspace read, an unapproved write and a call outside the workspace. A trace can capture the tool, destination, decision and reason. An approved write still needs verification. For a documentation change, confirm that the diff touches only the intended file and run `git diff --check` to catch whitespace errors.
+Start with three cases: a workspace read, an unapproved write and a call outside the workspace. A trace can capture the tool, destination, decision and reason. An approved write still needs verification. For a documentation change, confirm that the `diff` touches only the intended file and run `git diff --check` to catch whitespace errors.
 
 These traces also make useful evaluation inputs. A candidate can improve citation accuracy and regress on empty retrieval. Keep the per-case outcomes alongside pass rate, latency and token cost.
 

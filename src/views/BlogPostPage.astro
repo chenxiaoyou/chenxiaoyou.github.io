@@ -1,4 +1,5 @@
 ---
+import TechnicalText from "@/components/TechnicalText.astro";
 import "@/styles/blog.css";
 import { render, type CollectionEntry } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
@@ -168,11 +169,11 @@ const jsonLd = {
           class="text-display text-ink"
           style={`view-transition-name: post-${post.id}`}
         >
-          {titleText}
+          <TechnicalText text={titleText} />
         </h1>
 
         <p class="text-body max-w-3xl text-ink-muted">
-          {descText}
+          <TechnicalText text={descText} />
         </p>
 
         {post.data.tags.length > 0 ? (
@@ -201,7 +202,7 @@ const jsonLd = {
           <ol class="list-decimal pl-5 text-meta">
             {seriesPosts.map((entry) => (
               <li><a href={localizePath(`/blog/${entry.id}/`, lang)} aria-current={entry.id === post.id ? "page" : undefined}>
-                {lang === "zh" ? entry.data.title : entry.data.titleEn}
+                <TechnicalText text={lang === "zh" ? entry.data.title : entry.data.titleEn} />
               </a></li>
             ))}
           </ol>
@@ -329,7 +330,7 @@ const jsonLd = {
                       {rel.data.category}
                     </span>
                     <span class="text-body font-medium text-ink">
-                      {lang === "zh" ? rel.data.title : rel.data.titleEn}
+                      <TechnicalText text={lang === "zh" ? rel.data.title : rel.data.titleEn} />
                     </span>
                   </a>
                 ))}
@@ -351,7 +352,7 @@ const jsonLd = {
                   ← {t.blogPrevPost}
                 </span>
                 <span class="text-body font-medium text-ink">
-                  {lang === "zh" ? prevPost.data.title : prevPost.data.titleEn}
+                  <TechnicalText text={lang === "zh" ? prevPost.data.title : prevPost.data.titleEn} />
                 </span>
               </a>
             ) : (
@@ -367,7 +368,7 @@ const jsonLd = {
                   {t.blogNextPost} →
                 </span>
                 <span class="text-body font-medium text-ink">
-                  {lang === "zh" ? nextPost.data.title : nextPost.data.titleEn}
+                  <TechnicalText text={lang === "zh" ? nextPost.data.title : nextPost.data.titleEn} />
                 </span>
               </a>
             ) : (
