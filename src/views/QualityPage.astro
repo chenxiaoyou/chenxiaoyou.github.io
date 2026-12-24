@@ -14,20 +14,20 @@ const description = zh
 ---
 
 <BaseLayout {lang} {title} {description} canonicalBasePath="/quality/" navMode="none">
-  <section class="site-container max-w-[900px] py-9 space-y-5">
+  <section class="site-container page-content max-w-[900px] space-y-3.5">
     <h1 class="text-display">{title}</h1>
     <p class="text-body text-ink-muted">{description}</p>
     <p id="quality-report-status" role="status" data-count={zh ? "HTML 页面数" : "HTML pages"} data-error={zh ? "暂时无法读取构建报告。" : "The build report is currently unavailable."}></p>
     <table id="quality-report" hidden class="w-full text-left text-meta">
       <thead><tr class="border-b border-line">
-        <th scope="col" class="p-2">{zh ? "页面" : "Page"}</th>
-        <th scope="col" class="p-2">gzip</th>
-        <th scope="col" class="p-2">{zh ? "预算" : "Budget"}</th>
+        <th scope="col" class="px-2 py-1.5">{zh ? "页面" : "Page"}</th>
+        <th scope="col" class="px-2 py-1.5">gzip</th>
+        <th scope="col" class="px-2 py-1.5">{zh ? "预算" : "Budget"}</th>
       </tr></thead>
       <tbody></tbody>
     </table>
     <p class="text-meta text-ink-muted">{zh ? "按构建 HTML 引用的外部 JavaScript 分别 gzip 后合计。交互后按需加载的资源单独由浏览器检查覆盖。" : "Totals sum the gzip size of external JavaScript referenced by the built HTML. Browser checks cover deferred interactions separately."}</p>
-    <nav class="flex flex-wrap gap-4 text-meta text-accent">
+    <nav class="flex flex-wrap gap-3 text-meta text-accent">
       <a href="/quality-report.json">{zh ? "查看原始数据" : "View raw data"}</a>
       <a href={`${SITE_META.repoUrl}/actions/workflows/ci.yml`}>{zh ? "查看 Lighthouse 与无障碍检查" : "View Lighthouse and accessibility runs"}</a>
     </nav>
@@ -54,7 +54,7 @@ const description = zh
         name.append(link);
         row.insertCell().textContent = `${(page.gzipBytes / 1024).toFixed(2)} KiB`;
         row.insertCell().textContent = `${page.budgetBytes / 1024} KiB`;
-        row.className = "border-b border-line [&>td]:p-2";
+        row.className = "border-b border-line [&>td]:px-2 [&>td]:py-1.5";
       }
       status.textContent = `${status.dataset.count} · ${pageCount}`;
       reportTable.hidden = false;

@@ -23,9 +23,9 @@ const featuredProjects = PROJECTS.slice(0, 3);
   noindex={true}
   navMode="none"
 >
-  <section class="site-container py-16 sm:py-24 space-y-8">
-    <div class="precision-card max-w-xl mx-auto p-8 sm:p-10 text-center space-y-5">
-      <div class="relative z-10 font-mono-code font-semibold tracking-tight tabular text-[clamp(2.75rem,6vw,4rem)] leading-none text-accent">
+  <section class="site-container page-content space-y-4">
+    <div class="precision-card max-w-xl mx-auto p-5 sm:p-6 text-center space-y-3">
+      <div class="relative z-10 font-mono-code font-semibold tracking-tight tabular text-display leading-none text-accent">
         404
       </div>
 
@@ -38,7 +38,7 @@ const featuredProjects = PROJECTS.slice(0, 3);
         </p>
       </div>
 
-      <div class="relative z-10 flex flex-wrap items-center justify-center gap-3 pt-2">
+      <div class="relative z-10 flex flex-wrap items-center justify-center gap-2.5">
         <a href="/" class="btn-primary" data-en-text={en.notFoundHomeCta} data-en-href="/en/">
           {zh.notFoundHomeCta}
         </a>
@@ -51,12 +51,12 @@ const featuredProjects = PROJECTS.slice(0, 3);
       </div>
     </div>
 
-    <div class="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="precision-card p-5 space-y-3">
+    <div class="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="precision-card p-3.5 space-y-2">
         <h2 class="relative z-10 font-mono-code text-meta font-medium text-ink-subtle" data-en-text={en.notFoundRecentPosts}>
           {zh.notFoundRecentPosts}
         </h2>
-        <ul class="relative z-10 space-y-2.5">
+        <ul class="relative z-10 space-y-1.5">
           {recentPosts.map((post) => (
             <li>
               <a
@@ -72,11 +72,11 @@ const featuredProjects = PROJECTS.slice(0, 3);
         </ul>
       </div>
 
-      <div class="precision-card p-5 space-y-3">
+      <div class="precision-card p-3.5 space-y-2">
         <h2 class="relative z-10 font-mono-code text-meta font-medium text-ink-subtle" data-en-text={en.notFoundFeaturedProjects}>
           {zh.notFoundFeaturedProjects}
         </h2>
-        <ul class="relative z-10 space-y-2.5">
+        <ul class="relative z-10 space-y-1.5">
           {featuredProjects.map((project) => (
             <li>
               <a

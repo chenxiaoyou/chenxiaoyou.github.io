@@ -74,9 +74,9 @@ const jsonLd = {
       window.setTimeout(() => { delete root.dataset.blogPending; }, 1500);
     })();
   </script>
-  <section class="site-container pt-8 pb-6 space-y-6">
+  <section class="site-container page-content space-y-4">
     <!-- Page Masthead (RSS removed) -->
-    <header class="pb-5 border-b border-line space-y-3">
+    <header class="pb-3 border-b border-line space-y-2.5">
       <div class="space-y-2">
         <h1 class="text-display text-ink">
           {t.blogHeading}
@@ -87,7 +87,7 @@ const jsonLd = {
       </div>
 
       <!-- Category Segmented Control + Search -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div
           class="segmented-control blog-filter-control max-w-full"
           role="tablist"
@@ -155,7 +155,7 @@ const jsonLd = {
     </header>
 
     <!-- Post Index -->
-    <div class="space-y-3" id="blog-list">
+    <div class="space-y-2" id="blog-list">
       {posts.map((post) => {
         const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
         const postDesc = lang === "zh" ? post.data.description : post.data.descriptionEn;
@@ -170,9 +170,9 @@ const jsonLd = {
             data-post-category={post.data.category}
             data-post-tags={post.data.tags.join("|")}
             data-post-search={searchIndex}
-            class="precision-card precision-card--interactive block p-4 sm:p-5 no-underline group"
+            class="precision-card precision-card--interactive block px-3 py-2.5 sm:px-4 sm:py-3 no-underline group"
           >
-            <div class="relative z-10 flex flex-col gap-2.5">
+            <div class="relative z-10 flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
                 <span class="font-mono-code font-medium text-accent">
                   {post.data.category}
@@ -201,7 +201,7 @@ const jsonLd = {
       })}
     </div>
 
-    <div id="blog-empty" class="hidden space-y-3 py-10 text-center text-body text-ink-muted">
+    <div id="blog-empty" class="hidden space-y-2 py-6 text-center text-body text-ink-muted">
       <p>{t.blogEmpty}</p>
       <button type="button" id="blog-reset" class="btn-surface">{lang === "zh" ? "清除筛选" : "Clear filters"}</button>
     </div>

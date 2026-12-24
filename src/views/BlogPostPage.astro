@@ -118,8 +118,8 @@ const jsonLd = {
   <!-- Top Reading Progress Bar -->
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
 
-  <article class="site-container pt-7 pb-8">
-    <div class="max-w-[960px] mx-auto space-y-5">
+  <article class="site-container page-content">
+    <div class="max-w-[960px] mx-auto space-y-4">
       <!-- Breadcrumb Navigation (matches BreadcrumbList JSON-LD) -->
       <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
         <ol>
@@ -140,7 +140,7 @@ const jsonLd = {
       </nav>
 
       <!-- Article Header -->
-      <header class="pb-5 border-b border-line space-y-3">
+      <header class="pb-3 border-b border-line space-y-2.5">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta font-mono-code">
           <span class="text-accent">{post.data.category}</span>
           <span class="text-ink-subtle" aria-hidden="true">·</span>
@@ -165,7 +165,7 @@ const jsonLd = {
         </div>
 
         <h1
-          class="text-display text-[clamp(1.75rem,2.6vw+0.85rem,2.5rem)] text-ink"
+          class="text-display text-ink"
           style={`view-transition-name: post-${post.id}`}
         >
           {titleText}
@@ -230,7 +230,7 @@ const jsonLd = {
       ) : null}
 
       <!-- Content + Desktop Sticky TOC -->
-      <div class={tocHeadings.length > 0 ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-10 items-start" : ""}>
+      <div class={tocHeadings.length > 0 ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-6 items-start" : ""}>
         <div class="min-w-0 space-y-6">
           <div
             class="mdx-prose"
@@ -241,7 +241,7 @@ const jsonLd = {
           </div>
 
           <!-- Contribute / Cite / Edit on GitHub -->
-          <div class="article-contribute pt-5 mt-6 border-t border-line flex flex-wrap items-center justify-between gap-3 text-meta">
+          <div class="article-contribute pt-4 mt-5 border-t border-line flex flex-wrap items-center justify-between gap-3 text-meta">
             <span class="text-ink-muted">{t.blogContributeHint}</span>
             <div class="flex flex-wrap items-center gap-3.5 font-mono-code shrink-0">
               <button
@@ -292,13 +292,13 @@ const jsonLd = {
           )}
 
           {relatedProjects.length > 0 ? (
-            <section class="article-related pt-6 mt-7 border-t border-line space-y-3" aria-labelledby="related-projects-heading">
+            <section class="article-related pt-4 mt-5 border-t border-line space-y-2.5" aria-labelledby="related-projects-heading">
               <h2 id="related-projects-heading" class="text-meta font-mono-code font-medium text-ink-subtle">
                 {t.blogRelatedProjects}
               </h2>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {relatedProjects.map((project) => (
-                  <a href={localizePath(`/projects/${project.slug}/`, lang)} class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1.5">
+                  <a href={localizePath(`/projects/${project.slug}/`, lang)} class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1.5">
                     <span class="text-meta font-mono-code text-accent">{lang === "zh" ? project.name : project.nameEn ?? project.name}</span>
                     <span class="text-body font-medium text-ink">{lang === "zh" ? project.roleZh : project.roleEn}</span>
                   </a>
@@ -310,7 +310,7 @@ const jsonLd = {
           <!-- Related Reading -->
           {relatedPosts.length > 0 ? (
             <section
-              class="article-related pt-6 mt-7 border-t border-line space-y-3"
+              class="article-related pt-4 mt-5 border-t border-line space-y-3"
               aria-labelledby="related-reading-heading"
             >
               <h2
@@ -323,7 +323,7 @@ const jsonLd = {
                 {relatedPosts.map((rel) => (
                   <a
                     href={localizePath(`/blog/${rel.id}/`, lang)}
-                    class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1.5"
+                    class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1.5"
                   >
                     <span class="text-meta font-mono-code text-accent">
                       {rel.data.category}
@@ -339,13 +339,13 @@ const jsonLd = {
 
           <!-- Prev / Next Navigation -->
           <nav
-            class="article-pagination pt-6 mt-7 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-3"
+            class="article-pagination pt-4 mt-5 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-3"
             aria-label={t.blogPaginationAria}
           >
             {prevPost ? (
               <a
                 href={localizePath(`/blog/${prevPost.id}/`, lang)}
-                class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1"
+                class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1"
               >
                 <span class="text-meta font-mono-code text-ink-subtle">
                   ← {t.blogPrevPost}
@@ -361,7 +361,7 @@ const jsonLd = {
             {nextPost ? (
               <a
                 href={localizePath(`/blog/${nextPost.id}/`, lang)}
-                class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1 sm:text-right"
+                class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1 sm:text-right"
               >
                 <span class="text-meta font-mono-code text-ink-subtle">
                   {t.blogNextPost} →

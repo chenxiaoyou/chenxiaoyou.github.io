@@ -84,8 +84,8 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="projects"
 >
-  <article class="site-container pt-8 pb-10">
-    <div class="max-w-[920px] mx-auto space-y-7">
+  <article class="site-container page-content">
+    <div class="max-w-[920px] mx-auto space-y-5">
       <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
         <ol>
           <li>
@@ -100,7 +100,7 @@ const jsonLd = {
         </ol>
       </nav>
 
-      <header class="pb-6 border-b border-line space-y-4">
+      <header class="pb-4 border-b border-line space-y-2.5">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-code text-meta">
           <span class="text-accent">{role}</span>
           <span class="text-ink-subtle" aria-hidden="true">·</span>
@@ -117,7 +117,7 @@ const jsonLd = {
         </div>
 
         <h1
-          class="text-display text-[clamp(1.85rem,3vw+0.8rem,2.75rem)] text-ink"
+          class="text-display text-ink"
           style={`view-transition-name: project-${project.slug}`}
         >
           {name}
@@ -127,7 +127,7 @@ const jsonLd = {
           {summary} {detail}
         </p>
 
-        <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code text-ink-muted">
             {project.stack.map((tech) => (
               <span class="inline-flex items-center gap-1.5">
@@ -172,9 +172,9 @@ const jsonLd = {
         <h2 id="project-arch" class="section-heading text-ink">
           {t.projectArchitectureHeading}
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {nodes.map((node, idx) => (
-            <div class="precision-card p-4 sm:p-5 space-y-2">
+            <div class="precision-card p-3 space-y-1.5">
               <div class="relative z-10 flex items-center justify-between gap-2">
                 <h3 class="text-body font-semibold text-ink">{node}</h3>
                 <span class="font-mono-code text-meta tabular text-accent">0{idx + 1}</span>
@@ -194,9 +194,9 @@ const jsonLd = {
         <h2 id="project-tradeoffs" class="section-heading text-ink">
           {t.projectTradeoffsHeading}
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           {tradeoffs.map((item) => (
-            <div class="precision-card p-4 sm:p-5 space-y-2">
+            <div class="precision-card p-3 space-y-1.5">
               <h3 class="relative z-10 text-body font-semibold text-accent">{item.title}</h3>
               <p class="relative z-10 text-meta text-ink-muted leading-relaxed">{item.detail}</p>
             </div>
@@ -209,7 +209,7 @@ const jsonLd = {
         <h2 id="project-outcomes" class="section-heading text-ink">
           {t.projectOutcomesHeading}
         </h2>
-        <ul class="precision-card p-5 space-y-2.5">
+        <ul class="precision-card p-3 space-y-2">
           {outcomes.map((line) => (
             <li class="relative z-10 flex items-start gap-2.5 text-body text-ink-muted">
               <span class="mt-2.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
@@ -221,7 +221,7 @@ const jsonLd = {
 
       <!-- Related Blog Posts -->
       {relatedPosts.length > 0 ? (
-        <section class="pt-6 border-t border-line space-y-3" aria-labelledby="project-posts">
+        <section class="pt-4 border-t border-line space-y-3" aria-labelledby="project-posts">
           <h2 id="project-posts" class="font-mono-code text-meta font-medium text-ink-subtle">
             {t.projectRelatedPostsHeading}
           </h2>
@@ -229,7 +229,7 @@ const jsonLd = {
             {relatedPosts.map((post) => (
               <a
                 href={localizePath(`/blog/${post.id}/`, lang)}
-                class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1.5"
+                class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1.5"
               >
                 <span class="text-meta font-mono-code text-accent">{post.data.category}</span>
                 <span class="text-body font-medium text-ink">
@@ -242,11 +242,11 @@ const jsonLd = {
       ) : null}
 
       <!-- Prev / Next Project Navigation -->
-      <nav class="pt-6 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label={t.projectsBreadcrumb}>
+      <nav class="pt-4 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label={t.projectsBreadcrumb}>
         {prevProject ? (
           <a
             href={localizePath(`/projects/${prevProject.slug}/`, lang)}
-            class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1"
+            class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1"
           >
             <span class="text-meta font-mono-code text-ink-subtle">← {t.projectPrev}</span>
             <span class="text-body font-medium text-ink">
@@ -260,7 +260,7 @@ const jsonLd = {
         {nextProject ? (
           <a
             href={localizePath(`/projects/${nextProject.slug}/`, lang)}
-            class="precision-card precision-card--interactive p-4 no-underline flex flex-col gap-1 sm:text-right"
+            class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1 sm:text-right"
           >
             <span class="text-meta font-mono-code text-ink-subtle">{t.projectNext} →</span>
             <span class="text-body font-medium text-ink">

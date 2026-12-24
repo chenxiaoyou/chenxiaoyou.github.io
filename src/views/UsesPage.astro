@@ -57,7 +57,7 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="uses"
 >
-  <section class="site-container pt-8 pb-10 space-y-6">
+  <section class="site-container page-content space-y-4">
     <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
       <ol>
         <li>
@@ -68,14 +68,14 @@ const jsonLd = {
       </ol>
     </nav>
 
-    <header class="pb-5 border-b border-line space-y-2">
+    <header class="pb-3 border-b border-line space-y-2">
       <h1 class="text-display text-ink">{t.usesHeading}</h1>
       <p class="text-body max-w-2xl text-ink-muted">{t.usesLead}</p>
     </header>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
       {USES_GROUPS.map((group) => (
-        <article class="precision-card p-5 space-y-4">
+        <article class="precision-card p-4 space-y-2.5">
           <div class="relative z-10 space-y-1">
             <h2 class="section-heading text-accent">
               {lang === "zh" ? group.titleZh : group.titleEn}
@@ -86,7 +86,7 @@ const jsonLd = {
           </div>
           <ul class="relative z-10 divide-y divide-line">
             {group.items.map((item) => (
-              <li class="py-2.5 first:pt-1 last:pb-0 space-y-0.5">
+              <li class="py-2 first:pt-1 last:pb-0 space-y-0.5">
                 <div class="text-body font-medium text-ink">{item.name}</div>
                 <p class="text-meta text-ink-muted leading-relaxed">
                   {lang === "zh" ? item.noteZh : item.noteEn}

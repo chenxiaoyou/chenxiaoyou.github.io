@@ -77,11 +77,11 @@
   --font-body: var(--font-sans);
 
   /* Exempted hero H1 & brand wordmark */
-  --text-display: clamp(2.125rem, 3.6vw + 0.95rem, 3.5rem);
+  --text-display: clamp(1.625rem, 1.8vw + 0.9rem, 2.375rem);
   --text-wordmark: 0.9375rem;
 
   /* Strictly 3 body font sizes (all >= 13px / 0.8125rem) */
-  --text-heading: clamp(1.25rem, 0.95vw + 0.9rem, 1.5rem);
+  --text-heading: clamp(1.125rem, 0.7vw + 0.8rem, 1.375rem);
   --text-body: 0.9375rem;
   --text-sm: 0.8125rem;
 
@@ -97,7 +97,7 @@
 
   --container: 1080px;
   --gutter: clamp(18px, 3.5vw, 36px);
-  --nav-h: 58px;
+  --nav-h: 56px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -271,6 +271,10 @@
   padding-inline: var(--gutter);
 }
 
+.page-content {
+  padding-block: clamp(16px, 2vw, 24px) 28px;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -281,9 +285,10 @@
 
 .text-display {
   font-size: var(--text-display);
-  line-height: 1.07;
-  letter-spacing: -0.036em;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .section-heading {
@@ -905,10 +910,6 @@
 }
 
 /* Homepage opening */
-:root:has(.home-hero) {
-  --text-heading: clamp(1.125rem, 0.7vw + 0.8rem, 1.375rem);
-}
-
 @media (min-width: 1024px) {
   :root:has(.home-hero) .site-nav .nav-link {
     font-size: 0.875rem;

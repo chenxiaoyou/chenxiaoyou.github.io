@@ -70,7 +70,7 @@ const jsonLd = {
   navMode="coordinates"
 >
   <link slot="head" rel="preload" as="image" href={film.poster} fetchpriority="high" />
-  <section class="film-watch site-container" aria-labelledby="film-watch-title">
+  <section class="film-watch site-container page-content" aria-labelledby="film-watch-title">
     <header class="film-watch__header">
       <div class="film-watch__rail">
         <a class="film-watch__back" href={`${galleryPath}#film`}><span aria-hidden="true">←</span> {t.coordHeading}</a>
@@ -104,7 +104,7 @@ const jsonLd = {
         </ol>
       </nav>
     </div>
-    <div class="flex flex-wrap gap-3 my-3 text-meta">
+    <div class="flex flex-wrap items-center gap-2 my-2 text-meta">
       <button type="button" class="btn-surface" id="film-watch-share" disabled
         data-copied={lang === "zh" ? "已复制时间点链接" : "Timestamp link copied"}
         data-failed={t.coordCopyFailed}>{lang === "zh" ? "复制当前时间点" : "Copy current timestamp"}</button>
@@ -126,10 +126,10 @@ const jsonLd = {
           ))}
         </ul>
       </section>
-      <section aria-labelledby="making-of" class="mt-6">
+      <section aria-labelledby="making-of" class="mt-4">
         <h2 id="making-of">{lang === "zh" ? "幕后 · 原画与分镜" : "Making of the film"}</h2>
         <p>{lang === "zh" ? "四城原画串起四季。下列分镜按成片时间排列，点击可查看对应城市的地标。" : "Four city illustrations trace the seasons. These storyboard references follow the edit and link to each city’s landmarks."}</p>
-        <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {chapters.map(({ city, label, name }) => (
             <article class="precision-card overflow-hidden">
               <picture>
@@ -248,17 +248,14 @@ const jsonLd = {
     --film-accent: #9de1c6;
     --film-rule: #596660;
     --film-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
-    max-width: 1120px;
-    padding-top: clamp(20px, 3vw, 35px);
-    padding-bottom: clamp(27px, 4vw, 48px);
   }
-  .film-watch__header { margin-bottom: 21px; }
-  .film-watch__rail { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .film-watch__header { margin-bottom: 12px; }
+  .film-watch__rail { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
   .film-watch__back { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; color: var(--ink-muted); font-size: var(--text-sm); }
   .film-watch__back:hover { color: var(--accent); }
   .film-watch__format { font-size: var(--text-sm); color: var(--ink-subtle); white-space: nowrap; }
-  .film-watch h1 { margin: 13px 0 6px; font: 500 clamp(27px, 3.6vw, 47px)/1.2 var(--film-serif); color: var(--ink); }
-  .film-watch__header p { color: var(--ink-muted); font: 400 clamp(15px, 1.8vw, 19px)/1.6 var(--film-serif); }
+  .film-watch h1 { margin: 6px 0 4px; font: 500 var(--text-display)/1.16 var(--film-serif); color: var(--ink); }
+  .film-watch__header p { color: var(--ink-muted); font: 400 var(--text-body)/1.5 var(--film-serif); }
   .film-watch__screen { overflow: hidden; background: var(--film-bg); color: var(--film-ink); border: 1px solid var(--film-rule); border-radius: 9px; }
   .film-watch__stage { position: relative; background: #080e0d; }
   .film-watch__screen video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #080e0d; object-fit: contain; scroll-margin-top: calc(var(--nav-h) + 12px); }
@@ -268,21 +265,18 @@ const jsonLd = {
   .film-watch__screen :focus-visible { outline: 2px solid var(--film-accent); outline-offset: -4px; }
   .film-watch__chapters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
   .film-watch__chapters li + li { border-left: 1px solid var(--film-rule); }
-  .film-watch__chapters a { display: flex; flex-direction: column; gap: 3px; padding: 11px 18px 13px; min-height: 68px; color: var(--film-ink); text-decoration: none; border-top: 2px solid transparent; }
+  .film-watch__chapters a { display: flex; flex-direction: column; gap: 2px; padding: 6px 12px 8px; min-height: 54px; color: var(--film-ink); text-decoration: none; border-top: 2px solid transparent; }
   .film-watch__chapter-time { color: var(--film-muted); font-size: 0.74rem; }
   .film-watch__chapters a:hover, .film-watch__chapters a[aria-current="location"] { color: var(--film-accent); border-top-color: var(--film-accent); background: #1a2522; }
-  .film-watch__notes { max-width: 740px; margin-top: clamp(20px, 3vw, 32px); color: var(--ink-muted); line-height: 1.75; }
-  .film-watch__notes h2 { margin: 22px 0 10px; font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+  .film-watch__notes { max-width: 740px; margin-top: 14px; color: var(--ink-muted); line-height: 1.65; }
+  .film-watch__notes h2 { margin: 14px 0 6px; font-size: 1.125rem; font-weight: 600; color: var(--ink); }
   .film-watch__notes ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
-  .film-watch__notes li { display: grid; grid-template-columns: 75px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+  .film-watch__notes li { display: grid; grid-template-columns: 65px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
   .film-watch__notes a, .film-watch__error a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   .film-watch__error { padding: 10px 0; color: var(--ink-muted); }
   @media (max-width: 540px) {
-    .film-watch__header { margin-bottom: 15px; }
-    .film-watch h1 { margin-top: 8px; }
     .film-watch__chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .film-watch__chapters li:nth-child(odd) { border-left: 0; }
     .film-watch__chapters li:nth-child(n + 3) { border-top: 1px solid var(--film-rule); }
-    .film-watch__chapters a { min-height: 61px; padding: 9px 14px 11px; }
   }
 </style>

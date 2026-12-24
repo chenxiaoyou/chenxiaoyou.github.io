@@ -19,16 +19,16 @@ html[data-blog-pending] footer {
 .mdx-prose {
   max-width: 68ch;
   font-size: var(--text-body);
-  line-height: 1.78;
+  line-height: 1.68;
   color: var(--ink);
 }
 
 .mdx-prose > * + * {
-  margin-top: 1.25rem;
+  margin-top: 0.875rem;
 }
 
 .mdx-prose h2 {
-  margin-top: 2.5rem;
+  margin-top: 1.75rem;
   font-size: var(--text-heading);
   font-weight: 600;
   letter-spacing: -0.025em;
@@ -38,7 +38,7 @@ html[data-blog-pending] footer {
 }
 
 .mdx-prose h3 {
-  margin-top: 1.75rem;
+  margin-top: 1.25rem;
   font-size: var(--text-body);
   font-weight: 600;
   color: var(--ink);
@@ -145,7 +145,7 @@ html[data-blog-pending] footer {
 
 .mdx-prose th,
 .mdx-prose td {
-  padding: 0.6rem 0.85rem;
+  padding: 0.45rem 0.65rem;
   text-align: left;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
@@ -339,7 +339,7 @@ html[data-blog-pending] footer {
 }
 
 .mdx-prose pre {
-  padding: 1rem 1.15rem;
+  padding: 0.75rem 1.15rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   overflow-x: auto;
@@ -419,8 +419,8 @@ html[data-blog-pending] footer {
 /* Article Table of Contents (Desktop Sticky & Mobile Collapsible) */
 .article-toc {
   position: sticky;
-  top: calc(var(--nav-h) + 28px);
-  padding-left: 1rem;
+  top: calc(var(--nav-h) + 20px);
+  padding-left: 0.75rem;
   border-left: 1px solid var(--border);
 }
 
@@ -458,7 +458,7 @@ html[data-blog-pending] footer {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background-color: var(--surface);
-  padding: 0.75rem 1rem;
+  padding: 0.625rem 0.75rem;
 }
 
 .article-toc-mobile__summary {

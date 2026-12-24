@@ -24,8 +24,8 @@ const sections = [
 ---
 
 <BaseLayout {lang} title={title} {description} canonicalBasePath="/lab/" navMode="none">
-  <div class="site-container max-w-[980px] py-9 space-y-9">
-    <header class="space-y-3 border-b border-line pb-5">
+  <div class="site-container page-content max-w-[980px] space-y-6">
+    <header class="space-y-2.5 border-b border-line pb-3">
       <h1 class="text-display">{title}</h1>
       <p class="text-body text-ink-muted">{description}</p>
       <nav class="flex flex-wrap gap-3 text-meta">
@@ -39,11 +39,11 @@ const sections = [
       <h2 class="section-heading">{zh ? "故障案例档案" : "Failure case archive"}</h2>
       <p class="text-meta text-ink-muted">{zh ? "两个可复现的模拟故障。" : "Two reproducible simulated failures."}</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <article class="precision-card p-4 space-y-2">
+        <article class="precision-card p-3 space-y-2">
           <h3 class="font-medium">{zh ? "接口成功，订单缺少币种" : "Successful response, missing order currency"}</h3>
           <p class="text-meta">{zh ? "状态码检查通过后，比对响应字段。恢复 currency 字段，再用同一份样例复跑契约检查。" : "After the HTTP status passes, compare the response fields. Restore currency and rerun the contract check with the same fixture."}</p>
         </article>
-        <article class="precision-card p-4 space-y-2">
+        <article class="precision-card p-3 space-y-2">
           <h3 class="font-medium">{zh ? "功能正确，尾延迟超出预算" : "Valid response, tail latency over budget"}</h3>
           <p class="text-meta">{zh ? "记录样本窗口及 p99，按接口区分变慢的路径。样例把 p99 恢复到 200 ms，门禁才重新放行。" : "Record the sample window and p99 for the affected route. The fixture restores p99 to 200 ms to demonstrate a passing rerun."}</p>
         </article>
@@ -56,11 +56,11 @@ const sections = [
     <section id="decisions" class="space-y-3">
       <h2 class="section-heading">{zh ? "工程决策日志" : "Engineering decision log"}</h2>
       <dl class="space-y-3">
-        <div class="precision-card p-4">
+        <div class="precision-card p-3">
           <dt class="font-medium">{zh ? "用原生脚本支持交互" : "Use native browser APIs for interactions"}</dt>
           <dd class="text-meta mt-1">{zh ? "文章、作品和地标可静态访问。用构建检查限制每个关键页面引用的脚本大小。" : "Articles, projects and landmarks work as static routes. Build checks cap the scripts referenced by key pages."}</dd>
         </div>
-        <div class="precision-card p-4">
+        <div class="precision-card p-3">
           <dt class="font-medium">{zh ? "保存语言和浏览状态" : "Preserve language and browsing state"}</dt>
           <dd class="text-meta mt-1">{zh ? "每种语言有独立地址。筛选和视频时间可分享，坐标用静态地标路径。" : "Languages have their own URLs. Filters and playback time are shareable, and landmarks use static paths."}</dd>
         </div>

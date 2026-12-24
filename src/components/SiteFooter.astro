@@ -11,9 +11,9 @@ const { lang = "zh" } = Astro.props;
 const t = translations[lang];
 ---
 
-<footer class="border-t border-line bg-bg-elevated mt-6 sm:mt-8">
-  <div class="site-container py-5 sm:py-6">
-    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-5 gap-y-3">
+<footer class="border-t border-line bg-bg-elevated mt-4">
+  <div class="site-container py-3">
+    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2">
       <div class="order-1 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span
           class="w-5 h-5 rounded-[5px] flex items-center justify-center font-mono-code text-[12px] font-bold bg-btn-bg text-btn-ink"
@@ -27,7 +27,7 @@ const t = translations[lang];
       </div>
 
       <nav
-        class="order-3 sm:order-2 w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-x-5 gap-y-2 text-meta"
+        class="order-3 sm:order-2 w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-meta"
         aria-label={t.footerNavAria}
       >
         <a
