@@ -1,5 +1,5 @@
 ---
-import "@/styles/coordinates.css";
+import coordinatesCss from "@/styles/coordinates.css?inline";
 import MapIcon from "feather-icons/dist/icons/map.svg";
 import ChevronLeft from "feather-icons/dist/icons/chevron-left.svg";
 import ChevronRight from "feather-icons/dist/icons/chevron-right.svg";
@@ -173,6 +173,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
   jsonLd={pageMeta.jsonLd}
   navMode="coordinates"
 >
+  <style slot="head" is:inline set:html={coordinatesCss}></style>
   <link slot="head" rel="preload" as="image" type="image/avif" media={phoneMedia}
     href={firstPhoneImage} fetchpriority="high" />
   <link slot="head" rel="preload" as="image" type="image/avif" media={`not all and ${phoneMedia}`}

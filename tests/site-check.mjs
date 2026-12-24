@@ -403,6 +403,8 @@ expect(!astroPostMdx.includes("RSS") && !astroPostMdx.includes("⌘K") && !astro
 // Preserved /coordinates/ verification
 expect(coordinatesView.includes("map-flow-arrow") && coordinatesView.includes("animateMotion"), "coordinates view should render map route arrows");
 for (const html of [distCoordinates, distCoordinatesEn]) {
+  const inlineStyles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)];
+  expect(inlineStyles.some(([, css]) => css.includes(".coord-workbench") && css.includes(".coord-film")), "the gallery layout should render even if external stylesheets fail to load");
   expect((html.match(/class="landmark-row__trigger"/g) || []).length === 12, "all twelve landmarks should be in static HTML");
   expect(html.includes('aria-controls="coord-map"') && html.includes('aria-valuenow="0"'), "map toggle and initial tour progress must be accessible");
   expect(/<button[^>]*id="coord-copy-link"[^>]*disabled/.test(html) && coordinatesCss.includes(".coord-copy-link:disabled { visibility: hidden; }"), "the copy control should reserve its layout before JavaScript enables it");
