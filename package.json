@@ -34,7 +34,7 @@
     "feather-icons": "^4.29.2",
     "lighthouse": "13.9.1",
     "puppeteer-core": "26.3.0",
-    "typescript": "^5.9.0"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@astrojs/language-server": "2.15.4"
