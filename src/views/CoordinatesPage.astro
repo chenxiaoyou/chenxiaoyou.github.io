@@ -391,7 +391,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
           </ul>
         </div>
 
-        <!-- RIGHT COLUMN: Sticky Interactive Geographic Map -->
+        <!-- Right column: Interactive geographic map -->
         <aside class="coord-map-aside" id="coord-map">
           <div class="coord-map-card">
             <div class="coord-map-card__head">
@@ -435,12 +435,6 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                       <path id={leg.id} d={leg.d} />
                     ))}
                   </defs>
-
-                  <g class="map-compass" transform="translate(46, 52)">
-                    <line x1="0" y1="18" x2="0" y2="-14" class="map-compass__stem" />
-                    <path d="M-5 -6 L0 -16 L5 -6" class="map-compass__head" />
-                    <text x="0" y="34" text-anchor="middle" class="map-compass__n">N</text>
-                  </g>
 
                   <line id="coord-xhair-h" x1="0" y1={initialCity.mapY} x2="800" y2={initialCity.mapY} class="map-crosshair" />
                   <line id="coord-xhair-v" x1={initialCity.mapX} y1="0" x2={initialCity.mapX} y2="920" class="map-crosshair" />
@@ -521,6 +515,11 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                   </a>
                 ))}
               </div>
+              <svg class="map-compass" viewBox="-10 -18 20 54" aria-hidden="true">
+                <line x1="0" y1="18" x2="0" y2="-14" class="map-compass__stem" />
+                <path d="M-5 -6 L0 -16 L5 -6" class="map-compass__head" />
+                <text x="0" y="34" text-anchor="middle" class="map-compass__n">N</text>
+              </svg>
             </div>
 
             <div class="coord-map-card__foot">
