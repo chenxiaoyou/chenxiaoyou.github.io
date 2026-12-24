@@ -2,6 +2,7 @@
 import Replay from "feather-icons/dist/icons/rotate-cw.svg";
 import Arrow from "feather-icons/dist/icons/arrow-right.svg";
 import ReturnArrow from "feather-icons/dist/icons/chevron-up.svg";
+import Passed from "feather-icons/dist/icons/check-circle.svg";
 import Check from "feather-icons/dist/icons/disc.svg";
 import Blocked from "feather-icons/dist/icons/x-circle.svg";
 import Pending from "feather-icons/dist/icons/circle.svg";
@@ -14,6 +15,7 @@ export interface Props {
 
 const { lang = "zh" } = Astro.props;
 const t = translations[lang];
+const zh = lang === "zh";
 const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
 const icons = [Check, Blocked, Pending];
 ---
@@ -22,25 +24,27 @@ const icons = [Check, Blocked, Pending];
   class="workbench"
   data-workbench
   data-phase="blocked"
-  data-stage-status-1={t.wbStage1Status}
-  data-stage-status-2={t.wbStage2Status}
-  data-stage-status-3={t.wbStage3Status}
+  data-stage-status-1={zh ? "校验订单响应和延迟预算" : "Check the order response and latency budget"}
+  data-schema={zh ? "订单响应缺少 currency 字段" : "Order response is missing currency"}
+  data-latency={zh ? "p99 276 ms，超过 250 ms 预算" : "p99 276 ms exceeds the 250 ms budget"}
+  data-blocked={t.wbStage3Status}
+  data-fixed={zh ? "修复已应用，可以重新验证" : "Fix applied. Rerun the gate to verify it."}
+  data-passed={zh ? "契约与延迟校验通过，已发布" : "Contract and latency checks passed. Released."}
   aria-labelledby="wb-heading"
 >
   <header>
     <h2 id="wb-heading">{t.wbTitle}</h2>
-    <button type="button" data-replay>
-      {t.wbRunAgain} <Replay width="1em" height="1em" aria-hidden="true" />
-    </button>
+    <span class="text-meta text-ink-muted">{zh ? "模拟场景" : "Simulation"}</span>
   </header>
   <div class="pipeline">
     <div class="stages">
       {stages.map((title, idx) => {
         const Icon = icons[idx];
         return (
-          <button type="button" aria-pressed={String(idx === 1)} data-wb-stage={idx + 1}>
+          <button type="button" aria-pressed={idx === 1} data-wb-stage={idx + 1} disabled>
             {title}
-            <Icon class="node" stroke-width="1.6" aria-hidden="true" />
+            <Icon class="node node--idle" stroke-width="1.6" aria-hidden="true" />
+            <Passed class="node node--passed" stroke-width="1.6" aria-hidden="true" />
           </button>
         );
       })}
@@ -54,9 +58,22 @@ const icons = [Check, Blocked, Pending];
       {["0s", "10s", "20s", "30s"].map((time) => <span>{time}</span>)}
     </div>
   </div>
+  <div class="workbench-controls flex flex-wrap items-center gap-x-3 gap-y-1 text-meta" data-wb-controls>
+    <label>
+      {zh ? "故障" : "Fault"}
+      <select class="ml-1 rounded border border-line bg-bg px-2 min-h-10" data-wb-fault disabled>
+        <option value="schema">{zh ? "字段缺失" : "Missing field"}</option>
+        <option value="latency">{zh ? "延迟超标" : "Latency spike"}</option>
+      </select>
+    </label>
+    <button type="button" data-wb-fix disabled>{zh ? "应用修复" : "Apply fix"}</button>
+    <button type="button" data-replay disabled>
+      {zh ? "运行门禁" : "Run gate"} <Replay width="1em" height="1em" aria-hidden="true" />
+    </button>
+  </div>
   <footer>
-    <span role="status" class="font-mono-code">{t.wbStage2Status}</span>
-    <a href={localizePath("/blog/ci-quality-gate-as-a-product/", lang)}>
+    <span role="status" class="font-mono-code">{zh ? "订单响应缺少 currency 字段" : "Order response is missing currency"}</span>
+    <a href={localizePath("/lab/#release-gate", lang)}>
       {t.wbDesign} <Arrow width="1.1em" height="1.1em" aria-hidden="true" />
     </a>
   </footer>
@@ -64,22 +81,61 @@ const icons = [Check, Blocked, Pending];
 
 <script>
   import { prefersReducedMotion } from "@/lib/theme";
+  import { checkRelease, releaseFixtures } from "@/lib/release-gate";
 
   document.querySelectorAll<HTMLElement>("[data-workbench]").forEach((root) => {
     const buttons = root.querySelectorAll<HTMLButtonElement>("[data-wb-stage]");
+    const fault = root.querySelector<HTMLSelectElement>("[data-wb-fault]")!;
+    const fix = root.querySelector<HTMLButtonElement>("[data-wb-fix]")!;
+    const run = root.querySelector<HTMLButtonElement>("[data-replay]")!;
     const status = root.querySelector<HTMLElement>('[role="status"]')!;
+    let fixed = false;
     let timer: number;
-    const show = (stage: string, phase = "blocked") => {
-      clearTimeout(timer);
-      root.dataset.phase = phase;
+    let result: ReturnType<typeof checkRelease> = "schema";
+    const selectedFault = () => fault.value === "schema" ? "schema" : "latency";
+    const show = (stage: string) => {
+      const phase = root.dataset.phase;
+      const message = stage === "1" ? root.dataset.stageStatus1
+        : phase === "fixed" ? root.dataset.fixed
+        : result === "pass" ? root.dataset.passed
+        : stage === "2" ? root.dataset[result] : root.dataset.blocked;
+      status.textContent = message ?? "";
       buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.wbStage === stage)));
-      status.textContent = root.getAttribute(`data-stage-status-${stage}`);
     };
-    buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.wbStage!)));
-    root.querySelector("[data-replay]")?.addEventListener("click", () => {
-      if (prefersReducedMotion()) return show("2");
-      show("1", "checking");
-      timer = window.setTimeout(() => show("2"), 1200);
+    const finish = () => {
+      result = checkRelease(releaseFixtures[fixed ? "healthy" : selectedFault()]);
+      root.dataset.phase = result === "pass" ? "passed" : "blocked";
+      run.disabled = false;
+      fix.disabled = fixed;
+      show(result === "pass" ? "3" : "2");
+    };
+
+    fault.disabled = false;
+    fix.disabled = false;
+    run.disabled = false;
+    buttons.forEach((button) => {
+      button.disabled = false;
+      button.addEventListener("click", () => show(button.dataset.wbStage!));
+    });
+    fault.addEventListener("change", () => {
+      window.clearTimeout(timer);
+      fixed = false;
+      finish();
+    });
+    fix.addEventListener("click", () => {
+      fixed = true;
+      fix.disabled = true;
+      root.dataset.phase = "fixed";
+      run.focus();
+      show("2");
+    });
+    run.addEventListener("click", () => {
+      root.dataset.phase = "checking";
+      fix.disabled = true;
+      run.disabled = true;
+      show("1");
+      if (prefersReducedMotion()) finish();
+      else timer = window.setTimeout(finish, 1200);
     });
   });
 </script>

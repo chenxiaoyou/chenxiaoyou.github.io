@@ -30,3 +30,23 @@ def test_checkout_contract_guard(api_client, case):
 ## Making Failure Reports Self-Diagnosing
 
 Every blocking failure should attach **the request snapshot, sanitized context, Trace ID, and minimal reproduction command**. When an engineer can pinpoint the root cause within 30 seconds, the quality gate stops feeling like friction and becomes the team's most trusted safety net.
+
+<h2 id="gate-fixture">Reproduce a simulated block</h2>
+
+The sample order response is missing its `currency` field. The HTTP request still succeeds, but the gate blocks the release at the contract check. A second fixture keeps the fields intact and sets p99 to 276 ms so we can exercise a separate latency budget of 250 ms. These are fixture values.
+
+Run the command below from the repository with Node 24. It asserts the expected outcome of all three paths.
+
+```sh title="Terminal"
+node --input-type=module -e '
+  import assert from "node:assert/strict";
+  import { checkRelease, releaseFixtures } from "./src/lib/release-gate.ts";
+  assert.equal(checkRelease(releaseFixtures.schema), "schema");
+  assert.equal(checkRelease(releaseFixtures.latency), "latency");
+  assert.equal(checkRelease(releaseFixtures.healthy), "pass");
+'
+```
+
+Start with the failure class, then compare the observed and expected values. The repaired fixture restores a valid currency and a p99 of 200 ms. Rerunning the same checks is what confirms the release can proceed.
+
+[Inspect the simulated gate report](/en/lab/#release-gate) · [See the source of the check](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/src/lib/release-gate.ts)

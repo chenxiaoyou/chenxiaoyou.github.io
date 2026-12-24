@@ -376,27 +376,30 @@ const staticCards = [
   },
 ];
 
-for (const card of staticCards) {
-  await writeCard(card.file, card.spec);
+const selectedPosts = new Set(process.argv.slice(2));
+if (!selectedPosts.size) {
+  for (const card of staticCards) {
+    await writeCard(card.file, card.spec);
+  }
+
+  await writeCoordinatesCard("coordinates-zh.jpg", {
+    badge: "chenxiaoyou.com/coordinates",
+    category: "Four Seasons",
+    title: "人生的坐标",
+    description: "四座城市，四季光影。手绘原画与交互式人生路线图。",
+    route: "扬州 · 春 → 南京 · 秋 → 北京 · 冬 → 苏州 · 夏",
+    meta: "辰小右 · www.chenxiaoyou.com",
+  });
+
+  await writeCoordinatesCard("coordinates-en.jpg", {
+    badge: "chenxiaoyou.com/en/coordinates",
+    category: "Four Seasons",
+    title: "The Coordinates of Life",
+    description: "Four cities across four seasons: painted landmarks on an interactive route map.",
+    route: "Yangzhou → Nanjing → Beijing → Suzhou",
+    meta: "Chen Xiaoyou · www.chenxiaoyou.com",
+  });
 }
-
-await writeCoordinatesCard("coordinates-zh.jpg", {
-  badge: "chenxiaoyou.com/coordinates",
-  category: "Four Seasons",
-  title: "人生的坐标",
-  description: "四座城市，四季光影。手绘原画与交互式人生路线图。",
-  route: "扬州 · 春 → 南京 · 秋 → 北京 · 冬 → 苏州 · 夏",
-  meta: "辰小右 · www.chenxiaoyou.com",
-});
-
-await writeCoordinatesCard("coordinates-en.jpg", {
-  badge: "chenxiaoyou.com/en/coordinates",
-  category: "Four Seasons",
-  title: "The Coordinates of Life",
-  description: "Four cities across four seasons: painted landmarks on an interactive route map.",
-  route: "Yangzhou → Nanjing → Beijing → Suzhou",
-  meta: "Chen Xiaoyou · www.chenxiaoyou.com",
-});
 
 const postFiles = readdirSync(blogDir)
   .filter((f) => /\.(md|mdx)$/i.test(f))
@@ -404,16 +407,16 @@ const postFiles = readdirSync(blogDir)
 
 for (const file of postFiles) {
   const slug = parse(file).name;
+  if (selectedPosts.size && !selectedPosts.has(slug)) continue;
   const fm = parseFrontmatter(readFileSync(join(blogDir, file), "utf8"));
   const dateStr = fm.pubDate ? fm.pubDate.slice(0, 10) : "";
-  const readTime = fm.readTime || "5";
 
   await writeCard(`blog-${slug}-zh.png`, {
     badge: "chenxiaoyou.com/blog",
     category: fm.category || "Article",
     title: fm.title || slug,
     description: fm.description || "",
-    meta: `辰小右 · ${dateStr} · ${readTime} 分钟阅读`,
+    meta: `辰小右 · ${dateStr}`,
   });
 
   await writeCard(`blog-${slug}-en.png`, {
@@ -421,6 +424,6 @@ for (const file of postFiles) {
     category: fm.category || "Article",
     title: fm.titleEn || fm.title || slug,
     description: fm.descriptionEn || fm.description || "",
-    meta: `Chen Xiaoyou · ${dateStr} · ${readTime} min read`,
+    meta: `Chen Xiaoyou · ${dateStr}`,
   });
 }

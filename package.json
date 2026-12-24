@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "postbuild": "node scripts/build-quality-report.mjs",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
-    "check": "ASTRO_TELEMETRY_DISABLED=1 astro sync && tsc --noEmit",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
     "test": "npm run build && node tests/site-check.mjs",
     "images:optimize": "node scripts/optimize-images.mjs",
     "og:generate": "node scripts/generate-og.mjs",
     "audit:lh": "node scripts/lighthouse-check.mjs",
+    "test:browser": "node tests/browser-check.mjs",
     "audit:a11y": "node scripts/a11y-check.mjs",
     "seo:indexnow": "node scripts/indexnow-ping.mjs"
   },
@@ -33,5 +35,8 @@
     "lighthouse": "13.9.1",
     "puppeteer-core": "26.3.0",
     "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.15.4"
   }
 }

@@ -1,9 +1,6 @@
-import { spawn } from "node:child_process";
 import axe from "axe-core";
-import { launch } from "chrome-launcher";
-import puppeteer from "puppeteer-core";
+import { withBrowserPreview } from "./browser-preview.mjs";
 
-const PORT = 4323;
 const ROUTES = [
   "/",
   "/en/",
@@ -17,43 +14,40 @@ const ROUTES = [
   "/en/coordinates/film/",
   "/coordinates/nanjing/",
   "/en/coordinates/suzhou/jinji-lake/",
+  "/lab/",
+  "/quality/",
 ];
 
-const server = spawn(process.execPath, ["node_modules/astro/astro.js", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
-  env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" },
-  stdio: "ignore",
-});
+const scenarios = [
+  { width: 1280, height: 900, color: "light", motion: "reduce", routes: ROUTES },
+  { width: 390, height: 844, color: "dark", motion: "no-preference", routes: ["/", "/en/", "/blog/", "/projects/ai-eval-practice/", "/coordinates/", "/en/coordinates/film/", "/lab/", "/quality/"] },
+];
 
-let chrome;
-let browser;
-try {
-  await new Promise((r) => setTimeout(r, 1500));
-  // Use the installed Chrome via DevTools, so no version-coupled ChromeDriver is needed.
-  chrome = await launch({ chromeFlags: ["--headless=new", "--no-sandbox", "--disable-gpu"] });
-  browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${chrome.port}` });
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
-  await page.emulateMediaFeatures([
-    { name: "prefers-color-scheme", value: "light" },
-    { name: "prefers-reduced-motion", value: "reduce" },
-  ]);
+await withBrowserPreview(4323, async (browser, origin) => {
   let failures = 0;
-  for (const route of ROUTES) {
-    const response = await page.goto(`http://127.0.0.1:${PORT}${route}`, { waitUntil: "load" });
-    if (!response?.ok()) throw new Error(`Could not load ${route}`);
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(axe.source);
-    const result = await page.evaluate(() => window.axe.run());
-    console.log(`axe ${route}: ${result.violations.length} violations`);
-    for (const violation of result.violations) {
-      console.error(`${violation.id}: ${violation.help}`);
-      for (const node of violation.nodes) console.error(`  ${node.target.join(" ")} ${node.failureSummary}`);
+  for (const { width, height, color, motion, routes } of scenarios) {
+    const context = await browser.createBrowserContext();
+    const page = await context.newPage();
+    await page.setViewport({ width, height });
+    await page.emulateMediaFeatures([
+      { name: "prefers-color-scheme", value: color },
+      { name: "prefers-reduced-motion", value: motion },
+    ]);
+    for (const route of routes) {
+      const response = await page.goto(origin + route, { waitUntil: "load" });
+      if (response && !response.ok()) throw new Error(`Could not load ${route} (HTTP ${response.status()})`);
+      await page.waitForSelector("main h1");
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(axe.source);
+      const result = await page.evaluate(() => window.axe.run());
+      console.log(`axe ${width}px ${color} ${route}: ${result.violations.length} violations`);
+      for (const violation of result.violations) {
+        console.error(`${violation.id}: ${violation.help}`);
+        for (const node of violation.nodes) console.error(`  ${node.target.join(" ")} ${node.failureSummary}`);
+      }
+      failures += result.violations.length;
     }
-    failures += result.violations.length;
+    await context.close();
   }
   if (failures) process.exitCode = 1;
-} finally {
-  await browser?.disconnect();
-  await chrome?.kill();
-  server.kill("SIGTERM");
-}
+});

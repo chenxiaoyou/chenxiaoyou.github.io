@@ -4,10 +4,16 @@ titleEn: "Astro 5 Without Client Frameworks: Zero CLS on a Personal Site"
 description: "记录个人主页迁移到 Astro 5, Tailwind CSS v4 与 MDX 的核心决策: 纯 CSS 交互, 原生 TypeScript 控制器, 字体子集自托管与静态双语方案."
 descriptionEn: "Engineering notes from building a personal homepage with Astro 5, Tailwind CSS v4, and MDX: pure CSS controls, vanilla TypeScript controllers, subsetted fonts, and static bilingual routing."
 pubDate: 2026-09-04
-updatedDate: 2026-12-19
+updatedDate: 2026-12-24
+revisions:
+  - date: 2026-12-24
+    zh: "补充从构建产物测量脚本预算的方法。"
+    en: "Added the method for measuring the JavaScript budget from build artifacts."
+  - date: 2026-12-19
+    zh: "更新坐标页原生控制器与静态站架构说明。"
+    en: "Updated the notes on the native Coordinates controller and static site architecture."
 category: "Full-Stack"
-tags: ["Astro", "Tailwind CSS", "Performance", "CLS"]
-readTime: 6
+tags: ["Astro", "Tailwind CSS", "Performance", "CLS", "Engineering Productivity"]
 featured: true
 ---
 
@@ -41,3 +47,11 @@ Astro 5 的核心优势在于**默认零客户端 JavaScript**. 导航栏, 个�
 ## MDX 内容集合的长期维护优势
 
 使用 Astro 5 的 `glob()` Content Layer 后, 每篇文章只需要在 `src/content/blog/` 与 `src/content/blog-en/` 下新增对应的 `.mdx` 文件. Schema 会在构建期自动校验标题, 日期, 分类与阅读时长, 并同步生成中英文静态文章页, JSON-LD 结构化数据, `sitemap` 以及面向 AI 搜索的 `/llms.txt`.
+
+## 用构建产物核对脚本预算
+
+在 2026 年 12 月的一次构建里，首页 HTML 引用的外部 JavaScript 合计约 5 KiB gzip。这个数字用于追踪首屏脚本体积。坐标页的灯箱与明信片在打开时才加载，也各有单独的交互验证。
+
+统计方法很简单：先从构建后的 HTML 找出引用的脚本并去重，再把脚本逐个 gzip 后求和。用同一方法可比较两个提交之间的变化。查看性能时，还要结合浏览器里的加载时序与布局位移。
+
+[查看当前构建的实测数据](/quality/) · [查看统计脚本](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/scripts/build-quality-report.mjs)

@@ -1,6 +1,7 @@
 ---
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
+import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
@@ -17,13 +18,7 @@ export interface Props {
 
 const { lang, tag, slug, posts, allTags } = Astro.props;
 const t = translations[lang];
-
-function formatDate(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+const enById = lang === "en" ? await getBlogTranslations() : undefined;
 
 const pageTitle = `#${tag} | ${t.pageTitleBlog}`;
 const pageDesc = `${t.blogTagDescPrefix} #${tag}`;
@@ -112,7 +107,7 @@ const jsonLd = {
                 <span class="font-mono-code tabular text-ink-subtle">
                   <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
                   <span aria-hidden="true"> · </span>
-                  <span>{post.data.readTime}</span>{" "}
+                  <span>{articleMetrics(enById?.get(post.id)?.body ?? post.body).readTime}</span>{" "}
                   <span>{t.blogReadTimeSuffix}</span>
                 </span>
               </div>
@@ -129,7 +124,7 @@ const jsonLd = {
     <div class="pt-5 border-t border-line space-y-2.5">
       <h2 class="font-mono-code text-meta text-ink-subtle">{t.blogAllTagsHeading}</h2>
       <div class="flex flex-wrap gap-2">
-        {allTags.map((group) => (
+        {allTags.filter((group) => group.posts.length > 1).map((group) => (
           <a
             href={localizePath(`/blog/tag/${group.slug}/`, lang)}
             class:list={["blog-tag", group.slug === slug && "border-accent text-accent"]}

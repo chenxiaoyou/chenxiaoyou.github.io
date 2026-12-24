@@ -12,7 +12,12 @@ const blog = defineCollection({
     updatedDate: z.coerce.date().optional(),
     category: z.enum(["AI Engineering", "Full-Stack", "Quality"]),
     tags: z.array(z.string()).default([]),
-    readTime: z.number().int().positive(),
+    series: z.literal("coding-agent").optional(),
+    revisions: z.array(z.object({
+      date: z.coerce.date(),
+      zh: z.string(),
+      en: z.string(),
+    })).default([]),
     featured: z.boolean().optional().default(false),
   }),
 });

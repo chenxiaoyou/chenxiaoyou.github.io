@@ -955,7 +955,7 @@
   --fault: #bc411c;
   --warning: #894600;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
   padding-inline: clamp(16px, 2.4vw, 34px);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
@@ -1038,6 +1038,15 @@
     transform: translateX(-50%);
     pointer-events: none;
   }
+  .node--passed,
+  &[data-phase="passed"] .node--idle { display: none; }
+  &[data-phase="passed"] .node--passed { display: block; color: var(--cyan); }
+  &[data-phase="passed"] .rail line { stroke: var(--cyan); }
+  &:is([data-phase="checking"], [data-phase="fixed"]) .stages button:nth-child(2) .node line,
+  &[data-phase="passed"] .rail path,
+  &[data-phase="passed"] .return-arrow { visibility: hidden; }
+  .workbench-controls button { color: var(--cyan); }
+  .workbench-controls button:disabled { color: var(--ink-subtle); cursor: default; }
   &[data-phase="checking"] .rail line {
     stroke: var(--cyan);
     stroke-dasharray: 600;

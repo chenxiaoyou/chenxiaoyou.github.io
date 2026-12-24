@@ -4,9 +4,13 @@ titleEn: "Tracing Every RAG Retrieval with Langfuse: From Guesswork to Regressio
 description: "在拆解 mewhelp 知识库助手的过程中, 如何把切片, 向量召回与生成阶段全链路接入 Langfuse, 并建立可重复的效果回归集."
 descriptionEn: "Instrumenting chunking, semantic recall, and grounded generation in mewhelp with Langfuse to turn prompt tweaking into measurable quality regression."
 pubDate: 2025-12-10
+updatedDate: 2026-12-24
+revisions:
+  - date: 2026-12-24
+    zh: "增加逐场景对比的评测样例。"
+    en: "Added a per-case evaluation comparison."
 category: "AI Engineering"
-tags: ["RAG", "Langfuse", "Evaluation", "Observability"]
-readTime: 8
+tags: ["RAG", "Langfuse", "Evaluation", "Observability", "AI Engineering"]
 ---
 
 调试 RAG 系统最容易陷入的陷阱是"凭体感改 Prompt": 今天调高了 `top_k`, 发现样例 A 回答变好了, 却不知道样例 B 因为上下文噪声增加悄悄退化了.
@@ -38,3 +42,11 @@ with langfuse.trace(name="rag-query", input={"question": query}) as trace:
 3. **End-to-End Latency**: 检索与首字输出延迟是否在预算内.
 
 把评测脚本接进版本发布前检查, RAG 迭代就不再是黑盒碰运气, 而是一套可量化, 可回滚的标准工程流程.
+
+## 把回归测试的做法带进 AI 评测
+
+接口回归通常有明确的预期结果。RAG 系统也有可以确定性校验的边界，例如有没有引用、引用 ID 是否在召回列表内、空结果时是否提示缺少证据。需要判断回答质量时，再看答案是否忠实于证据片段，并抽查评判不一致的样例。
+
+实验室的模拟评测复用了同一份场景清单。两个版本都通过 3 条中的 2 条，候选版修复了来源引用，却在空检索场景退化。保留逐条结果和稳定的场景 ID，才能让人从评测结果回到对应的检索记录。
+
+[查看样例评测，筛出回归场景](/lab/#evaluation)

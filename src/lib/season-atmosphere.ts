@@ -97,14 +97,15 @@ export function createSeasonAtmosphere(
   let paused = false;
   let width = window.innerWidth;
   let height = window.innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const lowPower = navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4;
+  let dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 2);
   let rafId = 0;
   let lastTime = 0;
 
   const countForSeason = (s: SeasonId) => {
-    const mobileScale = width < 640 ? 0.55 : 1;
+    const scale = lowPower || width < 640 ? 0.55 : 1;
     const base = s === "beijing" ? 36 : s === "suzhou" ? 26 : 22;
-    return Math.round(base * mobileScale);
+    return Math.round(base * scale);
   };
 
   let particles: Particle[] = [];
@@ -118,7 +119,7 @@ export function createSeasonAtmosphere(
   const resize = () => {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

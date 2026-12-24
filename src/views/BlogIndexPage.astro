@@ -1,10 +1,12 @@
 ---
 import "@/styles/blog.css";
 import { getCollection } from "astro:content";
+import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
+import { collectTagGroups } from "@/lib/tags";
 
 export interface Props {
   lang: Lang;
@@ -12,19 +14,14 @@ export interface Props {
 
 const { lang } = Astro.props;
 const t = translations[lang];
+const enById = lang === "en" ? await getBlogTranslations() : undefined;
 
 const posts = (await getCollection("blog")).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 
+const topics = collectTagGroups(posts).filter((group) => group.posts.length > 1);
 const categories = ["All", "AI Engineering", "Full-Stack", "Quality"] as const;
-
-function formatDate(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 const pageUrl = new URL(localizePath("/blog/", lang), SITE_META.siteUrl).toString();
 const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
@@ -131,6 +128,14 @@ const jsonLd = {
         </div>
       </div>
 
+      {topics.length > 0 && (
+        <nav class="flex flex-wrap items-center gap-2 text-meta" aria-label={lang === "zh" ? "技术主题" : "Technical topics"}>
+          {topics.map(({ slug, tag }) => (
+            <a class="blog-tag" href={localizePath(`/blog/tag/${slug}/`, lang)}>{tag}</a>
+          ))}
+        </nav>
+      )}
+
       <div
         id="blog-active-tag"
         class="blog-active-tag"
@@ -175,7 +180,7 @@ const jsonLd = {
                 <span class="font-mono-code tabular text-ink-subtle">
                   <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
                   <span aria-hidden="true"> · </span>
-                  <span>{post.data.readTime}</span>{" "}
+                  <span>{articleMetrics(enById?.get(post.id)?.body ?? post.body).readTime}</span>{" "}
                   <span>{t.blogReadTimeSuffix}</span>
                 </span>
               </div>
@@ -196,12 +201,10 @@ const jsonLd = {
       })}
     </div>
 
-    <p
-      id="blog-empty"
-      class="hidden py-10 text-center text-body text-ink-muted"
-    >
-      {t.blogEmpty}
-    </p>
+    <div id="blog-empty" class="hidden space-y-3 py-10 text-center text-body text-ink-muted">
+      <p>{t.blogEmpty}</p>
+      <button type="button" id="blog-reset" class="btn-surface">{lang === "zh" ? "清除筛选" : "Clear filters"}</button>
+    </div>
   </section>
 
   <script>
@@ -316,6 +319,17 @@ const jsonLd = {
     activeTagClear?.addEventListener("click", () => {
       activeTag = "";
       applyFilters(true);
+    });
+
+    document.getElementById("blog-reset")?.addEventListener("click", () => {
+      activeCategory = "All";
+      activeTag = "";
+      searchQuery = "";
+      if (searchInput) {
+        searchInput.value = "";
+        searchInput.focus();
+      }
+      applyFilters();
     });
 
     const restoreFilters = () => {

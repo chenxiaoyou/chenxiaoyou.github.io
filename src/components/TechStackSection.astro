@@ -9,6 +9,11 @@ export interface Props {
 
 const { lang = "zh" } = Astro.props;
 const t = translations[lang];
+const examples = new Map([
+  ["TypeScript", ["/projects/mewcode/", "/blog/coding-agent-architecture/"]],
+  ["Python", ["/projects/api-auto-test/", "/blog/ci-quality-gate-as-a-product/"]],
+  ["Langfuse", ["/projects/mewhelp/", "/blog/langfuse-rag-observability/"]],
+]);
 ---
 
 <section
@@ -119,6 +124,15 @@ const t = translations[lang];
                 <div class="text-meta leading-snug text-ink-subtle">
                   {lang === "zh" ? item.noteZh : item.noteEn}
                 </div>
+                {examples.has(item.name) && (
+                  <div class="flex flex-wrap gap-x-3 text-meta text-accent">
+                    {examples.get(item.name)?.map((path, index) => (
+                      <a href={localizePath(path, lang)} aria-label={`${item.name} · ${index === 0 ? t.navProjects : t.navBlog}`}>
+                        {index === 0 ? t.navProjects : t.navBlog} →
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             </li>
           ))}

@@ -561,7 +561,7 @@
   background-color: var(--accent-hover);
 }
 
-.coord-map-play svg[hidden] { display: none; }
+.coord-map-play svg[data-hidden] { display: none; }
 .coord-map-play:hover { color: var(--accent-hover); }
 
 .coord-steps a {
@@ -1109,7 +1109,7 @@
   scroll-margin-top: 8px;
 }
 
-.coord-film [hidden] { display: none; }
+.coord-film [hidden], .coord-film svg[data-hidden] { display: none; }
 .coord-film :focus-visible { outline: 2px solid var(--film-accent); outline-offset: 3px; }
 .coord-film__stage {
   position: relative;
@@ -1497,6 +1497,12 @@
   object-fit: cover;
   animation: landmark-crossfade 280ms var(--ease-out);
 }
+
+.lightbox__frame--zoomed { overflow: auto; }
+.lightbox__frame--zoomed .lightbox__img { width: 175%; height: auto; max-width: none; }
+.lightbox__tools { display: flex; gap: 12px; color: #f7e8c8; font-size: var(--text-sm); }
+.lightbox__tools button { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.lightbox__tools button[aria-pressed="true"] { color: #9de1c6; }
 
 .lightbox__foot {
   display: flex;

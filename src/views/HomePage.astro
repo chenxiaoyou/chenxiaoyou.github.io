@@ -3,13 +3,16 @@ import { getCollection } from "astro:content";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
 import ArrowDown from "feather-icons/dist/icons/arrow-down.svg";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
+import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import HeroWorkbench from "@/components/HeroWorkbench.astro";
 import ProjectsSection from "@/components/ProjectsSection.astro";
 import TechStackSection from "@/components/TechStackSection.astro";
-import { EXPERIENCE, PROJECTS, SITE_META } from "@/lib/site-data";
+import { EXPERIENCE, FEATURED_PROJECTS, PROJECTS, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
+
+import { coordinatePath } from "@/lib/coordinates-routes";
 
 export interface Props {
   lang: Lang;
@@ -17,17 +20,11 @@ export interface Props {
 
 const { lang } = Astro.props;
 const t = translations[lang];
+const enById = lang === "en" ? await getBlogTranslations() : undefined;
 
 const latestPosts = (await getCollection("blog"))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 4);
-
-function formatDate(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 const canonicalUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
 const jsonLd = {
@@ -122,12 +119,10 @@ const jsonLd = {
     <nav class="hero-cases" aria-labelledby="cases-heading">
       <h2 id="cases-heading">{lang === "zh" ? "精选项目" : "Highlights"}</h2>
       <div>
-        {PROJECTS.slice(0, 2).map((project, idx) => (
+        {Object.values(FEATURED_PROJECTS).map((project) => (
           <a href={localizePath(`/projects/${project.slug}/`, lang)}>
             <strong>{project.name}</strong>
-            <span>{idx === 0
-              ? lang === "zh" ? "Coding Agent 运行时与权限边界" : "Coding agent runtime and permissions"
-              : lang === "zh" ? "接口自动化与发布门禁" : "API automation and release gates"}</span>
+            <span>{lang === "zh" ? project.roleZh : project.roleEn}</span>
             <ArrowRight width="1.3em" height="1.3em" aria-hidden="true" />
           </a>
         ))}
@@ -163,9 +158,6 @@ const jsonLd = {
         <p class="relative z-10 text-body max-w-[65ch] text-ink-muted">
           {t.aboutBody1}
         </p>
-        <p class="relative z-10 text-body max-w-[65ch] text-ink-muted">
-          {t.aboutBody2}
-        </p>
       </div>
 
       <div class="precision-card lg:col-span-5 p-5 flex flex-col justify-between gap-4">
@@ -178,6 +170,11 @@ const jsonLd = {
           </p>
         </div>
 
+        <ul class="relative z-10 flex flex-wrap gap-x-4 gap-y-2 text-meta">
+          <li><a href={localizePath("/lab/#agent", lang)}>{lang === "zh" ? "Agent 执行回放" : "Agent trace replay"}</a></li>
+          <li><a href={localizePath("/lab/#evaluation", lang)}>{lang === "zh" ? "AI 评测对比" : "AI evaluation comparison"}</a></li>
+          <li><a href={localizePath("/coordinates/film/#making-of", lang)}>{lang === "zh" ? "短片幕后" : "Making of the film"}</a></li>
+        </ul>
         <div class="relative z-10 pt-3 border-t border-line flex flex-col gap-2">
           <a
             href={localizePath("/coordinates/", lang)}
@@ -268,11 +265,12 @@ const jsonLd = {
                   {lang === "zh" ? item.periodZh : item.periodEn}
                 </span>
                 <a
-                  href={localizePath(`/coordinates/?city=${item.cityId}`, lang)}
+                  href={coordinatePath({ city: item.cityId, landmark: item.landmark }, lang)}
                   class="text-accent no-underline hover:underline"
                   title={t.expCoordLinkTitle}
+                  aria-label={`${item.coordsShort} · ${lang === "zh" ? item.orgZh : item.orgEn} · ${t.expCoordLinkTitle}`}
                 >
-                  {item.coordsShort} ↗
+                  {item.coordsShort} <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </div>
@@ -346,7 +344,7 @@ const jsonLd = {
             <span>
               <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
               <span aria-hidden="true"> · </span>
-              <span>{post.data.readTime}</span>{" "}
+              <span>{articleMetrics(enById?.get(post.id)?.body ?? post.body).readTime}</span>{" "}
               <span>{t.blogReadTimeSuffix}</span>
             </span>
             <span class="blog-row__arrow hidden sm:inline text-accent" aria-hidden="true">→</span>

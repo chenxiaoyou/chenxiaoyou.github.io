@@ -1,0 +1,156 @@
+---
+import { checkRelease, releaseFixtures } from "@/lib/release-gate";
+import { localizePath } from "@/lib/routes";
+import type { Lang } from "@/lib/i18n";
+
+export interface Props {
+  lang: Lang;
+  experiment: "agent" | "release-gate" | "rag" | "evaluation";
+}
+
+const { lang, experiment } = Astro.props;
+const zh = lang === "zh";
+const titles = {
+  agent: zh ? "Agent 执行回放" : "Agent trace replay",
+  "release-gate": zh ? "发布门禁报告" : "Release gate report",
+  rag: zh ? "查看 RAG 召回与引用" : "Inspect RAG retrieval and citations",
+  evaluation: zh ? "AI 评测版本对比" : "AI evaluation comparison",
+};
+
+const trace = [
+  { call: "read_file · task.md", output: zh ? "读取验收要求：只修改工作区内的文档。" : "Read the acceptance criteria: edit a document inside the workspace." },
+  { call: "write_file · docs/setup.md", output: zh ? "工具层校验目标路径，并等待用户确认。" : "The tool layer validates the destination and waits for user approval." },
+  { call: "compact_context", output: zh ? "保留目标、已确认的写入和待验收项，压缩早期日志。" : "Keep the goal, approved write and pending checks, then summarize the early logs." },
+  { call: "verify · git diff --check", output: zh ? "确认补丁没有空白字符错误，记录退出码 0。" : "Check the patch for whitespace errors and record exit code 0." },
+];
+
+const retrieval = [
+  { doc: "pricing.md §2", score: "0.91", text: zh ? "试用期为 14 天，结束后默认切换到免费方案。" : "The trial lasts 14 days and defaults to the free plan when it ends.", cited: true },
+  { doc: "billing.md §4", score: "0.72", text: zh ? "付费方案从下一结算周期开始生效。" : "Paid plans take effect at the next billing cycle.", cited: false },
+  { doc: "archive.md §1", score: "0.48", text: zh ? "旧活动包含 30 天试用，已结束。" : "An expired promotion offered 30 days.", cited: false },
+];
+
+const rows = [
+  { scenario: zh ? "契约变化" : "Contract change", baseline: true, candidate: true, ms: [220, 210], tokens: [420, 380] },
+  { scenario: zh ? "来源引用" : "Source citation", baseline: false, candidate: true, ms: [340, 365], tokens: [500, 540] },
+  { scenario: zh ? "空结果处理" : "Empty retrieval", baseline: true, candidate: false, ms: [180, 195], tokens: [260, 310] },
+];
+
+const rate = (version: "baseline" | "candidate") => rows.filter((row) => row[version]).length + "/" + rows.length;
+const average = (metric: "ms" | "tokens", index: number) =>
+  Math.round(rows.reduce((sum, row) => sum + row[metric][index], 0) / rows.length);
+const langResult = (pass: boolean) => pass ? zh ? "通过" : "Pass" : zh ? "未通过" : "Fail";
+const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
+  key,
+  response,
+  result: checkRelease(response),
+}));
+---
+
+<section class="space-y-3" id={experiment} aria-labelledby={`${experiment}-heading`}>
+  <div>
+    <h2 class="section-heading" id={`${experiment}-heading`}>{titles[experiment]}</h2>
+    <p class="text-meta text-ink-muted">{zh ? "可复现的模拟样例" : "Reproducible sample data"}</p>
+  </div>
+
+  {experiment === "agent" && (
+    <ol class="space-y-2" data-agent-trace>
+      {trace.map((step, index) => (
+        <li><details name="trace-step" open={index === 0} class="precision-card p-4">
+          <summary class="cursor-pointer font-mono-code text-meta text-accent">{index + 1}. {step.call}</summary>
+          <p class="pt-2 text-body">{step.output}</p>
+        </details></li>
+      ))}
+    </ol>
+  )}
+
+  {experiment === "release-gate" && (
+    <div class="space-y-2">
+      {gateRows.map(({ key, response, result }) => (
+        <details class="precision-card p-4" open={key === "schema"}>
+          <summary class="cursor-pointer text-body font-medium">
+            {key === "schema" ? zh ? "P0 · 字段缺失" : "P0 · Missing field"
+              : key === "latency" ? zh ? "P0 · 延迟超标" : "P0 · Latency spike" : zh ? "P0 · 修复后重跑" : "P0 · Rerun after fix"}
+            {" · "}{langResult(result === "pass")}
+          </summary>
+          <dl class="mt-2 grid grid-cols-2 gap-2 text-meta">
+            <dt><code>currency</code></dt><dd><code>{response.currency ?? "null"}</code></dd>
+            <dt><code>p99</code></dt><dd>{response.p99} ms / 250 ms</dd>
+            <dt>{zh ? "发布决策" : "Release decision"}</dt>
+            <dd>{result === "pass" ? zh ? "放行" : "Release" : zh ? "阻断" : "Block"}</dd>
+          </dl>
+        </details>
+      ))}
+      <a class="text-meta text-accent" href={localizePath("/blog/ci-quality-gate-as-a-product/#gate-fixture", lang)}>
+        {zh ? "查看本地复现命令" : "Reproduce the gate locally"} →
+      </a>
+    </div>
+  )}
+
+  {experiment === "rag" && (
+    <div class="space-y-2">
+      <p>{zh ? "问：试用期多久，结束后会怎样？" : "Q: How long is the trial, and what happens when it ends?"}</p>
+      {retrieval.map((row) => (
+        <details class="precision-card p-4" open={row.cited}>
+          <summary class="cursor-pointer font-mono-code text-meta text-accent">
+            {row.doc} · {row.score}{row.cited && (zh ? " · 已引用" : " · Cited")}
+          </summary>
+          <p class="mt-2 text-body">{row.text}</p>
+        </details>
+      ))}
+      <p class="text-meta text-ink-muted">
+        {zh ? "回答引用 pricing.md。归档活动虽被召回，因相关性较低且已失效而排除。" : "The answer cites pricing.md. The archived promotion was retrieved and excluded for low relevance and expired terms."}
+      </p>
+    </div>
+  )}
+
+  {experiment === "evaluation" && (
+    <div class="space-y-3" data-eval-comparison>
+      <p>{zh ? "候选版修复了来源引用，但在空结果场景出现回归。总体通过率无法反映这一变化。" : "The candidate fixes citations and regresses on empty retrieval. The aggregate pass rate hides that change."}</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {(["baseline", "candidate"] as const).map((version, index) => (
+          <div class="precision-card p-4">
+            <h3 class="font-medium">{index === 0 ? zh ? "基线版" : "Baseline" : zh ? "候选版" : "Candidate"}</h3>
+            <p class="text-meta mt-1">{rate(version)} {zh ? "通过" : "pass"} · {average("ms", index)} ms · {average("tokens", index)} tokens</p>
+          </div>
+        ))}
+      </div>
+      <label class="inline-flex items-center gap-2 min-h-10 text-meta">
+        <input type="checkbox" data-eval-regressions disabled />
+        {zh ? "只看回归场景" : "Show regressions only"}
+      </label>
+      <table class="w-full text-left text-meta">
+        <thead><tr class="border-b border-line">
+          <th scope="col" class="p-2">{zh ? "场景" : "Scenario"}</th>
+          <th scope="col" class="p-2">{zh ? "基线版" : "Baseline"}</th>
+          <th scope="col" class="p-2">{zh ? "候选版" : "Candidate"}</th>
+        </tr></thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr class="border-b border-line" data-eval-row data-regression={row.baseline && !row.candidate ? "true" : "false"}>
+              <th scope="row" class="p-2 font-medium">{row.scenario}</th>
+              <td class="p-2">{langResult(row.baseline)}</td>
+              <td class="p-2">{langResult(row.candidate)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p role="status" class="sr-only" data-eval-status
+        data-all={zh ? "显示全部 3 个场景" : "Showing all three scenarios"}
+        data-regressions={zh ? "显示 1 个回归场景" : "Showing one regression"}></p>
+    </div>
+  )}
+</section>
+
+<script>
+  for (const comparison of document.querySelectorAll("[data-eval-comparison]")) {
+    const filter = comparison.querySelector<HTMLInputElement>("[data-eval-regressions]")!;
+    const status = comparison.querySelector<HTMLElement>("[data-eval-status]")!;
+    const rows = comparison.querySelectorAll<HTMLElement>("[data-eval-row]");
+    filter.disabled = false;
+    filter.addEventListener("change", () => {
+      for (const row of rows) row.hidden = filter.checked && row.dataset.regression !== "true";
+      status.textContent = (filter.checked ? status.dataset.regressions : status.dataset.all) ?? "";
+    });
+  }
+</script>

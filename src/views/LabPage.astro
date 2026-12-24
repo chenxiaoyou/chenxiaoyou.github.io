@@ -1,0 +1,80 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ProjectExperiment from "@/components/ProjectExperiment.astro";
+import { localizePath } from "@/lib/routes";
+import type { Lang } from "@/lib/i18n";
+
+export interface Props { lang: Lang }
+
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const title = zh ? "工程实验室" : "Engineering Lab";
+const description = zh
+  ? "启动一组脱离生产环境的工程实验，观察发布门禁、Agent 执行、RAG 召回和 AI 评测。"
+  : "Explore release gates, agent execution, RAG retrieval and AI evaluation with isolated examples.";
+const sections = [
+  ["release-gate", zh ? "发布门禁" : "Release gate"],
+  ["failure-cases", zh ? "故障案例" : "Failure cases"],
+  ["agent", zh ? "Agent 回放" : "Agent replay"],
+  ["rag", zh ? "RAG 召回" : "RAG retrieval"],
+  ["evaluation", zh ? "AI 评测" : "AI evaluation"],
+  ["decisions", zh ? "工程决策" : "Engineering decisions"],
+  ["year-2026", zh ? "2026 回顾" : "2026 review"],
+];
+---
+
+<BaseLayout {lang} title={title} {description} canonicalBasePath="/lab/" navMode="none">
+  <div class="site-container max-w-[980px] py-9 space-y-9">
+    <header class="space-y-3 border-b border-line pb-5">
+      <h1 class="text-display">{title}</h1>
+      <p class="text-body text-ink-muted">{description}</p>
+      <nav class="flex flex-wrap gap-3 text-meta">
+        {sections.map(([id, label]) => <a class="text-accent" href={`#${id}`}>{label}</a>)}
+        <a class="text-accent" href={localizePath("/quality/", lang)}>{zh ? "本站质量报告" : "Site quality report"}</a>
+      </nav>
+    </header>
+
+    <ProjectExperiment {lang} experiment="release-gate" />
+    <section id="failure-cases" class="space-y-3">
+      <h2 class="section-heading">{zh ? "故障案例档案" : "Failure case archive"}</h2>
+      <p class="text-meta text-ink-muted">{zh ? "两个可复现的模拟故障。" : "Two reproducible simulated failures."}</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <article class="precision-card p-4 space-y-2">
+          <h3 class="font-medium">{zh ? "接口成功，订单缺少币种" : "Successful response, missing order currency"}</h3>
+          <p class="text-meta">{zh ? "状态码检查通过后，比对响应字段。恢复 currency 字段，再用同一份样例复跑契约检查。" : "After the HTTP status passes, compare the response fields. Restore currency and rerun the contract check with the same fixture."}</p>
+        </article>
+        <article class="precision-card p-4 space-y-2">
+          <h3 class="font-medium">{zh ? "功能正确，尾延迟超出预算" : "Valid response, tail latency over budget"}</h3>
+          <p class="text-meta">{zh ? "记录样本窗口及 p99，按接口区分变慢的路径。样例把 p99 恢复到 200 ms，门禁才重新放行。" : "Record the sample window and p99 for the affected route. The fixture restores p99 to 200 ms to demonstrate a passing rerun."}</p>
+        </article>
+      </div>
+    </section>
+    <ProjectExperiment {lang} experiment="agent" />
+    <ProjectExperiment {lang} experiment="rag" />
+    <ProjectExperiment {lang} experiment="evaluation" />
+
+    <section id="decisions" class="space-y-3">
+      <h2 class="section-heading">{zh ? "工程决策日志" : "Engineering decision log"}</h2>
+      <dl class="space-y-3">
+        <div class="precision-card p-4">
+          <dt class="font-medium">{zh ? "用原生脚本支持交互" : "Use native browser APIs for interactions"}</dt>
+          <dd class="text-meta mt-1">{zh ? "文章、作品和地标可静态访问。用构建检查限制每个关键页面引用的脚本大小。" : "Articles, projects and landmarks work as static routes. Build checks cap the scripts referenced by key pages."}</dd>
+        </div>
+        <div class="precision-card p-4">
+          <dt class="font-medium">{zh ? "保存语言和浏览状态" : "Preserve language and browsing state"}</dt>
+          <dd class="text-meta mt-1">{zh ? "每种语言有独立地址。筛选和视频时间可分享，坐标用静态地标路径。" : "Languages have their own URLs. Filters and playback time are shareable, and landmarks use static paths."}</dd>
+        </div>
+      </dl>
+      <a class="text-meta text-accent" href={localizePath("/blog/astro-5-static-site-zero-cls/", lang)}>{zh ? "阅读站点架构笔记" : "Read the site architecture notes"} →</a>
+    </section>
+    <section id="year-2026" class="space-y-3">
+      <h2 class="section-heading">{zh ? "2026 回顾" : "2026 review"}</h2>
+      <ul class="list-disc pl-5 space-y-2 text-body">
+        <li><a href={localizePath("/blog/ci-quality-gate-as-a-product/", lang)}>{zh ? "六月，把分层测试与故障归因写成发布门禁笔记。" : "June. Documented layered tests and failure triage as a release gate."}</a></li>
+        <li><a href={localizePath("/blog/astro-5-static-site-zero-cls/", lang)}>{zh ? "九月，记录个人站迁移到 Astro 的取舍。" : "September. Recorded the decisions behind migrating this site to Astro."}</a></li>
+        <li><a href={localizePath("/blog/coding-agent-architecture/", lang)}>{zh ? "十一月，从源码梳理 Agent 的循环、工具与上下文。" : "November. Studied agent loops, tools and context from source."}</a></li>
+        <li><a href={localizePath("/coordinates/film/", lang)}>{zh ? "十二月，四座城市的原画有了一分钟的短片。" : "December. The illustrations of four cities became a one-minute film."}</a></li>
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

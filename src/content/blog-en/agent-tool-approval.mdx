@@ -1,0 +1,27 @@
+---
+---
+
+[The previous article](/en/blog/coding-agent-architecture/) split the agent loop into model requests, tool execution and result collection. This installment focuses on how the runtime knows that a proposed write has been approved.
+
+## Give approval an explicit state
+
+Reading the task, editing the file and verifying the patch belong in the same execution trace. The task may call for a documentation edit. The tool layer still needs to check the destination against workspace policy and obtain approval for that specific write. A new invocation with different arguments gets a fresh decision.
+
+This pure function illustrates the states. The runtime is responsible for validating the actual destination.
+
+```js
+function decideToolCall(call) {
+  if (!call.inWorkspace) return "deny";
+  if (call.kind === "read") return "allow";
+  if (call.kind === "write") return call.approved ? "allow" : "confirm";
+  return "deny";
+}
+```
+
+## Record the decision and the verification
+
+Start with three cases: a workspace read, an unapproved write and a call outside the workspace. A trace can capture the tool, destination, decision and reason. An approved write still needs verification. For a documentation change, confirm that the diff touches only the intended file and run `git diff --check` to catch whitespace errors.
+
+These traces also make useful evaluation inputs. A candidate can improve citation accuracy and regress on empty retrieval. Keep the per-case outcomes alongside pass rate, latency and token cost.
+
+[Step through the sample trace](/en/lab/#agent) · [Compare evaluation runs](/en/lab/#evaluation) · [Browse the minimal runtime repository](https://github.com/chenxiaoyou/mini-agent-runtime)

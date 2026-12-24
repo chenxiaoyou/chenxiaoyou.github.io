@@ -16,7 +16,6 @@ export type ProjectItem = {
   id: string;
   slug: string;
   category: ProjectCategory;
-  featured?: boolean;
   name: string;
   nameEn?: string;
   roleZh: string;
@@ -47,7 +46,6 @@ export const PROJECTS: readonly ProjectItem[] = [
     id: "mewcode",
     slug: "mewcode",
     category: "fullstack",
-    featured: true,
     name: "mewcode",
     roleZh: "Coding Agent 源码拆解与运行时",
     roleEn: "Coding Agent internals & runtime",
@@ -91,7 +89,7 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Published the minimal TypeScript runtime repository mini-agent-runtime for hands-on experimentation.",
       "Documented the core trade-offs across agent loops, permission boundaries, and sub-agent isolation.",
     ],
-    relatedBlogSlugs: ["coding-agent-architecture"],
+    relatedBlogSlugs: ["coding-agent-architecture", "agent-tool-approval"],
     stack: [
       { label: "TypeScript", icon: "/assets/icons/typescript.svg" },
       { label: "Agent Loop" },
@@ -257,7 +255,7 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Defined a staged roadmap from golden datasets and metric suites to automated regression gates.",
       "Designed to pair with mewhelp tracing so production edge cases feed straight back into eval sets.",
     ],
-    relatedBlogSlugs: ["langfuse-rag-observability", "ci-quality-gate-as-a-product"],
+    relatedBlogSlugs: ["langfuse-rag-observability", "ci-quality-gate-as-a-product", "agent-tool-approval"],
     stack: [
       { label: "Python", icon: "/assets/icons/python.svg" },
       { label: "LLM-as-judge" },
@@ -266,6 +264,11 @@ export const PROJECTS: readonly ProjectItem[] = [
     href: null,
   },
 ];
+
+export const FEATURED_PROJECTS = {
+  fullstack: PROJECTS.find((project) => project.id === "mewcode")!,
+  quality: PROJECTS.find((project) => project.id === "api")!,
+};
 
 export type UsesGroup = {
   id: string;
@@ -411,6 +414,7 @@ export type ExperienceItem = {
   highlightsZh?: readonly string[];
   highlightsEn?: readonly string[];
   cityId: CityCoordinate["id"];
+  landmark: string;
   coordsShort: string;
 };
 
@@ -439,6 +443,7 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
       "Continuous production patrols and incident tracing to catch regressions and isolate root causes fast.",
     ],
     cityId: "beijing",
+    landmark: "avic-plaza",
     coordsShort: "39.93°N",
   },
   {
@@ -454,6 +459,7 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
     summaryZh: "系统学习通信网络、协议架构与工程方法，奠定复杂分布式系统的分析视角。",
     summaryEn: "Graduate studies in communication networks and systems engineering, building analytical depth for complex software systems.",
     cityId: "beijing",
+    landmark: "bupt-xitucheng-campus",
     coordsShort: "39.96°N",
   },
   {
@@ -469,6 +475,7 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
     summaryZh: "主修信息安全与计算机基础，养成边界防御、风险建模与系统安全思维。",
     summaryEn: "Undergraduate degree in Information Security, grounding my engineering practice in threat modeling and system reliability.",
     cityId: "nanjing",
+    landmark: "njupt-xianlin-campus",
     coordsShort: "32.05°N",
   },
 ];

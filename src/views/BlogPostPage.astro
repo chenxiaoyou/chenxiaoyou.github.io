@@ -5,18 +5,20 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { PROJECTS, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
+import { articleMetrics, formatDate } from "@/lib/blog";
 import { slugifyTag } from "@/lib/tags";
 
 export interface Props {
   lang: Lang;
   post: CollectionEntry<"blog">;
   enEntry?: CollectionEntry<"blogEn"> | null;
+  seriesPosts?: CollectionEntry<"blog">[];
   relatedPosts?: CollectionEntry<"blog">[];
   prevPost: CollectionEntry<"blog"> | null;
   nextPost: CollectionEntry<"blog"> | null;
 }
 
-const { lang, post, enEntry = null, relatedPosts = [], prevPost, nextPost } = Astro.props;
+const { lang, post, enEntry = null, relatedPosts = [], seriesPosts = [], prevPost, nextPost } = Astro.props;
 const activeEntry = lang === "en" && enEntry ? enEntry : post;
 const hasEnglishBody = lang === "en" && Boolean(enEntry);
 const { Content, headings } = await render(activeEntry);
@@ -32,22 +34,12 @@ const alternateSections = tocHeadings.length === alternateHeadings.length &&
   ? tocHeadings.map((h, index) => [h.slug, alternateHeadings[index].slug])
   : [];
 
-const rawBody = activeEntry.body ?? "";
-const cjkCount = (rawBody.match(/[\u4e00-\u9fff]/g) ?? []).length;
-const latinWordCount = (rawBody.replace(/[\u4e00-\u9fff]/g, " ").match(/[A-Za-z0-9_]+/g) ?? []).length;
-const wordCount = Math.max(1, cjkCount + latinWordCount);
+const { wordCount, readTime } = articleMetrics(activeEntry.body);
 
 const titleText = lang === "zh" ? post.data.title : post.data.titleEn;
 const descText = lang === "zh" ? post.data.description : post.data.descriptionEn;
 const pageTitle = `${titleText} | ${t.siteName}`;
 const ogImage = `/assets/og/blog-${post.id}-${lang}.png`;
-
-function formatDate(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 const canonicalUrl = new URL(localizePath(`/blog/${post.id}/`, lang), SITE_META.siteUrl).toString();
 const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
@@ -70,7 +62,7 @@ const jsonLd = {
       articleSection: post.data.category,
       keywords: post.data.tags,
       wordCount,
-      timeRequired: `PT${post.data.readTime}M`,
+      timeRequired: `PT${readTime}M`,
       image: new URL(ogImage, SITE_META.siteUrl).toString(),
       mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
       isPartOf: { "@id": `${SITE_META.siteUrl}/#website` },
@@ -168,7 +160,7 @@ const jsonLd = {
           ) : null}
           <span class="text-ink-subtle" aria-hidden="true">·</span>
           <span class="tabular text-ink-subtle">
-            {post.data.readTime} {t.blogReadTimeSuffix}
+            {readTime} {t.blogReadTimeSuffix}
           </span>
         </div>
 
@@ -202,6 +194,19 @@ const jsonLd = {
           </p>
         ) : null}
       </header>
+
+      {seriesPosts.length > 1 && (
+        <nav class="precision-card p-4 space-y-2" aria-label={lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}>
+          <strong>{lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}</strong>
+          <ol class="list-decimal pl-5 text-meta">
+            {seriesPosts.map((entry) => (
+              <li><a href={localizePath(`/blog/${entry.id}/`, lang)} aria-current={entry.id === post.id ? "page" : undefined}>
+                {lang === "zh" ? entry.data.title : entry.data.titleEn}
+              </a></li>
+            ))}
+          </ol>
+        </nav>
+      )}
 
       <!-- Mobile / Tablet Collapsible TOC -->
       {tocHeadings.length > 0 ? (
@@ -274,6 +279,17 @@ const jsonLd = {
               </a>
             </div>
           </div>
+
+          {post.data.revisions.length > 0 && (
+            <details class="mt-6 text-meta">
+              <summary class="cursor-pointer font-medium">{lang === "zh" ? "更新记录" : "Revision history"}</summary>
+              <ul class="mt-2 list-disc pl-5">
+                {post.data.revisions.map((entry) => (
+                  <li><time datetime={formatDate(entry.date)}>{formatDate(entry.date)}</time>{" · "}{entry[lang]}</li>
+                ))}
+              </ul>
+            </details>
+          )}
 
           {relatedProjects.length > 0 ? (
             <section class="article-related pt-6 mt-7 border-t border-line space-y-3" aria-labelledby="related-projects-heading">

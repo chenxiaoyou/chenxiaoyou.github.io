@@ -7,6 +7,8 @@ const ROUTES = [
   "/blog/coding-agent-architecture/",
   "/projects/mewcode/",
   "/uses/",
+  "/lab/",
+  "/quality/",
   "/coordinates/",
   "/coordinates/film/",
   "/en/coordinates/film/",

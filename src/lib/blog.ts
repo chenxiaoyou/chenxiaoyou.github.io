@@ -1,0 +1,56 @@
+import { getCollection, type CollectionEntry } from "astro:content";
+import { PROJECTS } from "@/lib/site-data";
+
+export function formatDate(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+export function articleMetrics(body = "") {
+  const code = [...body.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)];
+  const prose = body.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "").replace(/\]\([^)]+\)/g, "]");
+  const characters = (prose.match(/\p{Script=Han}/gu) ?? []).length;
+  const words = (prose.replace(/\p{Script=Han}/gu, " ").match(/[A-Za-z0-9]+/g) ?? []).length;
+  const codeLines = code.reduce((sum, [, block]) => sum + block.trim().split("\n").length, 0);
+  return {
+    wordCount: Math.max(1, characters + words),
+    readTime: Math.max(1, Math.ceil(characters / 400 + words / 230 + codeLines / 30)),
+  };
+}
+
+export async function getBlogTranslations() {
+  return new Map((await getCollection("blogEn")).map((post) => [post.id, post]));
+}
+
+function relatedScore(post: CollectionEntry<"blog">, candidate: CollectionEntry<"blog">) {
+  const commonProject = PROJECTS.some(({ relatedBlogSlugs }) =>
+    relatedBlogSlugs.includes(post.id) && relatedBlogSlugs.includes(candidate.id)
+  );
+  const commonSeries = post.data.series && candidate.data.series === post.data.series;
+  const commonTags = candidate.data.tags.filter((tag) => post.data.tags.includes(tag)).length;
+  return (commonProject ? 4 : 0) + (commonSeries ? 4 : 0) + commonTags + (post.data.category === candidate.data.category ? 2 : 0);
+}
+
+export async function getBlogPostPaths() {
+  const posts = (await getCollection("blog"))
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  const translations = await getBlogTranslations();
+
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      enEntry: translations.get(post.id) ?? null,
+      relatedPosts: posts.filter((candidate) => candidate.id !== post.id)
+        .map((candidate) => ({ candidate, score: relatedScore(post, candidate) }))
+        .filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 2)
+        .map(({ candidate }) => candidate),
+      seriesPosts: post.data.series
+        ? posts.filter((candidate) => candidate.data.series === post.data.series).reverse()
+        : [],
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}

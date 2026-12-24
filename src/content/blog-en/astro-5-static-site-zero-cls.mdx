@@ -31,3 +31,11 @@ Combined with explicit image dimensions (`width`, `height`, `aspect-ratio`), AVI
 ## Long-Term Maintainability with MDX Content Collections
 
 With Astro 5's `glob()` Content Layer, publishing a new post only requires adding `.mdx` files under `src/content/blog/` and `src/content/blog-en/`. Build-time schemas validate titles, dates, categories, tags, and read times while automatically updating static bilingual pages, structured data, the sitemap, and `/llms.txt`.
+
+## Measure the budget from the build
+
+One December 2026 build weighed about 5 KiB after gzipping the external JavaScript referenced by the homepage HTML. The gallery’s lightbox and postcard renderer load when opened and have their own interaction tests.
+
+To reproduce the measurement, enumerate and deduplicate the script files referenced by the built HTML, gzip each file, then sum the sizes. Use the same process across commits and pair it with a browser trace when investigating loading or layout shifts.
+
+[See measurements from the current build](/en/quality/) · [View the measurement script](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/scripts/build-quality-report.mjs)

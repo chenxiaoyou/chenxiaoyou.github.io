@@ -4,9 +4,13 @@ titleEn: "Treating CI Quality Gates as a Product: Blocking Risky Changes in 3 Mi
 description: "结合多年测试开发与接口回归经验, 拆解如何通过分层用例, 失败归因与低噪声门禁策略, 让研发团队真正愿意依赖自动化拦截."
 descriptionEn: "Lessons from five years of test engineering: layered suites, actionable failure diagnostics, and low-noise merge guards that developers actually trust."
 pubDate: 2026-06-22
+updatedDate: 2026-12-24
+revisions:
+  - date: 2026-12-24
+    zh: "增加可在本地验证的模拟故障和修复。"
+    en: "Added a reproducible failure and repair fixture."
 category: "Quality"
-tags: ["CI/CD", "Pytest", "Quality Gate", "Testing"]
-readTime: 7
+tags: ["CI/CD", "Pytest", "Quality Gate", "Testing", "Engineering Productivity"]
 ---
 
 很多团队都搭过自动化测试流水线, 但运行半年后常常变成"红了也没人看"的摆设. 根源通常不是脚本不够多, 而是**门禁本身没有被当成给研发用的产品来设计**.
@@ -38,3 +42,23 @@ def test_checkout_contract_guard(api_client, case):
 ## 让失败报告自带诊断上下文
 
 一次有价值的阻断, 必须同时给出**请求快照, 脱敏上下文, Trace ID 与最小复现命令**. 当研发在 30 秒内就能确认问题根因时, 质量门禁就从"发布阻力"变成了团队最信赖的安全网.
+
+<h2 id="gate-fixture">复现一次模拟阻断</h2>
+
+实验室的场景是订单接口的 `currency` 字段丢失。HTTP 请求仍然返回成功，但把这份响应交给门禁，会在契约校验阶段拦住发布。另一个样例保留完整字段，把 p99 改为 276 ms，用来验证独立的 250 ms 延迟阈值。这里的数字是样例输入。
+
+在仓库根目录用 Node 24 运行以下命令，断言三条路径都符合预期。
+
+```sh title="Terminal"
+node --input-type=module -e '
+  import assert from "node:assert/strict";
+  import { checkRelease, releaseFixtures } from "./src/lib/release-gate.ts";
+  assert.equal(checkRelease(releaseFixtures.schema), "schema");
+  assert.equal(checkRelease(releaseFixtures.latency), "latency");
+  assert.equal(checkRelease(releaseFixtures.healthy), "pass");
+'
+```
+
+排查时先看失败类型，再查报告里的实际值与预期值。修复样例恢复了合法的币种字段和 200 ms 的 p99。重跑同一组校验后，才能显示已放行。
+
+[查看模拟门禁报告](/lab/#release-gate) · [定位到校验源码](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/src/lib/release-gate.ts)

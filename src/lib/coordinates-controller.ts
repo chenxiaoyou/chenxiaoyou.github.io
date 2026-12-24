@@ -1,3 +1,4 @@
+import { setResponsivePicture } from "@/lib/coordinates-picture";
 import type { SeasonAtmosphereHandle } from "@/lib/season-atmosphere";
 import { coordinatePath, coordinateSelection, coordinateRouteFromUrl, coordinateTourTiming, LM_MS,
   type CoordPayload, type CoordinateRoute } from "@/lib/coordinates-routes";
@@ -17,8 +18,6 @@ const ROUTE_LEGS: readonly RouteLeg[] = [
   { id: "coord-leg-nj-bj", toIndex: 2, p0: [471.52, 710.13], p1: [334, 446], p2: [305.14, 167.47] },
   { id: "coord-leg-bj-sz", toIndex: 3, p0: [305.14, 167.47], p1: [648, 420], p2: [599.52, 759.13] },
 ];
-
-const POSTER_IMG = "/assets/coordinates/film/still-1440.jpg";
 
 function sampleQuad(p0: Point, p1: Point, p2: Point, t: number) {
   const mt = 1 - t;
@@ -49,24 +48,6 @@ function clampCamera(focusPctX: number, focusPctY: number, scale: number) {
   const tx = Math.max(-maxShift, Math.min(maxShift, 50 - focusPctX));
   const ty = Math.max(-maxShift, Math.min(maxShift, 50 - focusPctY));
   return { scale, tx, ty };
-}
-
-const mobileUrl = (src: string) => src.replace("/assets/coordinates/", "/assets/coordinates/mobile/");
-const toWebp = (src: string) => src.replace(/\.jpe?g$/i, ".webp");
-const toAvif = (src: string) => src.replace(/\.jpe?g$/i, ".avif");
-
-function setResponsivePicture(picture: HTMLPictureElement, src: string, alt: string) {
-  const img = picture.querySelector("img");
-  const mob = mobileUrl(src);
-  picture.querySelectorAll("source").forEach((source) => {
-    const format = source.type === "image/avif" ? toAvif : toWebp;
-    source.srcset = source.media ? format(mob) : `${format(mob)} 720w, ${format(src)} 1440w`;
-  });
-  if (img) {
-    img.srcset = `${mob} 720w, ${src} 1440w`;
-    img.src = src;
-    img.alt = alt;
-  }
 }
 
 export function initCoordinatesPage() {
@@ -100,6 +81,7 @@ export function initCoordinatesPage() {
   const currentPic = document.getElementById("coord-feature-current") as HTMLPictureElement | null;
   const lmName = document.getElementById("coord-lm-name");
   const lmDesc = document.getElementById("coord-lm-desc");
+  const chapter = root.querySelector<HTMLAnchorElement>("#coord-art-chapter");
   const rows = root.querySelectorAll<HTMLLIElement>(".landmark-row");
   const counter = document.getElementById("coord-counter");
   const season = document.getElementById("coord-season");
@@ -120,18 +102,6 @@ export function initCoordinatesPage() {
   const seqTabs = Array.from(root.querySelectorAll<HTMLAnchorElement>(".coord-map-sequence__btn"));
   const filmVideo = root.querySelector<HTMLVideoElement>("#coord-film-video");
 
-  const lightbox = document.getElementById("coord-lightbox");
-  const lbCity = document.getElementById("coord-lb-city");
-  const lbGps = document.getElementById("coord-lb-gps");
-  const lbCounter = document.getElementById("coord-lb-counter");
-  const lbClose = document.getElementById("coord-lb-close") as HTMLButtonElement | null;
-  const lbStage = document.getElementById("coord-lb-stage");
-  const lbPrev = document.getElementById("coord-lb-prev") as HTMLButtonElement | null;
-  const lbNext = document.getElementById("coord-lb-next") as HTMLButtonElement | null;
-  const lbPic = document.getElementById("coord-lb-picture") as HTMLPictureElement | null;
-  const lbTitle = document.getElementById("coord-lb-title");
-  const lbDesc = document.getElementById("coord-lb-desc");
-  const lbQuote = document.getElementById("coord-lb-quote");
   const featureBtn = document.getElementById("coord-feature-btn");
   const posterBtn = document.getElementById("coord-poster-btn");
 
@@ -155,10 +125,7 @@ export function initCoordinatesPage() {
   const [, T_LEG1_END, T_LEG2_END, T_LEG3_END] = cityStarts;
   let tourRafId: number | null = null;
   let lightboxOpen = false;
-  let lightboxPoster = false;
-  let prevBodyOverflow = "";
-  let lightboxOpener: HTMLElement | null = null;
-  let touchStart: { x: number; y: number } | null = null;
+  let lightbox: ReturnType<typeof import("@/lib/coordinates-lightbox").initCoordinatesLightbox> | undefined;
 
   const atmospherePaused = () => motionMq.matches || lightboxOpen || pausedAt !== null ||
     (filmVideo?.hidden === false && !isPlaying) || (compact.matches && !isPlaying);
@@ -212,8 +179,8 @@ export function initCoordinatesPage() {
       playBtn.classList.toggle("is-playing", isPlaying);
       playBtn.setAttribute("aria-pressed", String(isPlaying));
     }
-    playIcon?.toggleAttribute("hidden", isPlaying);
-    pauseIcon?.toggleAttribute("hidden", !isPlaying);
+    playIcon?.toggleAttribute("data-hidden", isPlaying);
+    pauseIcon?.toggleAttribute("data-hidden", !isPlaying);
     if (playLabel) playLabel.textContent = isPlaying ? payload.labels.pause
       : pausedAt !== null ? payload.labels.resume : payload.labels.play;
     root.classList.toggle("is-playing", isPlaying);
@@ -306,6 +273,7 @@ export function initCoordinatesPage() {
     if (cityGps) cityGps.textContent = city.coordsLabel;
     if (cityInscription) cityInscription.textContent = city.inscription;
     if (cityNote) cityNote.textContent = city.note;
+    if (chapter) chapter.search = `?t=${city.filmTime}`;
     atmosphere?.setSeason(city.id);
   };
 
@@ -389,7 +357,7 @@ export function initCoordinatesPage() {
     syncLandmarkFeature();
     syncMapState();
     syncLocation(route, mode, hash);
-    if (lightboxOpen) syncLightboxContent();
+    if (lightboxOpen) lightbox?.sync();
   };
 
   const syncTourLocation = () => {
@@ -571,68 +539,19 @@ export function initCoordinatesPage() {
     tourRafId = window.requestAnimationFrame(tick);
   };
 
-  const syncLightboxContent = () => {
-    const city = getCity();
-    if (lightbox) {
-      lightbox.setAttribute("aria-label", lightboxPoster ? payload.labels.filmTitle : activeLandmark.name);
-    }
-    if (lbCity) lbCity.textContent = lightboxPoster ? payload.labels.heading : city.title;
-    if (lbGps) lbGps.textContent = lightboxPoster ? payload.labels.routeText : city.coordsLabel;
-    if (lbCounter) {
-      lbCounter.hidden = lightboxPoster;
-      lbCounter.textContent = `${String(getFlatIdx() + 1).padStart(2, "0")} / ${flatLandmarks.length}`;
-    }
-    lbStage?.classList.toggle("lightbox__stage--single", lightboxPoster);
-    if (lbPrev) lbPrev.hidden = lightboxPoster;
-    if (lbNext) lbNext.hidden = lightboxPoster;
-
-    const imgSrc = lightboxPoster ? POSTER_IMG : activeLandmark.image;
-    if (lbPic) {
-      const avif = lbPic.querySelector<HTMLSourceElement>('source[type="image/avif"]');
-      const webp = lbPic.querySelector<HTMLSourceElement>('source[type="image/webp"]');
-      const img = lbPic.querySelector<HTMLImageElement>("img");
-      if (avif) avif.srcset = toAvif(imgSrc);
-      if (webp) webp.srcset = toWebp(imgSrc);
-      if (img) {
-        img.src = imgSrc;
-        img.alt = lightboxPoster ? payload.labels.posterAlt : activeLandmark.alt;
-      }
-    }
-    if (lbTitle) lbTitle.textContent = lightboxPoster ? payload.labels.filmTitle : activeLandmark.name;
-    if (lbDesc) lbDesc.textContent = lightboxPoster ? payload.labels.filmMeta : activeLandmark.caption;
-    if (lbQuote) {
-      lbQuote.hidden = lightboxPoster;
-      lbQuote.textContent = city.inscription;
-    }
-  };
-
-  const openLightbox = (poster: boolean) => {
+  const openLightbox = async (poster: boolean, opener: HTMLElement) => {
     pauseTour();
     if (filmVideo && !filmVideo.paused) filmVideo.pause();
-    if (!lightbox) return;
-    lightboxOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    lightboxPoster = poster;
-    lightboxOpen = true;
-    prevBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    syncAtmosphere();
-    syncLightboxContent();
-    lightbox.hidden = false;
-    window.setTimeout(() => lbClose?.focus(), 0);
-  };
-
-  const closeLightbox = () => {
-    if (!lightbox || !lightboxOpen) return;
-    lightboxOpen = false;
-    lightboxPoster = false;
-    lightbox.hidden = true;
-    document.body.style.overflow = prevBodyOverflow;
-    syncAtmosphere();
-    if (lightboxOpener?.isConnected) {
-      const opener = lightboxOpener;
-      lightboxOpener = null;
-      opener.focus({ preventScroll: true });
+    if (!lightbox) {
+      const { initCoordinatesLightbox } = await import("@/lib/coordinates-lightbox");
+      lightbox ??= initCoordinatesLightbox(payload.labels, () => ({
+        city: getCity(), landmark: activeLandmark, index: getFlatIdx(), total: flatLandmarks.length,
+      }), step, (open) => {
+        lightboxOpen = open;
+        syncAtmosphere();
+      });
     }
+    lightbox.open(poster, opener);
   };
 
   const step = (delta: number) => {
@@ -652,28 +571,8 @@ export function initCoordinatesPage() {
     const open = root.classList.toggle("map-open");
     mapToggle.setAttribute("aria-expanded", String(open));
   });
-  featureBtn?.addEventListener("click", () => openLightbox(false));
-  posterBtn?.addEventListener("click", () => openLightbox(true));
-  lbClose?.addEventListener("click", closeLightbox);
-  lbPrev?.addEventListener("click", () => step(-1));
-  lbNext?.addEventListener("click", () => step(1));
-
-  lightbox?.addEventListener("click", (event) => {
-    if (event.target === lightbox) closeLightbox();
-  });
-  lightbox?.addEventListener("touchstart", (event) => {
-    if (lightboxPoster || event.touches.length !== 1) return;
-    touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-  });
-  lightbox?.addEventListener("touchend", (event) => {
-    if (lightboxPoster || !touchStart || event.changedTouches.length !== 1) return;
-    const dx = event.changedTouches[0].clientX - touchStart.x;
-    const dy = event.changedTouches[0].clientY - touchStart.y;
-    touchStart = null;
-    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      step(dx < 0 ? 1 : -1);
-    }
-  });
+  featureBtn?.addEventListener("click", () => { void openLightbox(false, featureBtn); });
+  posterBtn?.addEventListener("click", () => { void openLightbox(true, posterBtn); });
 
   root.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -758,32 +657,6 @@ export function initCoordinatesPage() {
       void load().then(() => { if (ready) { seek.value = value; seek.dispatchEvent(new Event("change", { bubbles: true })); } });
     }, true);
   }
-
-  window.addEventListener("keydown", (event) => {
-    if (!lightboxOpen || !lightbox) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeLightbox();
-    } else if (!lightboxPoster && event.key === "ArrowRight") {
-      step(1);
-    } else if (!lightboxPoster && event.key === "ArrowLeft") {
-      step(-1);
-    } else if (event.key === "Tab") {
-      const focusables = Array.from(
-        lightbox.querySelectorAll<HTMLElement>('button:not([hidden]), [href], [tabindex]:not([tabindex="-1"])')
-      ).filter((el) => el.offsetParent !== null);
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-  });
 
   const url = new URL(location.href);
   const route = coordinateRouteFromUrl(cities, url);

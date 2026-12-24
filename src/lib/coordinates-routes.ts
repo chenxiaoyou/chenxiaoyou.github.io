@@ -12,6 +12,7 @@ export type LandmarkPayload = {
 export type CityPayload = {
   id: "yangzhou" | "nanjing" | "beijing" | "suzhou";
   season: string;
+  filmTime: number;
   title: string;
   period: string;
   coordsLabel: string;

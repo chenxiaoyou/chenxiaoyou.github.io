@@ -75,7 +75,8 @@ const distProjectEn = readRequired("dist/en/projects/mewcode/index.html");
 const distUses = readRequired("dist/uses/index.html");
 const distUsesEn = readRequired("dist/en/uses/index.html");
 const distTagAstro = readRequired("dist/blog/tag/astro/index.html");
-const distTagAstroEn = readRequired("dist/en/blog/tag/astro/index.html");
+const distTagClsEn = readRequired("dist/en/blog/tag/cls/index.html");
+const distTagCls = readRequired("dist/blog/tag/cls/index.html");
 const distCoordinates = readRequired("dist/coordinates/index.html");
 const distCoordinatesEn = readRequired("dist/en/coordinates/index.html");
 const dist404 = readRequired("dist/404.html");
@@ -332,18 +333,20 @@ expect(distHome.includes("profile-96.avif") && distHome.includes("profile-96.web
 expect(!distHome.includes('fetchpriority="high"'), "homepage 48px avatar should not set fetchpriority=high");
 expect(distHome.includes("logo-bupt.webp") && distHome.includes("logo-njupt.webp"), "homepage experience logos should serve WebP");
 
-// New pages: Project case studies, /uses/, static tag pages
+// Project case studies, tooling and topic archives
 expect(distProject.includes("mewcode") && distProject.includes("coding-agent-architecture") && distProject.includes('"@type":"SoftwareSourceCode"'), "/projects/mewcode/ should render case study and SoftwareSourceCode JSON-LD");
 expect(distProjectEn.includes("Case Study") || distProjectEn.includes("Bounded loops"), "/en/projects/mewcode/ should render English case study");
 expect(distUses.includes("工具与工作流") && distUses.includes("Strict Script CSP"), "/uses/ should render toolkit groups");
 expect(distUsesEn.includes("Tools &amp; workflow") || distUsesEn.includes("Tools & workflow"), "/en/uses/ should render English toolkit page");
-expect(distTagAstro.includes("#Astro") && distTagAstro.includes('content="noindex, follow"'), "single-post tag page should emit noindex");
-expect(distTagAstroEn.includes("#Astro") && distTagAstroEn.includes('content="noindex, follow"'), "EN single-post tag page should emit noindex");
-expect(!distSitemap.includes("/blog/tag/astro/"), "sitemap should exclude noindex single-post tag pages");
+expect(distTagCls.includes("#CLS") && distTagCls.includes('content="noindex, follow"'), "single-post tag page should emit noindex");
+expect(distTagClsEn.includes("#CLS") && distTagClsEn.includes('content="noindex, follow"'), "EN single-post tag page should emit noindex");
+expect(distTagAstro.includes("#Astro") && distSitemap.includes("/blog/tag/astro/"), "shared topic should be discoverable");
+expect(!distSitemap.includes("/blog/tag/cls/"), "sitemap should exclude noindex single-post tag pages");
 
 // MDX Blog, Edit on GitHub, static tag links, 404 recommendations
 expect(distBlog.includes("coding-agent-architecture") && distBlog.includes('"@type":"ItemList"'), "blog index should link MDX posts and emit ItemList JSON-LD");
-expect(distBlog.includes("4 篇") && distBlogEn.includes("4 posts"), "blog index count should be localized in ZH and EN");
+const postCount = (distBlog.match(/data-post-category=/g) ?? []).length;
+expect(distBlog.includes(`${postCount} 篇`) && distBlogEn.includes(`${postCount} posts`), "blog index count should be localized in ZH and EN");
 for (const html of [distBlog, distBlogEn]) {
   expect(/data-post-search="[^"]*质量门禁[^"]*quality gates[^"]*"/.test(html), "blog search should include titles from both languages");
   expect(html.indexOf('root.dataset.blogPending') > 0 && html.indexOf('root.dataset.blogPending') < html.indexOf('</head>'), "blog query bootstrap should run before the first content paint");

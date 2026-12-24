@@ -1,40 +1,10 @@
 ---
-import { getCollection } from "astro:content";
 import BlogPostPage from "@/views/BlogPostPage.astro";
+import { getBlogPostPaths } from "@/lib/blog";
 
 export async function getStaticPaths() {
-  const posts = (await getCollection("blog")).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-  );
-  const enPosts = await getCollection("blogEn");
-  const enById = new Map(enPosts.map((entry) => [entry.id, entry]));
-
-  return posts.map((post, index) => {
-    const relatedPosts = posts
-      .filter((other) => other.id !== post.id)
-      .map((other) => {
-        const sameCategory = other.data.category === post.data.category ? 2 : 0;
-        const sharedTags = other.data.tags.filter((tag) => post.data.tags.includes(tag)).length;
-        return { post: other, score: sameCategory + sharedTags };
-      })
-      .sort((a, b) => b.score - a.score || b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf())
-      .slice(0, 2)
-      .map((item) => item.post);
-
-    return {
-      params: { slug: post.id },
-      props: {
-        post,
-        enEntry: enById.get(post.id) ?? null,
-        relatedPosts,
-        prevPost: index < posts.length - 1 ? posts[index + 1] : null,
-        nextPost: index > 0 ? posts[index - 1] : null,
-      },
-    };
-  });
+  return getBlogPostPaths();
 }
-
-const { post, enEntry, relatedPosts, prevPost, nextPost } = Astro.props;
 ---
 
-<BlogPostPage lang="en" post={post} enEntry={enEntry} relatedPosts={relatedPosts} prevPost={prevPost} nextPost={nextPost} />
+<BlogPostPage lang="en" {...Astro.props} />

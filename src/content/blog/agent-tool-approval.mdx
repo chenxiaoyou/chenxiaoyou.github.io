@@ -1,0 +1,35 @@
+---
+title: "从零实现 Coding Agent：把工具审批接进执行循环"
+titleEn: "Build a Coding Agent: Put Tool Approval in the Execution Loop"
+description: "用可复现的样例把工具调用分成读取、审批和验证，说明权限决策如何进入回放记录。"
+descriptionEn: "Use a reproducible example to separate reading, approval and verification, and record the decisions in a trace."
+pubDate: 2026-12-24
+category: "AI Engineering"
+tags: ["Coding Agent", "AI Engineering", "Quality Gate"]
+series: coding-agent
+---
+
+[上一篇](/blog/coding-agent-architecture/)把 Agent Loop 分成请求模型、执行工具和回收结果。本篇只展开其中一个问题：模型想写文件时，运行时如何知道这次写入已经得到批准？
+
+## 给审批一个明确的状态
+
+读取任务说明、修改文件、检查补丁可以放进同一条执行记录。读到的任务允许修改文档，但工具层仍要校验目标是否符合工作区规则，再把本次写入交给审批。审批结果应该和具体调用绑定。新调用改变了参数，就重新评估。
+
+下面是纯函数样例。它演示决策的状态转换，真实路径校验由运行时负责。
+
+```js
+function decideToolCall(call) {
+  if (!call.inWorkspace) return "deny";
+  if (call.kind === "read") return "allow";
+  if (call.kind === "write") return call.approved ? "allow" : "confirm";
+  return "deny";
+}
+```
+
+## 把拒绝和验证写进回放
+
+至少检查三条样例：工作区内的读取、尚未批准的写入、工作区外的调用。回放可以记录工具名、目标、决定和原因。批准后的写入还要经过验收。在文档变更样例里，先检查 diff 是否只有目标文件，再运行 `git diff --check` 检查补丁里的空白字符。
+
+这套回放也能成为评测输入。同一个候选版本可能提升引用准确率，却在空结果处理场景回归。给每条场景保留结果，再看总体通过率、延迟和 Token 成本。
+
+[逐步查看模拟回放](/lab/#agent) · [比较评测版本](/lab/#evaluation) · [查看最小运行时仓库](https://github.com/chenxiaoyou/mini-agent-runtime)

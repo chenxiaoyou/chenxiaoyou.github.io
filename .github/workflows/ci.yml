@@ -31,6 +31,12 @@ jobs:
         run: npm run check
       - name: Build and verify site
         run: npm test
+      - name: Upload verified build
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-build
+          path: dist/
+          include-hidden-files: true
 
   audit:
     needs: check
@@ -47,10 +53,15 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Build site
-        run: npm run build
+      - name: Download verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: site-build
+          path: dist/
       - name: Run Lighthouse budget checks
         run: npm run audit:lh
+      - name: Run browser interaction tests
+        run: npm run test:browser
       - name: Run axe accessibility checks
         run: npm run audit:a11y
 
@@ -69,7 +80,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Build site
-        run: npm run build
+      - name: Download verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: site-build
+          path: dist/
       - name: Notify IndexNow
         run: node scripts/indexnow-ping.mjs --best-effort

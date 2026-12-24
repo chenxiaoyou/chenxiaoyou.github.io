@@ -24,8 +24,8 @@ export function initCoordinatesFilm(
     }
     play?.setAttribute("aria-pressed", String(playing));
     if (label && play) label.textContent = (playing ? play.dataset.pause : filmVideo.ended ? play.dataset.replay : seconds > 0 ? play.dataset.resume : play.dataset.play) ?? "";
-    icons?.[0]?.toggleAttribute("hidden", playing);
-    icons?.[1]?.toggleAttribute("hidden", !playing);
+    icons?.[0]?.toggleAttribute("data-hidden", playing);
+    icons?.[1]?.toggleAttribute("data-hidden", !playing);
     const active = chapters.findLastIndex((chapter) => Number(chapter.dataset.filmTime) <= seconds);
     chapters.forEach((chapter, index) => chapter.setAttribute("aria-current", String(index === active)));
   };

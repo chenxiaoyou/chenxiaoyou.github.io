@@ -20,6 +20,7 @@ const galleryPath = coordinatePath({}, lang);
 const title = `${t.coordFilmTitle} | ${t.siteName}`;
 const chapters = film.chapters.map((chapter, index) => ({
   ...chapter,
+  city: COORDINATES[index],
   name: lang === "zh" ? COORDINATES[index].shortLabelZh : COORDINATES[index].shortLabelEn,
   end: film.chapters[index + 1]?.time ?? film.duration,
 }));
@@ -103,6 +104,13 @@ const jsonLd = {
         </ol>
       </nav>
     </div>
+    <div class="flex flex-wrap gap-3 my-3 text-meta">
+      <button type="button" class="btn-surface" id="film-watch-share" disabled
+        data-copied={lang === "zh" ? "已复制时间点链接" : "Timestamp link copied"}
+        data-failed={t.coordCopyFailed}>{lang === "zh" ? "复制当前时间点" : "Copy current timestamp"}</button>
+      <output role="status" id="film-watch-share-status"></output>
+    </div>
+
     <p id="film-watch-error" role="status" class="film-watch__error" hidden>{t.coordFilmError} <a href={film.src}>{t.coordFilmOpenFile}</a></p>
 
     <div class="film-watch__notes">
@@ -117,6 +125,25 @@ const jsonLd = {
             </li>
           ))}
         </ul>
+      </section>
+      <section aria-labelledby="making-of" class="mt-6">
+        <h2 id="making-of">{lang === "zh" ? "幕后 · 原画与分镜" : "Making of the film"}</h2>
+        <p>{lang === "zh" ? "四城原画串起四季。下列分镜按成片时间排列，点击可查看对应城市的地标。" : "Four city illustrations trace the seasons. These storyboard references follow the edit and link to each city’s landmarks."}</p>
+        <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {chapters.map(({ city, label, name }) => (
+            <article class="precision-card overflow-hidden">
+              <picture>
+                <source type="image/avif" srcset={city.landmarks[0].image.replace("/coordinates/", "/coordinates/mobile/").replace(/\.jpg$/, ".avif")} />
+                <img src={city.landmarks[0].image.replace("/coordinates/", "/coordinates/mobile/").replace(/\.jpg$/, ".webp")} alt={t[city.landmarks[0].altKey]} loading="lazy" decoding="async" width="720" height="405" />
+              </picture>
+              <div class="p-3">
+                <h3 class="font-medium">{label} · <a href={coordinatePath({ city: city.id }, lang)}>{name}</a></h3>
+                <p class="text-meta">{t[city.noteKey]}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+        <a class="text-meta" href={localizePath("/blog/coordinates-film-notes/", lang)}>{lang === "zh" ? "阅读原画与短片制作笔记" : "Read the artwork and film notes"} →</a>
       </section>
       <noscript><a href={film.src}>{t.coordFilmOpenFile}</a></noscript>
     </div>
@@ -141,6 +168,7 @@ const jsonLd = {
           target.search = location.search;
           target.hash = location.hash;
           if (current > 0) target.searchParams.set("t", String(video.paused ? Math.round(current * 100) / 100 : Math.floor(current)));
+          else target.searchParams.delete("t");
           const href = `${target.pathname}${target.search}${target.hash}`;
           if (link.getAttribute("href") !== href) link.href = href;
         });
@@ -191,6 +219,22 @@ const jsonLd = {
           video.scrollIntoView({ block: "nearest" });
         });
       });
+      const share = document.getElementById("film-watch-share") as HTMLButtonElement | null;
+      const shareStatus = document.getElementById("film-watch-share-status");
+      if (share && shareStatus && navigator.clipboard?.writeText) {
+        share.disabled = false;
+        share.addEventListener("click", async () => {
+          const url = new URL(location.href);
+          url.hash = "";
+          url.searchParams.set("t", String(Math.round(video.currentTime * 100) / 100));
+          try {
+            await navigator.clipboard.writeText(url.href);
+            shareStatus.textContent = share.dataset.copied ?? "";
+          } catch {
+            shareStatus.textContent = share.dataset.failed ?? "";
+          }
+        });
+      }
       video.addEventListener("error", () => { if (error) error.hidden = false; });
     }
   </script>

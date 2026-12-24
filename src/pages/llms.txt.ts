@@ -1,3 +1,4 @@
+import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { COORDINATES, EXPERIENCE, PROJECTS, SITE_META, TECH_STACK } from "@/lib/site-data";
@@ -7,17 +8,12 @@ import { COORDINATES_FILM } from "@/lib/coordinates-film";
 
 export const prerender = true;
 
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 export const GET: APIRoute = async () => {
   const posts = (await getCollection("blog")).sort(
     (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
   );
+
+  const enById = await getBlogTranslations();
 
   const lines: string[] = [
     "# Chen Xiaoyou (辰小右)",
@@ -37,6 +33,9 @@ export const GET: APIRoute = async () => {
     `- [Homepage (EN)](${SITE_META.siteUrl}/en/): English edition of the personal homepage.`,
     `- [Blog (ZH)](${SITE_META.siteUrl}/blog/): Technical articles on full-stack engineering, AI agents, and quality systems.`,
     `- [Blog (EN)](${SITE_META.siteUrl}/en/blog/): Native English editions of the technical articles.`,
+    `- [Engineering Lab (ZH)](${SITE_META.siteUrl}/lab/): Release gates, agent traces, retrieval, and evaluation samples.`,
+    `- [Engineering Lab (EN)](${SITE_META.siteUrl}/en/lab/): English edition of the experiments.`,
+    `- [Site quality report](${SITE_META.siteUrl}/en/quality/): JavaScript budgets and build measurements.`,
     `- [Uses (ZH)](${SITE_META.siteUrl}/uses/): Tools, languages, observability, and static web stack.`,
     `- [Uses (EN)](${SITE_META.siteUrl}/en/uses/): English edition of the tools and workflow list.`,
     `- [The Coordinates of Life (ZH)](${SITE_META.siteUrl}/coordinates/): Interactive map and four-season painted landmarks across Yangzhou, Nanjing, Beijing, and Suzhou.`,
@@ -82,7 +81,7 @@ export const GET: APIRoute = async () => {
     const enUrl = `${SITE_META.siteUrl}/en/blog/${post.id}/`;
     const dateStr = formatDate(post.data.pubDate);
     lines.push(
-      `- [${post.data.titleEn}](${enUrl}) ([中文](${zhUrl})) — ${dateStr} · ${post.data.category} · ${post.data.readTime} min read: ${post.data.descriptionEn}`
+      `- [${post.data.titleEn}](${enUrl}) ([中文](${zhUrl})) — ${dateStr} · ${post.data.category} · ${articleMetrics(enById.get(post.id)?.body ?? post.body).readTime} min read: ${post.data.descriptionEn}`
     );
   }
 

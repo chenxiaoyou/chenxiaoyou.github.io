@@ -45,20 +45,16 @@ export const translations = {
 
     // Hero Interactive Workbench
     wbTitle: "发布演示",
-    wbRunAgain: "重放",
     wbStage1Title: "契约校验",
     wbStage2Title: "CI 门禁",
     wbStage3Title: "发布",
-    wbStage1Status: "校验 API 响应字段",
-    wbStage2Status: "schema drift · p99 +38%",
     wbStage3Status: "发布已阻断，等待修复",
-    wbDesign: "查看门禁设计",
+    wbDesign: "查看门禁报告",
 
     // About
     aboutHeading: "关于我",
     aboutLead: "从高并发质量底盘出发，走向端到端全栈交付与 AI 工程落地。",
     aboutBody1: "过去五年多在字节跳动持续打磨接口自动化框架、CI 发布前质量门禁与线上稳定性巡检体系。长期面对复杂发布链路，让我习惯在系统设计阶段就兼顾边界条件、可观测性与长期可维护性。",
-    aboutBody2: "近两年我将这套工程严谨性延伸至全栈 Web 应用与 AI Agent 实践：一边用 TypeScript、Astro、React 与 Python 构建轻量快速的开发者工具，一边从源码拆解 Coding Agent 与 RAG 评测链路。",
     aboutFocusTitle: "当前关注方向",
     aboutFocusBody: "Coding Agent 运行时与权限边界、LLM 自动化回归评测基线，以及低延迟极简前端交互工艺。",
     aboutCoordinatesCta: "探索「人生的坐标」四城四季画卷 →",
@@ -113,7 +109,7 @@ export const translations = {
     blogClearTagAria: "清除标签筛选",
     blogTagsAria: "文章标签",
     blogPaginationAria: "上下篇导航",
-    blogEmpty: "当前分类下暂无文章。",
+    blogEmpty: "没有符合当前筛选条件的文章。",
     blogPrevPost: "上一篇",
     blogNextPost: "下一篇",
     blogRelatedHeading: "相关阅读",
@@ -304,20 +300,16 @@ export const translations = {
 
     // Hero Interactive Workbench
     wbTitle: "Release demo",
-    wbRunAgain: "Replay",
     wbStage1Title: "Contract",
     wbStage2Title: "CI gate",
     wbStage3Title: "Release",
-    wbStage1Status: "Checking API fields",
-    wbStage2Status: "schema drift · p99 +38%",
     wbStage3Status: "Blocked pending fix",
-    wbDesign: "Gate design",
+    wbDesign: "Gate report",
 
     // About
     aboutHeading: "About",
     aboutLead: "Rooted in high-scale quality engineering, delivering end-to-end web and AI products.",
     aboutBody1: "Over the past five years at ByteDance, I have built API regression frameworks, enforceable CI quality gates, and production reliability patrols. Working close to release risk taught me to design for edge cases, observability, and maintainability from day one.",
-    aboutBody2: "Today I carry that same discipline into full-stack web engineering and AI agent tooling: building crisp developer interfaces with TypeScript, Astro, React, and Python while dissecting Coding Agent and RAG evaluation internals.",
     aboutFocusTitle: "Current focus",
     aboutFocusBody: "Coding Agent runtimes and permission boundaries, automated LLM regression baselines, and low-latency minimalist web craft.",
     aboutCoordinatesCta: "Explore The Coordinates of Life (4 cities across 4 seasons) →",
@@ -372,7 +364,7 @@ export const translations = {
     blogClearTagAria: "Clear tag filter",
     blogTagsAria: "Article tags",
     blogPaginationAria: "Article pagination",
-    blogEmpty: "No posts in this category yet.",
+    blogEmpty: "No articles match these filters.",
     blogPrevPost: "Previous",
     blogNextPost: "Next",
     blogRelatedHeading: "Related reading",

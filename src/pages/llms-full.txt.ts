@@ -1,22 +1,15 @@
+import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { EXPERIENCE, PROJECTS, SITE_META, TECH_STACK, USES_GROUPS } from "@/lib/site-data";
 
 export const prerender = true;
 
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 export const GET: APIRoute = async () => {
   const posts = (await getCollection("blog")).sort(
     (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
   );
-  const enPosts = await getCollection("blogEn");
-  const enById = new Map(enPosts.map((entry) => [entry.id, entry]));
+  const enById = await getBlogTranslations();
 
   const lines: string[] = [
     "# Chen Xiaoyou (辰小右) — Full Knowledge Archive",
@@ -102,7 +95,7 @@ export const GET: APIRoute = async () => {
       `- Published: ${dateStr}`,
       `- Category: ${post.data.category}`,
       `- Tags: ${post.data.tags.join(", ")}`,
-      `- Read time: ${post.data.readTime} min`,
+      `- Read time: ${articleMetrics(enById.get(post.id)?.body ?? post.body).readTime} min`,
       "",
       `#### English Edition`,
       "",

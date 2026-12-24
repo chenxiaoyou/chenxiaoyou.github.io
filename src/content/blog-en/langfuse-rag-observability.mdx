@@ -30,3 +30,11 @@ You do not need thousands of labeled rows to start. Curate 40 to 60 real high-fr
 3. **End-to-End Latency**: whether retrieval plus time-to-first-token stay within budget.
 
 Wiring this evaluation script into pre-release checks turns RAG iteration from guesswork into a measurable, reversible engineering workflow.
+
+## Bring regression testing into AI evaluation
+
+An API regression often has an explicit expected result. RAG pipelines have deterministic checks too: whether citations exist, whether their IDs appear in retrieval results, and whether an empty result prompts an honest response about missing evidence. For answer quality, check faithfulness to the evidence and inspect disagreements between judges.
+
+The lab runs both sample versions against the same cases. Both pass two of three, but the candidate fixes source citation and regresses on empty retrieval. Keep individual results and stable case IDs so a reviewer can connect a failure to its retrieval trace.
+
+[Filter the sample evaluation to show regressions](/en/lab/#evaluation)

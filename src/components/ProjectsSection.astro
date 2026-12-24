@@ -1,5 +1,5 @@
 ---
-import { PROJECTS, type ProjectItem } from "@/lib/site-data";
+import { FEATURED_PROJECTS, PROJECTS, type ProjectItem } from "@/lib/site-data";
 import { fetchRepoStats, type RepoStats } from "@/lib/github-stats";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
@@ -17,9 +17,8 @@ const repoStatsMap = new Map<string, RepoStats | null>(
   )
 );
 
-const spotlightPrimary = PROJECTS[0]; // mewcode (shown for all & fullstack)
-const spotlightQuality = PROJECTS[1]; // api_auto_test (shown for quality)
-const secondaryProjects = PROJECTS.slice(1); // api, mewhelp, eval
+const { fullstack: spotlightPrimary, quality: spotlightQuality } = FEATURED_PROJECTS;
+const secondaryProjects = PROJECTS.filter((project) => project !== spotlightPrimary);
 
 const getProjectName = (p: ProjectItem) => (lang === "en" && p.nameEn ? p.nameEn : p.name);
 const getProjectRole = (p: ProjectItem) => (lang === "zh" ? p.roleZh : p.roleEn);

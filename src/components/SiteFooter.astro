@@ -54,6 +54,9 @@ const t = translations[lang];
         >
           {t.footerCoordinates}
         </a>
+        <a href={localizePath("/lab/", lang)} class="footer-link no-underline transition-colors duration-150">
+          {lang === "zh" ? "实验室" : "Lab"}
+        </a>
         <a
           href="#top"
           class="footer-link no-underline transition-colors duration-150"

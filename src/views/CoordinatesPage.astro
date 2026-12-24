@@ -121,7 +121,8 @@ const coordPayload: CoordPayload = {
     title: t.pageTitleCoordinates, description: t.coordDesc, lead: t.coordLead,
     ogImage, ogImageAlt: t.coordPosterAlt, filmDescription: t.coordFilmDescription,
   },
-  cities: COORDINATES.map((city) => ({
+  cities: COORDINATES.map((city, index) => ({
+    filmTime: COORDINATES_FILM.chapters[index].time,
     id: city.id,
     season: t[city.titleKey].split(" · ")[1],
     title: t[city.titleKey],
@@ -314,6 +315,10 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                 </button>
               </div>
               <p class="landmark-feature__desc" id="coord-lm-desc">{t[initialLandmark.captionKey]}</p>
+              <a id="coord-art-chapter" class="inline-block text-meta text-accent mt-1" data-astro-prefetch="false"
+                href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${COORDINATES_FILM.chapters[initialCityIndex].time}`}>
+                {lang === "zh" ? "观看本城章节" : "Watch this city’s chapter"} →
+              </a>
             </figcaption>
           </figure>
 
@@ -327,7 +332,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               <svg id="coord-play-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M4.2 2.8 13 8l-8.8 5.2Z" fill="currentColor" />
               </svg>
-              <svg id="coord-pause-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" hidden>
+              <svg id="coord-pause-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" data-hidden>
                 <rect x="3.5" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
                 <rect x="9.3" y="3" width="3.2" height="10" rx="0.8" fill="currentColor" />
               </svg>
@@ -528,11 +533,15 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
       <nav class="coord-index" aria-labelledby="coord-index-h">
         <h2 id="coord-index-h" class="section__title">{t.coordIndexHeading}</h2>
         <ul class="coord-index__cities">
-          {coordPayload.cities.map((city) => {
+          {coordPayload.cities.map((city, index) => {
             const path = coordinatePath({ city: city.id }, lang);
             return (
               <li class="coord-index__city">
                 <h3><a href={path} data-coordinate-route data-coordinate-scroll data-astro-prefetch="false" aria-current={path === currentPath ? "page" : undefined}>{city.title}</a></h3>
+                <p class="text-meta text-ink-muted mt-1">{city.period} · {city.note}</p>
+                <a class="text-meta text-accent" href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${COORDINATES_FILM.chapters[index].time}`} data-astro-prefetch="false">
+                  {lang === "zh" ? "观看城市章节" : "Watch city chapter"} →
+                </a>
                 <ul>
                   {city.landmarks.map((landmark) => {
                     const path = coordinatePath({ city: city.id, landmark: landmark.slug }, lang);
@@ -590,7 +599,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
             data-play={t.coordFilmPlay} data-pause={t.coordFilmPause} data-resume={t.coordFilmResume} data-replay={t.coordFilmReplay}>
             <span class="coord-film__play-icon">
               <PlayIcon width="19" height="19" fill="currentColor" aria-hidden="true" />
-              <PauseIcon width="19" height="19" fill="currentColor" aria-hidden="true" hidden />
+              <PauseIcon width="19" height="19" fill="currentColor" aria-hidden="true" data-hidden />
             </span>
             <span id="coord-film-play-label">{t.coordFilmPlay}</span>
           </button>
@@ -728,11 +737,18 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
             <p class="lightbox__desc" id="coord-lb-desc">{t[initialLandmark.captionKey]}</p>
           </div>
           <p class="lightbox__quote" id="coord-lb-quote">{t[initialCity.inscriptionKey]}</p>
+          <div class="lightbox__tools" id="coord-lb-tools">
+            <button type="button" id="coord-lb-zoom" aria-pressed="false">{lang === "zh" ? "放大原画" : "Zoom artwork"}</button>
+            <button type="button" id="coord-lb-postcard" data-done={lang === "zh" ? "明信片已生成" : "Postcard ready"} data-failed={lang === "zh" ? "明信片生成失败" : "Could not export postcard"}>
+              {lang === "zh" ? "下载明信片" : "Download postcard"}
+            </button>
+            <span class="sr-only" id="coord-lb-postcard-status" role="status"></span>
+          </div>
         </footer>
       </div>
     </div>
 
-    <script type="application/json" id="coord-data" set:html={JSON.stringify(coordPayload)} />
+    <script is:inline type="application/json" id="coord-data" set:html={JSON.stringify(coordPayload)} />
   </section>
 
   <script>

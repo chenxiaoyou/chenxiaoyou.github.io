@@ -1,6 +1,7 @@
 ---
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
+import ProjectExperiment from "@/components/ProjectExperiment.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { fetchRepoStats } from "@/lib/github-stats";
 import { SITE_META, type ProjectItem } from "@/lib/site-data";
@@ -18,6 +19,13 @@ export interface Props {
 const { lang, project, relatedPosts, prevProject, nextProject } = Astro.props;
 const t = translations[lang];
 
+const experiment = {
+  mewcode: "agent",
+  "api-auto-test": "release-gate",
+  mewhelp: "rag",
+  "ai-eval-practice": "evaluation",
+} as const;
+const selectedExperiment = experiment[project.slug as keyof typeof experiment];
 const name = lang === "en" && project.nameEn ? project.nameEn : project.name;
 const role = lang === "zh" ? project.roleZh : project.roleEn;
 const status = lang === "zh" ? project.statusZh : project.statusEn;
@@ -178,6 +186,8 @@ const jsonLd = {
           ))}
         </div>
       </section>
+
+      {selectedExperiment && <ProjectExperiment {lang} experiment={selectedExperiment} />}
 
       <!-- Engineering Trade-offs -->
       <section class="space-y-3" aria-labelledby="project-tradeoffs">

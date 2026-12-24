@@ -165,7 +165,7 @@ const t = translations[lang];
     />
 
     {jsonLd ? (
-      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     ) : null}
 
     <!-- First-paint theme bootstrap (prevents FOUC; static HTML owns page language) -->
@@ -192,8 +192,8 @@ const t = translations[lang];
     <slot name="head" />
     {enableVercelAnalytics ? (
       <>
-        <script defer src="/_vercel/insights/script.js"></script>
-        <script defer src="/_vercel/speed-insights/script.js"></script>
+        <script is:inline defer src="/_vercel/insights/script.js"></script>
+        <script is:inline defer src="/_vercel/speed-insights/script.js"></script>
       </>
     ) : null}
   </head>
