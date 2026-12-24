@@ -905,62 +905,48 @@
 }
 
 /* Homepage opening */
-.home-hero, .site-container:has(> .hero-cases),
-:root:has(.home-hero) .site-nav .site-container {
-  --container: 1480px;
+:root:has(.home-hero) {
+  --text-heading: clamp(1.125rem, 0.7vw + 0.8rem, 1.375rem);
 }
 
 @media (min-width: 1024px) {
-  :root:has(.home-hero) {
-    --nav-h: clamp(68px, 6vw, 88px);
-    --text-wordmark: 1.2rem;
-  }
   :root:has(.home-hero) .site-nav .nav-link {
-    font-size: clamp(15px, 1.35vw, 21px);
-    color: var(--ink);
-    padding-inline: 1em;
+    font-size: 0.875rem;
   }
   :root:has(.home-hero) .site-nav .nav-link__icon { display: none; }
-  :root:has(.home-hero) .site-nav .brand-badge { width: 32px; height: 32px; }
 }
 
 .hero-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(20px, 3vw, 42px);
-  margin-block: 2.4em 0.8em;
+  gap: 4px 16px;
+  margin-top: 14px;
 }
 .hero-actions a {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
-  min-height: 46px;
-  font-size: 1em;
+  min-height: 44px;
+  font-size: 0.875rem;
   font-weight: 550;
 }
-.hero-actions .btn-primary { padding: 0.72em 1.5em; }
+.hero-actions .btn-primary { padding: 8px 14px; }
 .hero-actions a:last-child:hover { color: var(--accent-hover); }
-@media (max-width: 960px) {
-  .hero-actions { margin-block: 1.3em 0.5em; }
-}
-@media (max-width: 400px) {
-  .hero-actions { gap: 14px; font-size: 14px; }
-  .hero-actions .btn-primary { padding-inline: 0.85em; }
-}
 
 /* Interactive release demo */
 .workbench {
-  --node: clamp(22px, 2.3vw, 36px);
+  --node: 22px;
   --cyan: var(--accent-hover);
   --fault: #bc411c;
   --warning: #894600;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
-  padding-inline: clamp(16px, 2.4vw, 34px);
+  padding-inline: clamp(12px, 1.7vw, 20px);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  font-size: clamp(14px, 1.42vw, 22px);
+  font-size: var(--text-sm);
 
   [data-theme="dark"] & {
     --ink-muted: #c3c9cf;
@@ -974,10 +960,10 @@
     gap: 8px;
   }
   header, footer {
-    min-height: clamp(58px, 5.4vw, 84px);
+    min-height: 46px;
   }
   header { border-bottom: 1px solid var(--border-strong); }
-  h2 { font-size: 1.24em; font-weight: 650; }
+  h2 { font-size: 1rem; font-weight: 600; }
   button, a {
     display: inline-flex;
     align-items: center;
@@ -986,7 +972,6 @@
     min-height: 44px;
     cursor: pointer;
   }
-  header button { color: var(--ink-muted); }
   button:hover, a { color: var(--cyan); }
   a:hover { text-decoration: underline; }
   .pipeline {
@@ -994,7 +979,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-block: 1.7em 1.4em;
+    padding-block: 12px 8px;
   }
   .stages {
     position: relative;
@@ -1004,7 +989,7 @@
   }
   .stages button {
     flex-direction: column;
-    gap: 0.8em;
+    gap: 6px;
     font-weight: 550;
     border-left: 1px dashed var(--border);
   }
@@ -1025,8 +1010,8 @@
   [aria-pressed="true"] .node { box-shadow: 0 0 14px color-mix(in srgb, currentColor 25%, transparent); }
   .rail {
     width: 100%;
-    margin-top: calc(var(--node) * -0.5 - 1.1em);
-    height: 4.95em;
+    height: 42px;
+    margin-top: calc(var(--node) * -0.5 - 9px);
     stroke: var(--ink-muted);
   }
   .rail > * { vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
@@ -1057,38 +1042,30 @@
   &[data-phase="checking"] button:nth-child(2) .node { color: var(--border-strong); }
   .timeline {
     color: var(--ink-muted);
-    font-size: 0.82em;
-    margin-top: 0.9em;
+    margin-top: 6px;
     border-top: 1px solid var(--border-strong);
   }
   .timeline span {
     position: relative;
-    padding-top: 0.75em;
+    padding-top: 5px;
     min-width: 3ch;
     text-align: center;
   }
   .timeline span::before {
     content: "";
     position: absolute;
-    height: 0.9em;
-    top: -0.45em;
+    height: 8px;
+    top: -4px;
     left: 50%;
     border-left: 1px solid var(--ink-muted);
   }
   footer {
     border-top: 1px solid var(--border-strong);
     color: var(--warning);
-    flex-wrap: wrap;
+    padding-block: 2px;
   }
-  @media (max-width: 540px) {
-    .timeline { font-size: 13px; }
-    footer { font-size: 13px; gap: 0 6px; }
-    footer a { margin-left: auto; }
-    .pipeline { padding-block: 1.2em; }
-  }
-  @media (max-width: 390px) {
-    footer { flex-direction: column; align-items: start; padding-top: 10px; gap: 0; }
-  }
+  footer span { min-width: 0; overflow-wrap: anywhere; }
+  footer a { flex-shrink: 0; }
 }
 
 @keyframes gate-check {
