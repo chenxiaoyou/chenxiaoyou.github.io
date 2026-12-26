@@ -24,12 +24,14 @@ const zh = Astro.props.lang === "zh";
   canvas {
     mask-image: linear-gradient(transparent, black 12%, black 84%, transparent);
     background:
-      radial-gradient(ellipse at 55% 50%, var(--accent-ring), transparent 39%),
-      radial-gradient(ellipse at 86% 68%, var(--accent-soft), transparent 50%),
+      radial-gradient(ellipse 10% 54% at var(--gate) 50%, var(--accent-soft), transparent),
+      radial-gradient(ellipse 34% 36% at 58% 50%, var(--accent-ring), transparent 78%),
+      radial-gradient(ellipse at 86% 68%, var(--accent-soft), transparent 48%),
       radial-gradient(ellipse at 5% 80%, var(--accent-soft), transparent 35%);
   }
   button {
-    right: max(var(--gutter), (100% - var(--container)) / 2);
+    width: 44px;
+    right: calc(var(--gutter) + max(0px, (100% - var(--container)) / 2));
   }
   button[data-paused] svg:first-child,
   button:not([data-paused]) svg:last-child { display: none; }

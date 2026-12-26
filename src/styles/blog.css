@@ -18,20 +18,21 @@ html[data-blog-pending] footer {
 /* MDX Article Prose Styling */
 .mdx-prose {
   max-width: 68ch;
-  font-size: var(--text-body);
-  line-height: 1.68;
+  font-size: 1rem;
+  line-height: 1.78;
   color: var(--ink);
 }
 
 .mdx-prose > * + * {
-  margin-top: 0.875rem;
+  margin-top: 1rem;
 }
 
 .mdx-prose h2 {
-  margin-top: 1.75rem;
+  margin-top: 2rem;
   font-size: var(--text-heading);
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
   color: var(--ink);
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--border);
@@ -39,14 +40,13 @@ html[data-blog-pending] footer {
 
 .mdx-prose h3 {
   margin-top: 1.25rem;
-  font-size: var(--text-body);
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--ink);
 }
 
 .mdx-prose p,
 .mdx-prose li {
-  font-size: var(--text-body);
   color: var(--ink-muted);
 }
 

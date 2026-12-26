@@ -108,7 +108,7 @@ const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegat
     pointer-events: none;
     transform: rotateY(var(--spin,0deg)) rotateX(var(--tilt,0deg));
     filter: drop-shadow(0 14px 10px #22355330);
-    transition: translate .35s, filter .3s;
+    transition: translate .35s var(--ease-slide), filter var(--dur-slide) var(--ease-out);
   }
   .layer[aria-pressed=true], .layer:hover { color: var(--accent-hover); }
   .layer[aria-pressed=true] small { color: inherit; }

@@ -93,14 +93,14 @@ const jsonLd = {
       <p class="text-body max-w-2xl text-ink-muted">{pageDesc}</p>
     </header>
 
-    <div class="space-y-2">
+    <div class="space-y-3">
       {posts.map((post) => {
         const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
         const postDesc = lang === "zh" ? post.data.description : post.data.descriptionEn;
         return (
           <a
             href={localizePath(`/blog/${post.id}/`, lang)}
-            class="precision-card precision-card--interactive block px-3 py-2.5 sm:px-4 sm:py-3 no-underline group"
+            class="precision-card precision-card--interactive block p-4 sm:px-5 no-underline group"
           >
             <div class="relative z-10 flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-meta">

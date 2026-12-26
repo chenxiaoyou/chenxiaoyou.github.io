@@ -24,8 +24,8 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
   data-schema={zh ? "订单响应缺少 currency 字段" : "Order response is missing currency"}
   data-latency={zh ? "超出" : "Over by"}
   data-blocked={t.wbStage3Status}
-  data-fixed={zh ? "修复已应用, 可以重新验证" : "Fix applied. Rerun the gate to verify it."}
-  data-passed={zh ? "契约与延迟校验通过, 已发布" : "Contract and latency checks passed. Released."}
+  data-fixed={zh ? "修复已应用，可以重新验证" : "Fix applied. Rerun the gate to verify it."}
+  data-passed={zh ? "契约与延迟校验通过，已发布" : "Contract and latency checks passed. Released."}
   aria-labelledby="wb-heading"
 >
   <h2 id="wb-heading" class="sr-only">{t.wbTitle}</h2>
@@ -42,7 +42,7 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
   <div class="workbench-controls flex flex-wrap items-center gap-x-3 gap-y-1 text-meta" data-wb-controls>
     <label>
       {zh ? "模拟场景" : "Scenario"}
-      <select class="ml-1 rounded border border-line bg-bg px-2 min-h-10" data-wb-fault disabled>
+      <select class="ml-1 border border-line px-2" data-wb-fault disabled>
         <option value="schema">{zh ? "字段缺失" : "Missing field"}</option>
         <option value="latency">{zh ? "模拟延迟" : "Latency"}</option>
       </select>
@@ -87,6 +87,8 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
     let result: ReturnType<typeof checkRelease> = "schema";
     const updateReading = (ms: number) => {
       slider.value = String(ms);
+      const fraction = (ms - Number(slider.min)) / (Number(slider.max) - Number(slider.min));
+      slider.style.setProperty("--progress", `${fraction * 100}%`);
       reading.textContent = ms + " ms";
       slider.setAttribute("aria-valuetext", reading.textContent);
     };

@@ -32,9 +32,9 @@ export const translations = {
 
     // Hero
     heroName: "辰小右",
-    heroHeadline: "把故障拦在\n发布之前.",
+    heroHeadline: "把故障拦在\n发布之前。",
     heroRole: "全栈与质量工程师",
-    heroLead: "在字节跳动做质量工程, 也研究 Coding Agent.",
+    heroLead: "在字节跳动做质量工程，也研究 Coding Agent。",
     heroResumeCta: "下载简历",
     heroGithubCta: "GitHub",
     heroEmailCta: "Email",
@@ -46,19 +46,19 @@ export const translations = {
     wbStage1Title: "契约校验",
     wbStage2Title: "CI 门禁",
     wbStage3Title: "发布",
-    wbStage3Status: "发布已阻断, 等待修复",
+    wbStage3Status: "发布已阻断，等待修复",
     wbDesign: "查看门禁报告",
 
     // About
     aboutHeading: "关于我",
-    aboutLead: "从高并发质量底盘出发, 走向端到端全栈交付与 AI 工程落地.",
-    aboutBody1: "过去五年多在字节跳动持续打磨接口自动化框架, CI 发布前质量门禁与线上稳定性巡检体系. 长期面对复杂发布链路, 让我习惯在系统设计阶段就兼顾边界条件, 可观测性与长期可维护性.",
+    aboutLead: "从高并发质量底盘出发，走向端到端全栈交付与 AI 工程落地。",
+    aboutBody1: "过去五年多在字节跳动持续打磨接口自动化框架、CI 发布前质量门禁与线上稳定性巡检体系。长期面对复杂发布链路，让我习惯在系统设计阶段就兼顾边界条件、可观测性与长期可维护性。",
     aboutFocusTitle: "当前关注方向",
-    aboutFocusBody: "Coding Agent 运行时与权限边界, LLM 自动化回归评测基线, 以及低延迟极简前端交互工艺.",
+    aboutFocusBody: "Coding Agent 运行时与权限边界、LLM 自动化回归评测基线，以及低延迟极简前端交互工艺。",
 
     // Projects
     projectsHeading: "精选项目与开源",
-    projectsLead: "工作中的质量基础设施与业余全栈开源, AI Agent 源码拆解实践.",
+    projectsLead: "工作中的质量基础设施与业余全栈开源、AI Agent 源码拆解实践。",
     filterAll: "全部",
     filterFullstack: "全栈与 Agent",
     filterQuality: "质量与评测",
@@ -79,7 +79,7 @@ export const translations = {
 
     // Tech Stack
     stackHeading: "技术栈与能力矩阵",
-    stackLead: "围绕 Web 全栈交付, 后端自动化与 AI 可观测工程持续深耕.",
+    stackLead: "围绕 Web 全栈交付、后端自动化与 AI 可观测工程持续深耕。",
     stackAll: "全部",
     stackFrontend: "前端与界面",
     stackBackend: "后端与数据",
@@ -88,19 +88,19 @@ export const translations = {
 
     // Experience
     experienceHeading: "职业与教育经历",
-    experienceLead: "五年多大型互联网工程实战, 以及信息安全与通信工程学科背景.",
+    experienceLead: "五年多大型互联网工程实战，以及信息安全与通信工程学科背景。",
     expCoordLinkTitle: "前往\"人生的坐标\"查看该城画卷",
 
     // Blog
     blogHeading: "最新技术文章",
-    blogLead: "记录全栈架构, AI Agent 源码拆解与工程效能实践.",
+    blogLead: "记录全栈架构、AI Agent 源码拆解与工程效能实践。",
     blogViewAll: "全部文章",
     blogBackList: "返回博客列表",
     blogReadTimeSuffix: "分钟阅读",
     blogCountSuffix: "篇",
     blogCategoryAll: "全部",
     blogFilterAria: "博客分类筛选",
-    blogSearchPlaceholder: "搜索标题, 摘要或标签...",
+    blogSearchPlaceholder: "搜索标题、摘要或标签…",
     blogSearchAria: "搜索技术文章",
     blogTagFilterPrefix: "标签",
     blogClearTagAria: "清除标签筛选",

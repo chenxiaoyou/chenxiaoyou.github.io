@@ -156,7 +156,7 @@ const jsonLd = {
     </header>
 
     <!-- Post Index -->
-    <div class="space-y-2" id="blog-list">
+    <div class="space-y-3" id="blog-list">
       {posts.map((post) => {
         const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
         const postDesc = lang === "zh" ? post.data.description : post.data.descriptionEn;
@@ -171,7 +171,7 @@ const jsonLd = {
             data-post-category={post.data.category}
             data-post-tags={post.data.tags.join("|")}
             data-post-search={searchIndex}
-            class="precision-card precision-card--interactive block px-3 py-2.5 sm:px-4 sm:py-3 no-underline group"
+            class="precision-card precision-card--interactive block p-4 sm:px-5 no-underline group"
           >
             <div class="relative z-10 flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-meta">

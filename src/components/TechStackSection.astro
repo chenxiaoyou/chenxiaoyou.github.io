@@ -24,7 +24,7 @@ const examples = new Map([
 
 <section
   id="stack"
-  class="cv-section stack-section site-container py-6 space-y-4"
+  class="cv-section stack-section site-container py-6 lg:py-8 space-y-4"
   aria-labelledby="stack-heading"
 >
   <div class="section-eyebrow" aria-hidden="true">
@@ -72,7 +72,7 @@ const examples = new Map([
     </div>
   </div>
 
-  <div class="stack-grid grid grid-cols-1 md:grid-cols-3 gap-3.5">
+  <div class="stack-grid grid grid-cols-1 md:grid-cols-3 gap-4">
     {groups.map((group) => (
       <div class="precision-card p-4 sm:p-5 space-y-3 stack-card" data-group={group.key}>
         <div class="relative z-10 space-y-1">
@@ -87,7 +87,7 @@ const examples = new Map([
 
         <ul class="relative z-10 divide-y divide-line">
           {group.items.map((item) => (
-            <li class="py-2 first:pt-0.5 last:pb-0 flex items-start gap-3">
+            <li class="py-2.5 first:pt-0.5 last:pb-0 flex items-start gap-3">
               {item.icon ? (
                 <img
                   src={item.icon}
