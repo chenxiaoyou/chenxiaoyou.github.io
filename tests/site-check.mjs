@@ -329,8 +329,10 @@ expect(distHomeEn.includes("Release demo") && distHomeEn.includes('href="/en/blo
 expect(distHome.includes("data-stage-status-1") && distHome.includes("data-blueprint-note"), "homepage workbench and project blueprints should render interactive readouts");
 expect(distHome.includes('id="lang-banner"') && distHome.includes("themeMode"), "homepage should include language suggestion banner and theme mode tracking");
 expect(distHome.includes("data-nav-section") && distHome.includes("data-copy-email"), "homepage should wire navbar scroll-spy and email click-to-copy");
-expect(distHome.includes("profile-96.avif") && distHome.includes("profile-96.webp"), "homepage avatar should serve AVIF and WebP");
-expect(!distHome.includes('fetchpriority="high"'), "homepage 48px avatar should not set fetchpriority=high");
+for (const home of [distHome, distHomeEn]) {
+  expect(!home.match(/<img[^>]*src="\/assets\/profile/), "homepage should omit the profile avatar");
+  expect(home.includes('src="/assets/favicon.svg?v=a1"'), "navigation should request the A1 icon with a fresh cache key");
+}
 expect(distHome.includes("logo-bupt.webp") && distHome.includes("logo-njupt.webp"), "homepage experience logos should serve WebP");
 
 // Project case studies, tooling and topic archives

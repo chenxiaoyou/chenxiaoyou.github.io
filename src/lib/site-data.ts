@@ -6,6 +6,7 @@ export const SITE_META = {
   repoUrl: "https://github.com/chenxiaoyou/chenxiaoyou.github.io",
   githubHandle: "@chenxiaoyou",
   resumePdf: "/assets/resume.pdf",
+  iconUrl: "/assets/favicon.svg?v=a1",
   siteUrl: "https://www.chenxiaoyou.com",
   sameAs: ["https://github.com/chenxiaoyou"] as readonly string[],
 } as const;

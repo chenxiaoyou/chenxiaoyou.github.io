@@ -41,7 +41,6 @@ export const translations = {
     heroEmailCta: "Email",
     emailCopyTooltip: "复制邮箱",
     emailCopiedToast: "已复制邮箱: chenxiaoyou19@gmail.com",
-    avatarAlt: "辰小右的头像",
 
     // Hero Interactive Workbench
     wbTitle: "发布演示",
@@ -296,7 +295,6 @@ export const translations = {
     heroEmailCta: "Email",
     emailCopyTooltip: "Copy email",
     emailCopiedToast: "Copied: chenxiaoyou19@gmail.com",
-    avatarAlt: "Chen Xiaoyou portrait",
 
     // Hero Interactive Workbench
     wbTitle: "Release demo",
