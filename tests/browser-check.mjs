@@ -77,6 +77,17 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await follow("[data-wb-report]", "/lab/?case=latency&p99=251#release-gate");
   assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
 
+  await page.setViewport({ width: 320, height: 790 });
+  for (const path of ["/en/#stack", "/#experience"]) {
+    await load(path);
+    await page.waitForFunction(() => {
+      const top = document.querySelector(":target")?.getBoundingClientRect().top;
+      const header = document.querySelector("#site-nav").getBoundingClientRect();
+      return top >= header.bottom && top < header.bottom + 40;
+    });
+  }
+  await page.setViewport({ width: 390, height: 844 });
+
   await load("/projects/mewcode/");
   await assertNoHorizontalOverflow();
   const model = await page.waitForSelector(".layers");

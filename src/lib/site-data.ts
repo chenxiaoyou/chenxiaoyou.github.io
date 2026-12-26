@@ -391,8 +391,8 @@ export const TECH_STACK: readonly StackGroup[] = [
     descZh: "将可验证、可观测的工程方法引入 Agent 开发。",
     descEn: "Bringing verifiable, observable engineering rigor to LLM & agent systems.",
     items: [
-      { name: "Coding Agents", noteZh: "Agent Loop、工具与记忆架构", noteEn: "Loop, tool guards & memory", iconKey: "agent" },
       { name: "Langfuse & RAG", noteZh: "全链路 Trace 与召回评测", noteEn: "End-to-end trace & recall eval", icon: "/assets/icons/langfuse.svg" },
+      { name: "Coding Agents", noteZh: "Agent Loop、工具与记忆架构", noteEn: "Loop, tool guards & memory", iconKey: "agent" },
       { name: "Pytest & Playwright", noteZh: "分层接口与端到端回归", noteEn: "Layered API & E2E suites", icon: "/assets/icons/playwright.svg" },
       { name: "LLM-as-judge", noteZh: "版本效果基线与回归校验", noteEn: "Version quality regression gates", iconKey: "eval" },
     ],

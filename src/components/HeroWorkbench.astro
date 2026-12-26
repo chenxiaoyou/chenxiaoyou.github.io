@@ -1,6 +1,7 @@
 ---
 import Replay from "feather-icons/dist/icons/rotate-cw.svg";
 import Arrow from "feather-icons/dist/icons/arrow-right.svg";
+import ChevronDown from "feather-icons/dist/icons/chevron-down.svg";
 import { releaseLimitMs } from "@/lib/release-gate";
 import HeroParticles from "./HeroParticles.astro";
 import { translations, type Lang } from "@/lib/i18n";
@@ -40,12 +41,13 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
     <span class="impact" aria-hidden="true">{zh ? "字段缺失" : "Missing field"}</span>
   </div>
   <div class="workbench-controls flex flex-wrap items-center gap-x-3 gap-y-1 text-meta" data-wb-controls>
-    <label>
+    <label class="relative inline-flex items-center gap-2">
       {zh ? "模拟场景" : "Scenario"}
-      <select class="ml-1 border border-line px-2" data-wb-fault disabled>
+      <select class="appearance-none border border-line pl-2.5 pr-7 cursor-pointer" data-wb-fault disabled>
         <option value="schema">{zh ? "字段缺失" : "Missing field"}</option>
         <option value="latency">{zh ? "模拟延迟" : "Latency"}</option>
       </select>
+      <ChevronDown class="pointer-events-none absolute right-2 text-ink-muted" width="14" height="14" aria-hidden="true" />
     </label>
     <div class="latency">
       <span>p99 <span data-ms>200 ms</span></span>
@@ -89,6 +91,7 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
       slider.value = String(ms);
       const fraction = (ms - Number(slider.min)) / (Number(slider.max) - Number(slider.min));
       slider.style.setProperty("--progress", `${fraction * 100}%`);
+      root.toggleAttribute("data-over-budget", ms > releaseLimitMs);
       reading.textContent = ms + " ms";
       slider.setAttribute("aria-valuetext", reading.textContent);
     };

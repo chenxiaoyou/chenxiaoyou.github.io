@@ -625,6 +625,7 @@ a.precision-card--interactive:active {
 }
 
 .segmented-control__thumb {
+  display: none;
   position: absolute;
   top: 3px;
   bottom: 3px;
@@ -636,15 +637,18 @@ a.precision-card--interactive:active {
   z-index: 0;
   transform: translateX(var(--thumb-x, 3px));
   width: var(--thumb-w, 0px);
-  opacity: 0;
   transition:
     transform var(--dur-slide) var(--ease-slide),
-    width var(--dur-slide) var(--ease-slide),
-    opacity var(--dur-fast) var(--ease-out);
+    width var(--dur-slide) var(--ease-slide);
 }
 
 .segmented-control[data-thumb-ready="true"] .segmented-control__thumb {
-  opacity: 1;
+  display: block;
+}
+
+[data-theme="dark"] .segmented-control__thumb {
+  background-color: color-mix(in srgb, var(--surface-2), var(--ink) 8%);
+  box-shadow: inset 0 0 0 1px var(--border), var(--control-shadow);
 }
 
 .segmented-control__item {
@@ -690,6 +694,25 @@ a.precision-card--interactive:active {
 .segmented-control__item:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+@media (max-width: 28rem) {
+  .cv-section .segmented-control {
+    display: grid;
+    grid-auto-flow: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .cv-section .segmented-control__item {
+    min-width: 38px;
+    min-height: 38px;
+    padding-inline: 4px;
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.3;
+  }
 }
 
 /* Navbar sticky scroll separation */
@@ -896,6 +919,11 @@ a.precision-card--interactive:active {
   contain-intrinsic-size: auto 480px;
 }
 
+/* Anchor offsets need the actual heights of the preceding sections. */
+.cv-section:has(~ .cv-section:target) {
+  content-visibility: visible;
+}
+
 #projects.cv-section {
   contain-intrinsic-size: auto 760px;
 }
@@ -1061,21 +1089,23 @@ a.precision-card--interactive:active {
     line-height: 1.35;
   }
   [data-ms] { display: block; font-size: 1.4rem; font-weight: 600; color: var(--accent-hover); }
-  &[data-phase="blocked"] [data-ms] { color: var(--warning); }
+  &[data-over-budget] [data-ms] { color: var(--warning); }
   .budget { flex: 1; position: relative; }
   input {
+    position: relative;
+    z-index: 1;
     display: block;
     width: 100%;
     height: 44px;
     color: var(--accent);
     cursor: pointer;
   }
-  &[data-phase="blocked"] input { color: var(--warning); }
+  &[data-over-budget] input { color: var(--warning); }
   @media (forced-colors: none) {
     input:enabled {
       --thumb-shadow: 0 0 0 1px var(--border-strong), 0 2px 4px rgb(0 0 0 / 16%);
       appearance: none;
-      background: linear-gradient(to right, currentColor var(--progress), var(--border-strong) 0)
+      background: linear-gradient(to right, var(--accent) min(50%, var(--progress)), currentColor 0 var(--progress), var(--border-strong) 0)
         center / calc(100% - 16px) 4px no-repeat;
     }
     input:enabled:active {
@@ -1110,7 +1140,7 @@ a.precision-card--interactive:active {
   .budget span { pointer-events: none; position: absolute; bottom: 80%; left: 50%; translate: -50%; white-space: nowrap; }
   .workbench-controls { padding-block: 20px 16px; gap: 16px; }
   .workbench-controls button { padding-inline: 14px; border: 1px solid var(--border-strong); }
-  .workbench-controls button:enabled:hover { border-color: var(--accent); }
+  .workbench-controls :is(select, button):enabled:hover { border-color: var(--accent); }
   .workbench-controls button:disabled { color: var(--ink-subtle); cursor: default; }
   [data-wb-fix]:enabled { color: var(--btn-ink); background-color: var(--btn-bg); }
   footer {
@@ -1124,15 +1154,31 @@ a.precision-card--interactive:active {
   }
   footer a { flex-shrink: 0; }
   footer [role="status"] {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
     word-break: keep-all;
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
+  footer [role="status"]::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    transform: translateY(-.12em);
+    background: var(--signal, var(--accent));
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal, var(--accent)) 12%, transparent);
+    transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+  &[data-phase="blocked"] { --signal: var(--warning); }
+  &[data-phase="passed"] { --signal: var(--status); }
   @media (max-width: 760px) {
     .latency { flex-basis: 100%; order: -1; min-width: 0; }
     .workbench-controls { gap: 12px 8px; font-size: .83rem; }
     .workbench-controls button { padding-inline: 8px; }
-    .workbench-controls label:first-child { margin-right: auto; font-size: 0; }
+    .workbench-controls label { margin-right: auto; gap: 0; font-size: 0; }
     .impact {
       left: min(41%, var(--gate) - 86px);
       top: 27%;
@@ -1143,13 +1189,14 @@ a.precision-card--interactive:active {
     .stages button:first-child { top: 7%; }
     .stages button:last-child { top: 14%; }
     .stages button::after { height: 14px; }
-    .workbench-controls select { max-width: 36vw; margin: 0; font-size: 14px; }
+    .workbench-controls select { font-size: 14px; }
     .glass-gate { height: 70%; }
   }
   @media (max-width: 359px) {
     .workbench-controls { column-gap: 6px; font-size: var(--text-sm); }
     .workbench-controls button { padding-inline: 5px; }
-    .workbench-controls select { max-width: none; padding-inline: 4px; font-size: var(--text-sm); }
+    .workbench-controls select { padding-inline: 6px 23px; font-size: var(--text-sm); }
+    .workbench-controls label svg { right: 5px; }
   }
 }
 

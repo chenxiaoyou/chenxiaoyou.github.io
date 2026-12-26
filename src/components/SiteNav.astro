@@ -270,6 +270,7 @@ const navLinks: Array<{
 
 <style>
   .nav-pill {
+    display: none;
     position: absolute;
     top: 0;
     bottom: 0;
@@ -279,13 +280,15 @@ const navLinks: Array<{
     border: 1px solid var(--border);
     pointer-events: none;
     z-index: 0;
-    opacity: 0;
     transform: translateX(var(--pill-x, 0px));
     width: var(--pill-w, 0px);
     transition:
       transform var(--dur-slide) var(--ease-slide),
-      width var(--dur-slide) var(--ease-slide),
-      opacity var(--dur-fast) var(--ease-out);
+      width var(--dur-slide) var(--ease-slide);
+  }
+
+  [data-nav-list][data-pill-ready="true"] .nav-pill {
+    display: block;
   }
 
   .nav-link {

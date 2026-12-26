@@ -311,12 +311,10 @@ const t = translations[lang];
         const active = navList.querySelector<HTMLElement>(".nav-link.is-active");
         if (!active || active.offsetWidth === 0) {
           navList.removeAttribute("data-pill-ready");
-          navPill.style.opacity = "0";
           return;
         }
         navPill.style.setProperty("--pill-x", `${active.offsetLeft}px`);
         navPill.style.setProperty("--pill-w", `${active.offsetWidth}px`);
-        navPill.style.opacity = "1";
         navList.dataset.pillReady = "true";
       };
       syncNavPill();

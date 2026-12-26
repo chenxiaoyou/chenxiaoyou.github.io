@@ -58,7 +58,7 @@ const spotlightCards = [
     </div>
 
     <!-- Pure CSS :has() Segmented Filter -->
-    <div class="segmented-control self-start sm:self-auto" role="radiogroup" aria-label={t.projectsHeading}>
+    <div class="segmented-control self-start sm:self-auto max-w-full shrink-0" role="radiogroup" aria-label={t.projectsHeading}>
       <span class="segmented-control__thumb" aria-hidden="true"></span>
       <label class="segmented-control__item">
         <input type="radio" name="projects-filter" value="all" class="sr-only" checked />
@@ -157,8 +157,8 @@ const spotlightCards = [
               data-stage-prefix={t.projectStagePrefix}
             >
               <div class="flex items-center justify-between gap-2 text-meta font-mono-code">
-                <span class="text-ink-subtle">{t.projectFlowHint}</span>
-                <span class="tabular text-accent" data-blueprint-counter>
+                <span class="text-ink-subtle text-balance">{t.projectFlowHint}</span>
+                <span class="tabular text-accent whitespace-nowrap" data-blueprint-counter>
                   {t.projectStagePrefix} 1/4
                 </span>
               </div>
@@ -184,7 +184,6 @@ const spotlightCards = [
                         type="radio"
                         name={radioName}
                         value={idx + 1}
-                        data-note={nodeNotes[idx]}
                         class="sr-only"
                         checked={idx === 0}
                       />
@@ -198,11 +197,13 @@ const spotlightCards = [
               </div>
 
               <p
-                class="blueprint-note text-meta pt-2 border-t border-line text-ink-muted leading-relaxed"
+                class="grid text-meta pt-2 border-t border-line text-ink-muted leading-relaxed"
                 data-blueprint-note
                 aria-live="polite"
               >
-                {nodeNotes[0]}
+                {nodeNotes.map((note, idx) => (
+                  <span class:list={["col-start-1 row-start-1", idx !== 0 && "invisible"]}>{note}</span>
+                ))}
               </p>
             </div>
           </div>
@@ -288,6 +289,19 @@ const spotlightCards = [
 </section>
 
 <style>
+  .blueprint-box {
+    container-type: inline-size;
+  }
+  @container (max-width: 20rem) {
+    .blueprint-node {
+      flex-direction: column-reverse;
+      align-items: start;
+      gap: 2px;
+      justify-content: flex-end;
+      padding-inline: 8px;
+    }
+  }
+
   .blueprint-node {
     border-color: var(--border);
     background-color: var(--surface);
@@ -298,7 +312,7 @@ const spotlightCards = [
   }
   .blueprint-node:has(input:checked) {
     border-color: var(--accent);
-    background-color: var(--accent-soft);
+    background-color: color-mix(in srgb, var(--accent) 10%, var(--surface));
     color: var(--ink);
   }
   .blueprint-node:has(input:checked) .blueprint-node__idx {
@@ -340,13 +354,13 @@ const spotlightCards = [
   document.querySelectorAll<HTMLElement>("[data-blueprint]").forEach((box) => {
     const prefix = box.dataset.stagePrefix || "Stage";
     const counter = box.querySelector<HTMLElement>("[data-blueprint-counter]");
-    const noteEl = box.querySelector<HTMLElement>("[data-blueprint-note]");
+    const notes = box.querySelectorAll<HTMLElement>("[data-blueprint-note] > span");
     const inputs = box.querySelectorAll<HTMLInputElement>('input[type="radio"]');
 
     const sync = (input: HTMLInputElement) => {
       box.dataset.activeNode = input.value;
       if (counter) counter.textContent = `${prefix} ${input.value}/4`;
-      if (noteEl && input.dataset.note) noteEl.textContent = input.dataset.note;
+      notes.forEach((note, idx) => note.classList.toggle("invisible", idx + 1 !== Number(input.value)));
     };
 
     inputs.forEach((input) => {
