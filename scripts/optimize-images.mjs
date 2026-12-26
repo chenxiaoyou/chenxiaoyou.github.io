@@ -44,7 +44,7 @@ async function optimizeProfile() {
 
   await sharp(join(assetsDir, "favicon.svg"), { density: 576 })
     .resize(180, 180)
-    .flatten({ background: "#fa482e" })
+    .flatten({ background: "#08090a" })
     .png({ compressionLevel: 9 })
     .toFile(touchOut);
 

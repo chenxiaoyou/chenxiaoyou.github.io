@@ -1,9 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="辰小右 · 星辰">
-  <rect width="96" height="96" rx="26" fill="#fa482e"/>
-  <g fill="#fff8e6">
-    <path d="M63 24Q74 22 76 10Q78 22 89 24Q78 26 76 37Q74 26 63 24"/>
-    <path d="M17 28H52M42 15Q38 48 14 61" fill="none" stroke="#fff8e6" stroke-width="12" stroke-linecap="round"/>
-    <rect x="30" y="43" width="51" height="40" rx="12"/>
-    <rect x="43" y="55" width="25" height="16" rx="4" fill="#fa482e"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="辰小右">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #f7f8f8; }
+      .letter { fill: #08090a; }
+      .star { fill: #0369a1; }
+    }
+  </style>
+  <rect width="64" height="64" rx="15" fill="#08090a"/>
+  <path class="letter" fill="#f7f8f8" d="M43.4 12.8A24 24 0 1 0 43.4 51.2L36.8 42.4A13 13 0 1 1 36.8 21.6Z"/>
+  <path class="star" fill="#38bdf8" d="M27 32Q40 29 44 18Q47 29 59 32Q47 35 44 46Q40 35 27 32Z"/>
 </svg>
