@@ -56,7 +56,6 @@ export const translations = {
     aboutBody1: "过去五年多在字节跳动持续打磨接口自动化框架, CI 发布前质量门禁与线上稳定性巡检体系. 长期面对复杂发布链路, 让我习惯在系统设计阶段就兼顾边界条件, 可观测性与长期可维护性.",
     aboutFocusTitle: "当前关注方向",
     aboutFocusBody: "Coding Agent 运行时与权限边界, LLM 自动化回归评测基线, 以及低延迟极简前端交互工艺.",
-    aboutCoordinatesCta: "探索\"人生的坐标\"四城四季画卷 →",
 
     // Projects
     projectsHeading: "精选项目与开源",
@@ -310,7 +309,6 @@ export const translations = {
     aboutBody1: "Over the past five years at ByteDance, I have built API regression frameworks, enforceable CI quality gates, and production reliability patrols. Working close to release risk taught me to design for edge cases, observability, and maintainability from day one.",
     aboutFocusTitle: "Current focus",
     aboutFocusBody: "Coding Agent runtimes and permission boundaries, automated LLM regression baselines, and low-latency minimalist web craft.",
-    aboutCoordinatesCta: "Explore The Coordinates of Life (4 cities across 4 seasons) →",
 
     // Projects
     projectsHeading: "Selected projects",

@@ -149,10 +149,14 @@ const jsonLd = {
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-      <div class="precision-card lg:col-span-7 p-5">
+      <div class="precision-card lg:col-span-7 p-5 flex flex-col justify-between gap-4">
         <p class="relative z-10 text-body max-w-[65ch] text-ink-muted">
           {t.aboutBody1}
         </p>
+        <ul class="relative z-10 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-meta font-medium text-accent">
+          <li><a class="hover:underline" href={localizePath("/coordinates/", lang)}>{t.coordHeading}</a></li>
+          <li><a class="hover:underline" href={localizePath("/coordinates/film/#making-of", lang)}>{lang === "zh" ? "短片幕后" : "Making of the film"}</a></li>
+        </ul>
       </div>
 
       <div class="precision-card lg:col-span-5 p-5 flex flex-col justify-between gap-4">
@@ -165,19 +169,10 @@ const jsonLd = {
           </p>
         </div>
 
-        <ul class="relative z-10 flex flex-wrap gap-x-4 gap-y-2 text-meta">
-          <li><a href={localizePath("/lab/#agent", lang)}>{lang === "zh" ? "Agent 执行回放" : "Agent trace replay"}</a></li>
-          <li><a href={localizePath("/lab/#evaluation", lang)}>{lang === "zh" ? "AI 评测对比" : "AI evaluation comparison"}</a></li>
-          <li><a href={localizePath("/coordinates/film/#making-of", lang)}>{lang === "zh" ? "短片幕后" : "Making of the film"}</a></li>
+        <ul class="relative z-10 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-meta font-medium text-accent">
+          <li><a class="hover:underline" href={localizePath("/lab/#agent", lang)}>{lang === "zh" ? "Agent 执行回放" : "Agent trace replay"}</a></li>
+          <li><a class="hover:underline" href={localizePath("/lab/#evaluation", lang)}>{lang === "zh" ? "AI 评测对比" : "AI evaluation comparison"}</a></li>
         </ul>
-        <div class="relative z-10 pt-3 border-t border-line flex flex-col gap-2">
-          <a
-            href={localizePath("/coordinates/", lang)}
-            class="inline-flex items-center justify-between gap-2 text-meta font-medium text-accent no-underline hover:underline"
-          >
-            {t.aboutCoordinatesCta}
-          </a>
-        </div>
       </div>
     </div>
   </section>
