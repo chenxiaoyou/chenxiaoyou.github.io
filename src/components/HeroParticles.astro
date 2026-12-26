@@ -1,0 +1,271 @@
+---
+import Pause from "feather-icons/dist/icons/pause.svg";
+import Play from "feather-icons/dist/icons/play.svg";
+import type { Lang } from "@/lib/i18n";
+
+interface Props { lang: Lang }
+const zh = Astro.props.lang === "zh";
+---
+
+<canvas id="hero-particles" class="absolute inset-0 -z-10 size-full pointer-events-none print:hidden" aria-hidden="true"></canvas>
+<button
+  type="button"
+  id="hero-motion"
+  class="absolute bottom-3 rounded-full border border-line-strong bg-bg-elevated p-2.5 text-ink-muted hover:text-accent hover:border-current cursor-pointer print:hidden"
+  hidden
+  data-pause={zh ? "暂停背景动画" : "Pause background animation"}
+  data-play={zh ? "播放背景动画" : "Play background animation"}
+>
+  <Pause width="14" height="14" fill="currentColor" aria-hidden="true" />
+  <Play width="14" height="14" aria-hidden="true" />
+</button>
+
+<style>
+  canvas {
+    mask-image: linear-gradient(transparent, black 12%, black 84%, transparent);
+    background:
+      radial-gradient(ellipse at 55% 50%, var(--accent-ring), transparent 39%),
+      radial-gradient(ellipse at 86% 68%, var(--accent-soft), transparent 50%),
+      radial-gradient(ellipse at 5% 80%, var(--accent-soft), transparent 35%);
+  }
+  button {
+    right: max(var(--gutter), (100% - var(--container)) / 2);
+  }
+  button[data-paused] svg:first-child,
+  button:not([data-paused]) svg:last-child { display: none; }
+</style>
+
+<script>
+  import { getTheme } from "@/lib/theme";
+
+  const canvas = document.querySelector<HTMLCanvasElement>("#hero-particles")!;
+  const button = document.querySelector<HTMLButtonElement>("#hero-motion")!;
+  const hero = canvas.parentElement!;
+  const demo = hero.closest<HTMLElement>("[data-workbench]")!;
+  const ctx = canvas.getContext("2d");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const sparks = Array.from({ length: 420 }, () => ({
+    offset: Math.random(),
+    depth: Math.random() * 2 - 1,
+    speed: 0.035 + Math.random() * 0.065,
+    drift: Math.random() - 0.5,
+  }));
+
+  let width = 0, height = 0;
+  let time = 0, last = 0, frame = 0;
+  let targetX = 0, targetY = 0, cameraX = 0, cameraY = 0;
+  const gateFraction = parseFloat(getComputedStyle(demo).getPropertyValue("--gate")) / 100;
+  let checkStart = 0;
+  let visible = false;
+  let paused = false;
+
+  function draw() {
+    if (!ctx) return;
+    const dark = getTheme() === "dark";
+    const mobile = width <= 800;
+    const phase = demo.dataset.phase;
+    const signal = phase === "passed" ? "#10cb9b" : phase === "blocked" ? "#ff8038" : "#24cbf6";
+    const blocked = phase === "blocked";
+    const stopped = blocked || phase === "fixed" || phase === "checking";
+    const gate = width * gateFraction;
+    const mid = height * 0.5;
+    const sourceX = width * 0.18;
+    const releaseX = width * 0.88;
+    const ink = ctx.createLinearGradient(0, 0, width, 0);
+    ink.addColorStop(0, dark ? "#968eff" : "#6262ea");
+    ink.addColorStop(0.4, dark ? "#2ad9ff" : "#007de0");
+    ink.addColorStop(0.7, phase === "passed" ? signal : dark ? "#658aff" : "#4056ce");
+    ink.addColorStop(1, dark ? "#36f2e6" : "#009bab");
+    ctx.clearRect(0, 0, width, height);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
+
+    // Project the surface and its travelling particles through the same camera.
+    const project = (u: number, z: number) => {
+      const scale = 1 / (1 - z * 0.2);
+      const x = width * (0.5 + (u - 0.5) * scale) + cameraX * z * 25;
+      const distance = (x - gate) / width;
+      const angle = distance * 11 + z * 1.3 + 0.45 * Math.sin(time + z * 2);
+      const wave = Math.sin(angle) + 0.32 * Math.cos(z * 4 + time + angle);
+      const spread = Math.min(1, Math.abs(distance) * 3);
+      const y = mid + (height * (wave * 0.2 + z * 0.16) + cameraY * z * 30) * spread;
+      return { x, y, scale };
+    };
+
+    if (stopped) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, gate, height);
+      ctx.clip();
+    }
+    const rows = mobile ? 40 : 64;
+    const columns = Math.min(300, Math.ceil(width / 6));
+    for (let row = 0; row <= rows; row++) {
+      const z = row / rows * 2 - 1;
+      const light = 0.55 + 0.45 * Math.cos(z * 6 + time * 0.6);
+      const size = (1.55 + z * 0.6) * (dark ? 1.15 : 1);
+      ctx.globalAlpha = (0.24 + light * 0.56) * (dark ? 1 : 0.82);
+      ctx.beginPath();
+      for (let col = 0; col <= columns; col++) {
+        const { x, y } = project((col / columns - 0.5) * 1.35 + 0.5, z);
+        ctx.lineTo(x, y);
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      }
+      ctx.lineWidth = row % 12 === 0 ? 1.15 : 0.5;
+      ctx.globalAlpha *= row % 12 === 0 ? 0.9 : 0.32;
+      ctx.stroke();
+    }
+
+    const count = mobile ? 170 : sparks.length;
+    for (let i = 0; i < count; i++) {
+      const spark = sparks[i];
+      const u = ((spark.offset + time * spark.speed) % 1) * 1.4 - 0.2;
+      const { x, y, scale } = project(u, spark.depth);
+      const drift = spark.drift * (i % 5 === 0 ? height : 48) * scale * Math.min(1, Math.abs(x - gate) / 100);
+      const py = y + drift;
+      const bright = i % 6 === 0;
+      const radius = (bright ? 2.1 : 1) * scale;
+      const color = i % 12 === 0 ? signal : ink;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.64 + Math.sin(time * 2 + i) * 0.32;
+      ctx.beginPath();
+      ctx.arc(x, py, radius, 0, Math.PI * 2);
+      ctx.fill();
+      if (bright) {
+        const tail = project(u - spark.speed * 0.16, spark.depth);
+        ctx.strokeStyle = color;
+        ctx.globalAlpha *= 0.6;
+        ctx.lineWidth = radius * 0.75;
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y + drift);
+        ctx.lineTo(x, py);
+        ctx.stroke();
+        ctx.globalAlpha *= 0.24;
+        ctx.beginPath();
+        ctx.arc(x, py, radius * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (stopped) ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sourceX, mid);
+    ctx.lineTo(gate, mid);
+    ctx.stroke();
+    ctx.strokeStyle = stopped ? (dark ? "#535963" : "#8992a3") : signal;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 7]);
+    ctx.beginPath();
+    ctx.moveTo(gate, mid);
+    ctx.lineTo(releaseX, mid);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const progress = Math.min(1, (performance.now() - checkStart) / 1100);
+    const position = phase === "checking" ? sourceX + (gate - sourceX) * progress
+      : stopped ? gate - 7 : releaseX;
+    if (blocked) {
+      const glow = ctx.createLinearGradient(gate - 130, mid, gate, mid);
+      glow.addColorStop(0, "transparent");
+      glow.addColorStop(1, signal);
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 6;
+      ctx.shadowColor = signal;
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(gate - 130, mid);
+      ctx.lineTo(gate - 5, mid);
+      ctx.stroke();
+    }
+    ctx.shadowColor = signal;
+    ctx.shadowBlur = 18;
+    for (const x of [sourceX, releaseX, position]) {
+      ctx.strokeStyle = x === position ? signal : stopped && x === releaseX
+        ? dark ? "#838894" : "#67717f" : dark ? "#86ddff" : "#0062a6";
+      ctx.fillStyle = x === position ? signal : dark ? "#08090a" : "#fff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, mid, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    if (blocked) {
+      ctx.fillStyle = signal;
+      for (let i = 0; i < 95; i++) {
+        const spark = sparks[i];
+        const r = (spark.offset + time * spark.speed * 4) % 1;
+        ctx.globalAlpha = 1 - r;
+        ctx.fillRect(gate - r * 85, mid + spark.drift * r * 160, 2, 2);
+      }
+      ctx.strokeStyle = signal;
+      ctx.lineWidth = 1.4;
+      for (let ring = 0; ring < 4; ring++) {
+        const radius = 14 + ((time * 24 + ring * 16) % 64);
+        ctx.globalAlpha = 1 - radius / 80;
+        ctx.beginPath();
+        ctx.ellipse(gate, mid, radius * 0.45, radius, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function animate(now: number) {
+    frame = requestAnimationFrame(animate);
+    if (now - last < 32) return;
+    const dt = last ? Math.min(0.06, (now - last) / 1000) : 0;
+    last = now;
+    time += dt * (demo.dataset.phase === "checking" ? 2.5 : 1);
+    cameraX += (targetX - cameraX) * 0.09;
+    cameraY += (targetY - cameraY) * 0.09;
+    draw();
+  }
+
+  function sync() {
+    cancelAnimationFrame(frame);
+    last = 0;
+    button.hidden = motion.matches;
+    button.toggleAttribute("data-paused", paused);
+    button.setAttribute("aria-label", (paused ? button.dataset.play : button.dataset.pause)!);
+    if (!visible || document.hidden || !width) return;
+    draw();
+    if (!motion.matches && !paused) frame = requestAnimationFrame(animate);
+  }
+
+  if (ctx) {
+    new ResizeObserver(([{ contentRect }]) => {
+      width = contentRect.width;
+      height = contentRect.height;
+      const ratio = Math.min(devicePixelRatio, width <= 800 ? 1.5 : 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      sync();
+    }).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(canvas);
+    hero.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const rect = canvas.getBoundingClientRect();
+      targetX = (event.clientX - rect.left) / width * 2 - 1;
+      targetY = (event.clientY - rect.top) / height * 2 - 1;
+    });
+    hero.addEventListener("pointerleave", () => { targetX = targetY = 0; });
+    button.addEventListener("click", () => {
+      paused = !paused;
+      sync();
+    });
+    new MutationObserver(() => {
+      checkStart = performance.now();
+      sync();
+    }).observe(demo, { attributes: true, attributeFilter: ["data-phase"] });
+    motion.addEventListener("change", sync);
+    window.addEventListener("site-theme-change", sync);
+    document.addEventListener("visibilitychange", sync);
+  }
+</script>

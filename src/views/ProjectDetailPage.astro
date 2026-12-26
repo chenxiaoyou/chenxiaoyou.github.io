@@ -2,6 +2,7 @@
 import TechnicalText from "@/components/TechnicalText.astro";
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
+import AgentLayers from "@/components/AgentLayers.astro";
 import ProjectExperiment from "@/components/ProjectExperiment.astro";
 import ProjectStack from "@/components/ProjectStack.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
@@ -102,6 +103,7 @@ const jsonLd = {
         </ol>
       </nav>
 
+      {project.slug === "mewcode" && <AgentLayers {nodes} notes={nodeNotes} {lang} />}
       <header class="pb-4 border-b border-line space-y-2.5">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-code text-meta">
           <span class="text-accent">{role}</span>
@@ -118,12 +120,11 @@ const jsonLd = {
           ) : null}
         </div>
 
-        <h1
-          class="text-display text-ink"
-          style={`view-transition-name: project-${project.slug}`}
-        >
-          <TechnicalText text={name} />
-        </h1>
+        {project.slug !== "mewcode" && (
+          <h1 class="text-display text-ink" style={`view-transition-name: project-${project.slug}`}>
+            <TechnicalText text={name} />
+          </h1>
+        )}
 
         <p class="text-body max-w-3xl text-ink-muted">
           <TechnicalText text={summary} /> <TechnicalText text={detail} />
@@ -163,7 +164,7 @@ const jsonLd = {
       </section>
 
       <!-- 4-Stage Architecture Diagram -->
-      <section class="space-y-3" aria-labelledby="project-arch">
+      {project.slug !== "mewcode" && <section class="space-y-3" aria-labelledby="project-arch">
         <h2 id="project-arch" class="section-heading text-ink">
           {t.projectArchitectureHeading}
         </h2>
@@ -180,7 +181,7 @@ const jsonLd = {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {selectedExperiment && <ProjectExperiment {lang} experiment={selectedExperiment} />}
 

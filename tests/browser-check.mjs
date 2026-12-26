@@ -9,10 +9,11 @@ assert.equal(checkRelease(releaseFixtures.healthy), "pass");
 await withBrowserPreview(4324, async (browser, origin) => {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844 });
-  await page.emulateMediaFeatures([
+  const setMotion = (value) => page.emulateMediaFeatures([
     { name: "prefers-color-scheme", value: "dark" },
-    { name: "prefers-reduced-motion", value: "reduce" },
+    { name: "prefers-reduced-motion", value },
   ]);
+  await setMotion("reduce");
 
   const load = async (path) => {
     const response = await page.goto(origin + path, { waitUntil: "load" });
@@ -29,6 +30,19 @@ await withBrowserPreview(4324, async (browser, origin) => {
 
   await load("/");
   await assertNoHorizontalOverflow();
+  await page.waitForSelector("#hero-motion[hidden][aria-label]");
+  await setMotion("no-preference");
+  await page.waitForSelector("#hero-motion", { visible: true });
+  await page.click("#hero-motion");
+  assert.equal(await page.$eval("#hero-motion", (button) => button.ariaLabel), "播放背景动画");
+  const pausedFrame = await page.$eval("#hero-particles", (canvas) => canvas.toDataURL());
+  await page.mouse.move(140, 200);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.ok(await page.$eval("#hero-particles", (canvas, still) => canvas.toDataURL() === still, pausedFrame));
+  await page.click("#hero-motion");
+  await page.waitForFunction((still) => document.querySelector("#hero-particles").toDataURL() !== still, {}, pausedFrame);
+  await setMotion("reduce");
+  await page.waitForSelector("#hero-motion[hidden]");
   await follow("[data-wb-report]", "/lab/?case=schema#release-gate");
   assert.deepEqual(await openCases(), ["schema"]);
   await load("/en/");
@@ -49,6 +63,64 @@ await withBrowserPreview(4324, async (browser, origin) => {
   const experience = await page.$eval("a[href='/en/coordinates/beijing/avic-plaza/']", (link) => link.pathname);
   await follow("[data-wb-report]", "/en/lab/?case=healthy#release-gate");
   assert.deepEqual(await openCases(), ["healthy"]);
+  await load("/");
+  await page.focus("#gate-delay");
+  // Use the native slider via keyboard to cross the 250 ms budget by one millisecond.
+  await page.$eval("#gate-delay", (input) => {
+    input.value = "250";
+    input.dispatchEvent(new Event("input"));
+  });
+  const gateState = () => page.$eval("[data-workbench]", (root) => root.dataset.phase);
+  assert.equal(await gateState(), "passed");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await gateState(), "blocked");
+  await follow("[data-wb-report]", "/lab/?case=latency&p99=251#release-gate");
+  assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
+
+  await load("/projects/mewcode/");
+  await assertNoHorizontalOverflow();
+  const model = await page.waitForSelector(".layers");
+  const bounds = await model.boundingBox();
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y - 14, { steps: 6 });
+  await page.mouse.up();
+  const rotation = () => model.evaluate((el) => el.style.getPropertyValue("--spin"));
+  assert.ok(parseFloat(await rotation()) > 0);
+  assert.equal(await page.$eval(".layer[aria-pressed=true]", (tab) => tab.getAttribute("aria-controls")), "layer-1");
+  await page.click("#layer-1 button:last-child");
+  assert.match(await page.$eval("#agent-model [role=status]", (el) => el.textContent), /拦截/);
+  await page.click("#layer-1 button:first-child");
+  assert.match(await page.$eval("#agent-model [role=status]", (el) => el.textContent), /README/);
+  await page.click('[aria-controls="layer-2"]');
+  await page.waitForSelector("#layer-2", { visible: true });
+  await page.click("[data-reset]");
+  await page.waitForSelector("#layer-1", { visible: true });
+  assert.equal(await rotation(), "0deg");
+
+  await load("/coordinates/");
+  await assertNoHorizontalOverflow();
+  const scene = await page.waitForSelector(".book-scene");
+  const book = await scene.boundingBox();
+  const touch = page.touchscreen;
+  const middle = book.y + book.height / 2;
+  await touch.touchStart(book.x + book.width * 0.75, middle);
+  await touch.touchMove(book.x + book.width * 0.25, middle);
+  await touch.touchEnd();
+  await page.waitForSelector('.book-route [aria-current="location"][href="/coordinates/nanjing/"]');
+  await page.click('[data-turn="-1"]');
+  await page.click('[data-turn="-1"]');
+  await page.waitForSelector(".book-boats:not([hidden])");
+  assert.equal(new URL(page.url()).pathname, "/coordinates/suzhou/");
+  await page.focus('.book-route [aria-current="location"]');
+  await page.keyboard.press("ArrowRight");
+  assert.equal(new URL(page.url()).pathname, "/coordinates/yangzhou/");
+  await page.goBack();
+  await page.waitForSelector(".book-boats:not([hidden])");
+  assert.equal(await page.$eval(".paper-scene:not([hidden])", (picture) => picture.alt), "苏州 · 夏");
+
   await load(experience);
   assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /AVIC Plaza/);
   assert.equal(await page.$eval("#coord-art-chapter", (link) => link.search), "?t=24");
@@ -103,5 +175,5 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.equal(await page.evaluate(() => new URL(window.copiedText).searchParams.get("t")), "24");
   await assertNoHorizontalOverflow();
 
-  console.log("Browser flows passed: release, landmark, zoom, postcard export, blog reset, evaluation, build report and film sharing.");
+  console.log("Browser flows passed: interactive gate, Agent layers, book, release, landmark, zoom, postcard export, blog reset, evaluation, build report and film sharing.");
 });

@@ -129,21 +129,23 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="home"
 >
-  <section class="site-container home-hero">
-    <div class="hero-copy">
-      <p class="hero-byline">{t.heroName} / {t.heroRole}</p>
-      <h1>{t.heroHeadline}</h1>
-      <p class="text-ink-muted">{t.heroLead}</p>
-      <div class="hero-actions">
-        <a href="#projects" class="btn-primary">
-          {t.heroProjects} <ArrowUpRight width="1.2em" height="1.2em" aria-hidden="true" />
-        </a>
-        <a href={SITE_META.resumePdf} download>
-          {t.heroResumeCta} <ArrowDown width="1.2em" height="1.2em" aria-hidden="true" />
-        </a>
+  <section class="home-hero">
+    <div class="site-container hero-content">
+      <div class="hero-copy">
+        <p class="hero-byline">{t.heroName} / {t.heroRole}</p>
+        <h1>{t.heroHeadline.replace("\n", zh ? "" : " ")}</h1>
+        <p class="text-ink-muted">{t.heroLead}</p>
+        <div class="hero-actions">
+          <a href="#projects" class="btn-primary">
+            {t.heroProjects} <ArrowUpRight width="1.2em" height="1.2em" aria-hidden="true" />
+          </a>
+          <a href={SITE_META.resumePdf} download>
+            {t.heroResumeCta} <ArrowDown width="1.2em" height="1.2em" aria-hidden="true" />
+          </a>
+        </div>
       </div>
+      <HeroWorkbench lang={lang} />
     </div>
-    <HeroWorkbench lang={lang} />
   </section>
 
   <nav class="site-container py-3" aria-labelledby="cases-heading">
@@ -378,16 +380,19 @@ const jsonLd = {
 
 <style>
   .home-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
-    align-items: center;
-    gap: clamp(24px, 4vw, 48px);
-    padding-block: clamp(24px, 3.5vw, 42px) clamp(22px, 3vw, 36px);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
   }
+  .hero-content { padding-block: clamp(28px, 4vw, 64px) 24px; }
   .hero-copy {
-    font-size: var(--text-body);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
     line-height: 1.55;
   }
+  .hero-copy p, .hero-copy h1 { grid-column: 1; }
+  .hero-copy .hero-actions { grid-column: 2; grid-row: 1 / 4; }
   .hero-byline {
     font-weight: 550;
     font-size: var(--text-sm);
@@ -406,14 +411,17 @@ const jsonLd = {
     font-size: clamp(2.125rem, 2.8vw + 0.5rem, 3rem);
     font-weight: 670;
     line-height: 1.14;
-    white-space: pre-line;
+    text-wrap: balance;
   }
   :global(html[lang="en"]) .hero-copy h1 {
     font-size: clamp(2rem, 2.5vw + 0.4rem, 2.75rem);
     letter-spacing: -0.035em;
   }
   @media (max-width: 800px) {
-    .home-hero { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .hero-copy { display: block; }
+  }
+  @media print {
+    .hero-content { padding-block: 24px; }
   }
 
   .blog-row::before {

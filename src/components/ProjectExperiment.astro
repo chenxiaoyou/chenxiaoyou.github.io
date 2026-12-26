@@ -1,6 +1,6 @@
 ---
 import TechnicalText from "@/components/TechnicalText.astro";
-import { checkRelease, releaseFixtures } from "@/lib/release-gate";
+import { checkRelease, releaseFixtures, releaseLimitMs } from "@/lib/release-gate";
 import { localizePath } from "@/lib/routes";
 import type { Lang } from "@/lib/i18n";
 
@@ -76,7 +76,7 @@ const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
           </summary>
           <dl class="mt-2 grid grid-cols-2 gap-2 text-meta">
             <dt><code>currency</code></dt><dd><code>{response.currency ?? "null"}</code></dd>
-            <dt><code>p99</code></dt><dd>{response.p99} ms / 250 ms</dd>
+            <dt><code>p99</code></dt><dd data-p99>{response.p99} ms / {releaseLimitMs} ms</dd>
             <dt>{zh ? "发布决策" : "Release decision"}</dt>
             <dd>{result === "pass" ? zh ? "放行" : "Release" : zh ? "阻断" : "Block"}</dd>
           </dl>
@@ -144,10 +144,17 @@ const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
 </section>
 
 <script>
-  const gateCase = new URLSearchParams(location.search).get("case");
+  import { releaseLimitMs } from "@/lib/release-gate";
+  const parameters = new URLSearchParams(location.search);
+  const gateCase = parameters.get("case");
   const reports = document.querySelectorAll<HTMLDetailsElement>("[data-gate-case]");
   const selected = Array.from(reports).find((report) => report.dataset.gateCase === gateCase);
   if (selected) {
+    const latency = Number(parameters.get("p99"));
+    if (Number.isInteger(latency) && latency >= 100 && latency <= 400 &&
+        gateCase === (latency > releaseLimitMs ? "latency" : "healthy")) {
+      selected.querySelector("[data-p99]")!.textContent = latency + " ms / " + releaseLimitMs + " ms";
+    }
     for (const report of reports) report.open = report === selected;
   }
 

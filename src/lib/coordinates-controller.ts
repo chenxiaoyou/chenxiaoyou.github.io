@@ -99,7 +99,10 @@ export function initCoordinatesPage() {
   const xhairV = document.getElementById("coord-xhair-v");
   const legGroups = Array.from(root.querySelectorAll<SVGGElement>(".map-leg"));
   const mapPins = Array.from(root.querySelectorAll<HTMLAnchorElement>(".map-pin"));
-  const seqTabs = Array.from(root.querySelectorAll<HTMLAnchorElement>(".coord-map-sequence__btn"));
+  const seqTabs = Array.from(root.querySelectorAll<HTMLAnchorElement>(".coord-map-sequence .coord-map-sequence__btn"));
+  const book = root.querySelector<HTMLElement>(".season-book");
+  const pages = Array.from(root.querySelectorAll<HTMLAnchorElement>(".book-route a"));
+  const illustrations = root.querySelectorAll<HTMLImageElement>(".paper-scene");
   const filmVideo = root.querySelector<HTMLVideoElement>("#coord-film-video");
 
   const featureBtn = document.getElementById("coord-feature-btn");
@@ -264,8 +267,47 @@ export function initCoordinatesPage() {
     else applyProgress(selectedTime() / T_TOTAL);
   };
 
+  if (book) {
+    const turn = (by: number) => pages[(activeCityIdx + by + cities.length) % cities.length].click();
+    const scene = book.querySelector<HTMLElement>(".book-scene")!;
+    let start: number | undefined;
+    scene.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || e.button !== 0 || (e.target as Element).closest("button")) return;
+      scene.setPointerCapture(e.pointerId);
+      start = e.clientX;
+    });
+    scene.addEventListener("pointerup", (e) => {
+      if (e.isPrimary && start !== undefined && Math.abs(e.clientX - start) > 42) {
+        turn(e.clientX < start ? 1 : -1);
+      }
+      start = undefined;
+    });
+    scene.addEventListener("pointercancel", () => { start = undefined; });
+    book.querySelectorAll<HTMLButtonElement>("[data-turn]").forEach((btn) => {
+      btn.onclick = () => turn(Number(btn.dataset.turn));
+    });
+    for (const play of book.querySelectorAll<HTMLElement>(".book-play,.book-boats")) {
+      play.onclick = (e) => {
+        e.preventDefault();
+        if (filmVideo?.paused) document.getElementById("coord-film-play")?.click();
+        filmVideo?.scrollIntoView({ block: "center" });
+        filmVideo?.focus({ preventScroll: true });
+      };
+    }
+  }
+
   const syncCityHeader = () => {
     const city = getCity();
+    if (book && root.dataset.season !== city.id) {
+      book.dataset.direction = activeCityIdx > cities.findIndex(c => c.id === root.dataset.season) ? "next" : "prev";
+      book.querySelector("h2")!.textContent = city.title;
+      book.querySelector("p")!.textContent = city.inscription;
+      book.querySelector<HTMLButtonElement>(".book-boats")!.hidden = city.id !== "suzhou";
+      pages.forEach((page, i) => {
+        illustrations[i].hidden = i !== activeCityIdx;
+        page.setAttribute("aria-current", i === activeCityIdx ? "location" : "false");
+      });
+    }
     root.dataset.season = city.id;
     if (cityTitle) cityTitle.textContent = city.shortLabel;
     if (season) season.textContent = city.season;
@@ -587,25 +629,27 @@ export function initCoordinatesPage() {
     }
     if (link.hasAttribute("data-coordinate-scroll")) {
       root.scrollIntoView({ behavior: motionMq.matches ? "auto" : "smooth" });
-      seqTabs[activeCityIdx]?.focus({ preventScroll: true });
+      (pages[activeCityIdx] ?? seqTabs[activeCityIdx])?.focus({ preventScroll: true });
     }
   });
 
   // Preserve the city's keyboard arrow navigation alongside native link behavior.
-  seqTabs.forEach((tab, idx) => {
-    tab.addEventListener("keydown", (event) => {
-      let nextIdx: number | null = null;
-      if (event.key === "ArrowRight") nextIdx = (idx + 1) % cities.length;
-      else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + cities.length) % cities.length;
-      else if (event.key === "Home") nextIdx = 0;
-      else if (event.key === "End") nextIdx = cities.length - 1;
-      if (nextIdx !== null) {
-        event.preventDefault();
-        selectRoute({ city: cities[nextIdx].id });
-        seqTabs[nextIdx]?.focus();
-      }
+  for (const tabs of [seqTabs, pages]) {
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("keydown", (event) => {
+        let nextIdx: number | null = null;
+        if (event.key === "ArrowRight") nextIdx = (idx + 1) % cities.length;
+        else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + cities.length) % cities.length;
+        else if (event.key === "Home") nextIdx = 0;
+        else if (event.key === "End") nextIdx = cities.length - 1;
+        if (nextIdx !== null) {
+          event.preventDefault();
+          selectRoute({ city: cities[nextIdx].id });
+          tabs[nextIdx]?.focus();
+        }
+      });
     });
-  });
+  }
 
   if (copyLink && copyLabel && navigator.clipboard?.writeText) {
     copyLink.disabled = false;

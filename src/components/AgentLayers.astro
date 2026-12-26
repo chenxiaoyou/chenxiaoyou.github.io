@@ -1,0 +1,206 @@
+---
+import Rotate from "feather-icons/dist/icons/rotate-ccw.svg";
+import { localizePath } from "@/lib/routes";
+import type { Lang } from "@/lib/i18n";
+
+interface Props {
+  lang: Lang;
+  nodes: readonly string[];
+  notes: readonly string[];
+}
+const { lang, nodes, notes } = Astro.props;
+const zh = lang === "zh";
+const actions = zh ? ["请求写入", "仅允许这次", "压缩上下文", "分派校验"] : ["Request write", "Allow once", "Compact history", "Delegate check"];
+const results = zh ? [
+  "已生成写入请求，等待工具层校验权限。",
+  "已模拟写入 README.md。本次授权已用完。",
+  "已将 12 条历史消息压缩为摘要，保留写入目标和审批结果。",
+  "子 Agent 返回了 README.md 的校验结果，主 Agent 收到报告。",
+] : [
+  "Write requested. Waiting for a permission check.",
+  "Simulated write complete. The one-time grant has expired.",
+  "Summarized 12 messages, retaining the target and approval decision.",
+  "The worker returned its README.md check to the parent agent.",
+];
+const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegate("verify")'];
+---
+
+<section id="agent-model" aria-labelledby="model-title">
+  <div class="model">
+    <div class="layers">
+      {nodes.map((node, i) => (
+        <button class="layer" style={`--index:${i}`} type="button" aria-pressed={i === 1} aria-controls={`layer-${i}`}>
+          <span><small class="font-mono-code">0{i+1}</small> {node}</span>
+          <img src={`/assets/agent-${i}.webp`} alt="" draggable="false" />
+        </button>
+      ))}
+    </div>
+    <div class="flex items-center justify-center gap-4 text-meta text-ink-muted">
+      <span>{zh ? "拖动旋转 · 点击拆解" : "Drag to rotate · Select a layer"}</span>
+      <button type="button" data-reset aria-label={zh ? "重置模型" : "Reset model"}><Rotate width="17" height="17" /></button>
+    </div>
+  </div>
+  <div class="detail">
+    <p class="font-mono-code text-accent">mewcode / TypeScript</p>
+    <h1 id="model-title" style="view-transition-name: project-mewcode">{zh ? "拆开一个 Agent" : "Inside an Agent"}</h1>
+    <p class="text-ink-muted">{zh ? "跟着一次工具调用，看看权限检查在哪一步生效。" : "Trace a tool call to see when approval happens."}</p>
+    {nodes.map((node, i) => (
+      <div class="layer-detail" id={`layer-${i}`} hidden={i !== 1}>
+        <h2><small class="font-mono-code text-accent">0{i+1} / 04</small> {node}</h2>
+        {i === 1 && <p class="text-sm text-ink-muted">{notes[i]}</p>}
+        <div class="request">
+          <span class="text-meta text-ink-muted">{zh ? "模拟请求" : "Simulated request"}</span>
+          <code>{calls[i]}</code>
+        </div>
+        <p>{i === 1 ? zh ? "允许写入这个文件吗？" : "Allow writing to this file?" : notes[i]}</p>
+        <div class="flex gap-2">
+          <button class="btn-primary" data-result={results[i]}>{actions[i]}</button>
+          {i === 1 && <button class="deny" data-result={zh ? "写入被拦截。Agent 收到拒绝结果，文件保持原样。" : "Write blocked. The agent receives a refusal and the file is unchanged."}>{zh ? "拒绝" : "Deny"}</button>}
+        </div>
+      </div>
+    ))}
+    <p class="text-meta font-medium" role="status"></p>
+    <a class="inline-block text-accent mt-3" href={localizePath("/blog/agent-tool-approval/", lang)}>{zh ? "阅读源码拆解" : "Read the code walkthrough"} ↗</a>
+  </div>
+</section>
+
+<style>
+  #agent-model {
+    display: grid;
+    grid-template-columns: 56% 40%;
+    gap: 4%;
+    align-items: center;
+    padding: 22px 0 42px;
+  }
+  .model { min-width: 0; }
+  .detail { min-width: 0; }
+  @media (prefers-reduced-motion: reduce) { .layer img { transition: none; } }
+  @media (min-width: 990px) {
+    #agent-model { margin-inline: calc(50% - min(47vw, 610px)); }
+  }
+  .layers {
+    position: relative;
+    aspect-ratio: 1.02;
+    user-select: none;
+    touch-action: pan-y;
+    perspective: 1000px;
+    cursor: grab;
+  }
+  .layer {
+    position: absolute;
+    top: calc(4% + var(--index) * 20%);
+    width: 100%;
+    height: 20%;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    cursor: inherit;
+    font-weight: 550;
+    font-size: clamp(13px,1.18vw,17px);
+  }
+  .layer span { width: 30%; z-index: 6; pointer-events: none; }
+  .layer small { color: var(--ink-muted); }
+  .layer img {
+    position: absolute;
+    z-index: calc(4 - var(--index));
+    width: 65%;
+    left: 29%;
+    pointer-events: none;
+    transform: rotateY(var(--spin,0deg)) rotateX(var(--tilt,0deg));
+    filter: drop-shadow(0 14px 10px #22355330);
+    transition: translate .35s, filter .3s;
+  }
+  .layer[aria-pressed=true], .layer:hover { color: var(--accent-hover); }
+  .layer[aria-pressed=true] small { color: inherit; }
+  .layer[aria-pressed=true] span { font-weight: 700; }
+  .layer::after {
+    content: "";
+    width: 17%;
+    position: absolute;
+    left: 24%;
+    top: 62%;
+    border-top: 1px solid;
+    opacity: .35;
+    z-index: 6;
+  }
+  .layer[aria-pressed=true] img {
+    translate: 8% 0;
+    z-index: 5;
+    filter: drop-shadow(0 12px 12px #1474ff50);
+  }
+  [data-reset] { padding: 12px; cursor: pointer; }
+  h1 { font-size: clamp(28px,3.6vw,52px); letter-spacing: -.035em; margin-block: 12px; font-weight: 700; line-height: 1.16; }
+  .layer-detail { margin-top: 22px; border-top: 1px solid var(--border-strong); padding-top: 20px; }
+  h2 { font-size: 1.25rem; font-weight: 600; }
+  h2 small { font-size: .9rem; margin-right: 10px; }
+  .request { margin-block: 18px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; }
+  code { display: block; font: 550 clamp(15px,1.4vw,20px) var(--font-mono); margin-top: 6px; }
+  .layer-detail p { margin-block: 14px; }
+  .layer-detail button { cursor: pointer; min-height: 44px; }
+  .layer-detail .deny { border: 1px solid var(--border-strong); border-radius: 8px; padding-inline: 18px; }
+  [role=status]:not(:empty) { margin-top: 12px; color: var(--accent-hover); }
+  @media (max-width: 760px) {
+    #agent-model { grid-template-columns: 1fr; gap: 18px; padding-top: 0; }
+    .model { width: min(100%,420px); margin: auto; }
+    .layer span { font-size: 13px; }
+    .layer small { display: block; }
+    .layer::after { width: 10%; left: 30%; }
+    .layer:lang(en) span { font-size: 12px; }
+    .layer-detail { margin-top: 12px; padding-top: 12px; }
+  }
+</style>
+
+<script>
+  const model = document.querySelector<HTMLElement>("#agent-model")!;
+  const layers = model.querySelector<HTMLElement>(".layers")!;
+  const tabs = model.querySelectorAll<HTMLButtonElement>(".layer");
+  const panels = model.querySelectorAll<HTMLElement>(".layer-detail");
+  const status = model.querySelector<HTMLElement>("[role=status]")!;
+  const selectLayer = (index: number) => {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute("aria-pressed", String(i === index));
+      panels[i].hidden = i !== index;
+    });
+    status.textContent = "";
+  };
+  let spin = 0;
+  let tilt = 0;
+  let startX = 0;
+  let startY = 0;
+  let dragging = false;
+  function rotate(x: number, y: number) {
+    layers.style.setProperty("--spin", x + "deg");
+    layers.style.setProperty("--tilt", y + "deg");
+  }
+  layers.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    dragging = false;
+    startX = event.clientX;
+    startY = event.clientY;
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+  });
+  layers.addEventListener("pointermove", (event) => {
+    if (!event.isPrimary || !(event.target as HTMLElement).hasPointerCapture(event.pointerId)) return;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    if (!dragging && Math.hypot(dx, dy) < 5) return;
+    dragging = true;
+    spin = Math.max(-40, Math.min(40, spin + dx * 0.3));
+    tilt = Math.max(-18, Math.min(18, tilt - dy * 0.22));
+    rotate(spin, tilt);
+    startX = event.clientX;
+    startY = event.clientY;
+  });
+  tabs.forEach((tab, i) => tab.addEventListener("click", (event) => {
+    if (dragging && event.detail) return;
+    selectLayer(i);
+  }));
+  model.querySelector("[data-reset]")!.addEventListener("click", () => {
+    spin = tilt = 0;
+    rotate(0, 0);
+    selectLayer(1);
+  });
+  model.querySelectorAll<HTMLButtonElement>("[data-result]").forEach((button) => {
+    button.addEventListener("click", () => { status.textContent = button.dataset.result!; });
+  });
+</script>
