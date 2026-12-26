@@ -1,5 +1,8 @@
 ---
 import TechnicalText from "@/components/TechnicalText.astro";
+import Layout from "feather-icons/dist/icons/layout.svg";
+import Server from "feather-icons/dist/icons/server.svg";
+import Cpu from "feather-icons/dist/icons/cpu.svg";
 import { TECH_STACK } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
@@ -10,6 +13,8 @@ export interface Props {
 
 const { lang = "zh" } = Astro.props;
 const t = translations[lang];
+const groupIcons = { frontend: Layout, backend: Server, "ai-quality": Cpu };
+const groups = TECH_STACK.map((group) => ({ ...group, Icon: groupIcons[group.key] }));
 const examples = new Map([
   ["TypeScript", ["/projects/mewcode/", "/blog/coding-agent-architecture/"]],
   ["Python", ["/projects/api-auto-test/", "/blog/ci-quality-gate-as-a-product/"]],
@@ -68,10 +73,11 @@ const examples = new Map([
   </div>
 
   <div class="stack-grid grid grid-cols-1 md:grid-cols-3 gap-3.5">
-    {TECH_STACK.map((group) => (
+    {groups.map((group) => (
       <div class="precision-card p-4 sm:p-5 space-y-3 stack-card" data-group={group.key}>
         <div class="relative z-10 space-y-1">
-          <h3 class="text-body font-semibold text-accent">
+          <h3 class="flex items-center gap-2 text-body font-semibold text-accent">
+            <group.Icon width="18" height="18" aria-hidden="true" />
             {lang === "zh" ? group.titleZh : group.titleEn}
           </h3>
           <p class="text-meta text-ink-muted">

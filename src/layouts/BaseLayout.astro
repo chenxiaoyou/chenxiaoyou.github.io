@@ -203,7 +203,7 @@ const t = translations[lang];
       {t.skip}
     </a>
 
-    <SiteNav lang={lang} mode={navMode} canonicalBasePath={canonicalBasePath} />
+    <SiteNav lang={lang} mode={navMode} canonicalBasePath={includeAlternates ? canonicalBasePath : "/"} />
 
     <main id="top" tabindex="-1">
       <slot />

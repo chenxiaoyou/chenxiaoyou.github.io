@@ -3,7 +3,10 @@ import TechnicalText from "@/components/TechnicalText.astro";
 import { getCollection } from "astro:content";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
 import ArrowDown from "feather-icons/dist/icons/arrow-down.svg";
-import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
+import Terminal from "feather-icons/dist/icons/terminal.svg";
+import Shield from "feather-icons/dist/icons/shield.svg";
+import Search from "feather-icons/dist/icons/search.svg";
+import Activity from "feather-icons/dist/icons/activity.svg";
 import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import HeroWorkbench from "@/components/HeroWorkbench.astro";
@@ -21,6 +24,33 @@ export interface Props {
 
 const { lang } = Astro.props;
 const t = translations[lang];
+const zh = lang === "zh";
+const highlights = [
+  {
+    icon: Terminal,
+    title: FEATURED_PROJECTS.fullstack.name,
+    href: `/projects/${FEATURED_PROJECTS.fullstack.slug}/`,
+    question: zh ? "Agent 改文件前，何时需要授权？" : "When does an agent need permission to edit a file?",
+  },
+  {
+    icon: Shield,
+    title: FEATURED_PROJECTS.quality.name,
+    href: `/projects/${FEATURED_PROJECTS.quality.slug}/`,
+    question: zh ? "合并前只有 3 分钟，先跑哪些测试？" : "Which tests fit a 3-minute PR budget?",
+  },
+  {
+    icon: Search,
+    title: zh ? "RAG 召回" : "RAG retrieval",
+    href: "/lab/#rag",
+    question: zh ? "试用期是 14 天还是 30 天？" : "Does the trial last 14 or 30 days?",
+  },
+  {
+    icon: Activity,
+    title: zh ? "本站质量报告" : "Site quality report",
+    href: "/quality/",
+    question: zh ? "首页的 JS 体积在预算内吗？" : "Is the homepage within its JS budget?",
+  },
+];
 const enById = lang === "en" ? await getBlogTranslations() : undefined;
 
 const latestPosts = (await getCollection("blog"))
@@ -116,20 +146,21 @@ const jsonLd = {
     <HeroWorkbench lang={lang} />
   </section>
 
-  <div class="site-container">
-    <nav class="hero-cases" aria-labelledby="cases-heading">
-      <h2 id="cases-heading">{lang === "zh" ? "精选项目" : "Highlights"}</h2>
-      <div>
-        {Object.values(FEATURED_PROJECTS).map((project) => (
-          <a href={localizePath(`/projects/${project.slug}/`, lang)}>
-            <strong>{project.name}</strong>
-            <span>{lang === "zh" ? project.roleZh : project.roleEn}</span>
-            <ArrowRight width="1.3em" height="1.3em" aria-hidden="true" />
-          </a>
-        ))}
-      </div>
-    </nav>
-  </div>
+  <nav class="site-container py-3" aria-labelledby="cases-heading">
+    <h2 id="cases-heading" class="mb-3 text-lg font-semibold">{zh ? "精选项目与实验" : "Projects & experiments"}</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {highlights.map(({ icon: Icon, title, href, question }) => (
+        <a class="precision-card precision-card--interactive p-4 space-y-2 no-underline" href={localizePath(href, lang)}>
+          <div class="flex items-center gap-2">
+            <Icon class="text-accent shrink-0" width="18" height="18" aria-hidden="true" />
+            <strong class="font-semibold">{title}</strong>
+            <ArrowUpRight class="ml-auto text-ink-subtle shrink-0" width="16" height="16" aria-hidden="true" />
+          </div>
+          <p class="text-meta text-ink-muted">{question}</p>
+        </a>
+      ))}
+    </div>
+  </nav>
 
   <!-- 3. ABOUT: Asymmetric 12-column Obsidian Bento -->
   <section id="about" class="site-container py-6 space-y-4" aria-labelledby="about-heading">
@@ -381,42 +412,8 @@ const jsonLd = {
     font-size: clamp(2rem, 2.5vw + 0.4rem, 2.75rem);
     letter-spacing: -0.035em;
   }
-  .hero-cases {
-    display: grid;
-    grid-template-columns: 10rem minmax(0, 1fr);
-    gap: 16px;
-    padding-block: 12px;
-    border-top: 1px solid var(--border-strong);
-    font-size: var(--text-body);
-  }
-  .hero-cases h2 {
-    padding-top: 8px;
-    font-weight: 600;
-    font-size: 1.125rem;
-  }
-  .hero-cases a {
-    display: grid;
-    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 14px;
-    min-height: 44px;
-    border-bottom: 1px solid var(--border-strong);
-    padding-block: 9px;
-    text-decoration: none;
-  }
-  .hero-cases strong { font-weight: 600; }
-  .hero-cases span {
-    color: var(--ink-muted);
-    font-size: var(--text-sm);
-  }
-  .hero-cases a:hover { color: var(--accent-hover); }
   @media (max-width: 800px) {
     .home-hero { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .hero-cases { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-    .hero-cases h2 { padding-top: 0; }
-    .hero-cases a { grid-template-columns: minmax(0, 1fr) auto; }
-    .hero-cases span { grid-row: 2; }
-    .hero-cases svg { grid-area: 1 / 2 / span 2; }
   }
 
   .blog-row::before {

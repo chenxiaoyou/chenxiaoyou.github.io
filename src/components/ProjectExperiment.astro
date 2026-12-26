@@ -68,7 +68,7 @@ const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
   {experiment === "release-gate" && (
     <div class="space-y-2">
       {gateRows.map(({ key, response, result }) => (
-        <details class="precision-card p-3" open={key === "schema"}>
+        <details class="precision-card p-3" data-gate-case={key} open={key === "schema"}>
           <summary class="cursor-pointer text-body font-medium">
             {key === "schema" ? zh ? "P0 · 字段缺失" : "P0 · Missing field"
               : key === "latency" ? zh ? "P0 · 延迟超标" : "P0 · Latency spike" : zh ? "P0 · 修复后重跑" : "P0 · Rerun after fix"}
@@ -144,6 +144,13 @@ const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
 </section>
 
 <script>
+  const gateCase = new URLSearchParams(location.search).get("case");
+  const reports = document.querySelectorAll<HTMLDetailsElement>("[data-gate-case]");
+  const selected = Array.from(reports).find((report) => report.dataset.gateCase === gateCase);
+  if (selected) {
+    for (const report of reports) report.open = report === selected;
+  }
+
   for (const comparison of document.querySelectorAll("[data-eval-comparison]")) {
     const filter = comparison.querySelector<HTMLInputElement>("[data-eval-regressions]")!;
     const status = comparison.querySelector<HTMLElement>("[data-eval-status]")!;

@@ -3,6 +3,7 @@ import TechnicalText from "@/components/TechnicalText.astro";
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
 import ProjectExperiment from "@/components/ProjectExperiment.astro";
+import ProjectStack from "@/components/ProjectStack.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { fetchRepoStats } from "@/lib/github-stats";
 import { SITE_META, type ProjectItem } from "@/lib/site-data";
@@ -130,14 +131,7 @@ const jsonLd = {
 
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code text-ink-muted">
-            {project.stack.map((tech) => (
-              <span class="inline-flex items-center gap-1.5">
-                {tech.icon ? (
-                  <img src={tech.icon} alt="" width="15" height="15" class="w-[15px] h-[15px]" loading="lazy" />
-                ) : null}
-                <span>{tech.label}</span>
-              </span>
-            ))}
+            <ProjectStack stack={project.stack} />
           </div>
 
           <div class="flex flex-wrap items-center gap-3">

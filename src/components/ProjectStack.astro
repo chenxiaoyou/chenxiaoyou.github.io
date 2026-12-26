@@ -1,0 +1,37 @@
+---
+import Repeat from "feather-icons/dist/icons/repeat.svg";
+import Tool from "feather-icons/dist/icons/tool.svg";
+import Chart from "feather-icons/dist/icons/bar-chart-2.svg";
+import Search from "feather-icons/dist/icons/search.svg";
+import Check from "feather-icons/dist/icons/check-square.svg";
+import Layers from "feather-icons/dist/icons/layers.svg";
+import type { ProjectItem } from "@/lib/site-data";
+
+interface Props {
+  stack: ProjectItem["stack"];
+}
+
+const { stack } = Astro.props;
+const icons: Record<string, typeof Repeat> = {
+  "Agent Loop": Repeat,
+  "Tools & Memory": Tool,
+  Allure: Chart,
+  RAG: Search,
+  "LLM-as-judge": Check,
+  "Eval Sets": Layers,
+};
+---
+
+{stack.map(({ label, icon }) => {
+  const Icon = icons[label];
+  return (
+    <span class="inline-flex items-center gap-1.5">
+      {icon ? (
+        <img src={icon} alt="" width="15" height="15" class="size-[15px] object-contain" loading="lazy" />
+      ) : Icon && (
+        <Icon width="15" height="15" class="text-accent" aria-hidden="true" />
+      )}
+      <span>{label}</span>
+    </span>
+  );
+})}

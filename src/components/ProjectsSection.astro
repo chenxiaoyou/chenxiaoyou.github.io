@@ -1,5 +1,6 @@
 ---
 import TechnicalText from "@/components/TechnicalText.astro";
+import ProjectStack from "@/components/ProjectStack.astro";
 import { FEATURED_PROJECTS, PROJECTS, type ProjectItem } from "@/lib/site-data";
 import { fetchRepoStats, type RepoStats } from "@/lib/github-stats";
 import { translations, type Lang } from "@/lib/i18n";
@@ -112,14 +113,7 @@ const spotlightCards = [
 
             <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
               <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code text-ink-muted">
-                {project.stack.map((tech) => (
-                  <span class="inline-flex items-center gap-1.5">
-                    {tech.icon ? (
-                      <img src={tech.icon} alt="" width="15" height="15" class="w-[15px] h-[15px]" loading="lazy" />
-                    ) : null}
-                    <span>{tech.label}</span>
-                  </span>
-                ))}
+                <ProjectStack stack={project.stack} />
               </div>
 
               <div class="flex flex-wrap items-center gap-3">
@@ -277,14 +271,7 @@ const spotlightCards = [
 
           <div class="relative z-10 pt-2.5 border-t border-line flex flex-wrap items-center justify-between gap-2 text-meta font-mono-code text-ink-muted">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {project.stack.map((tech) => (
-                <span class="inline-flex items-center gap-1.5">
-                  {tech.icon ? (
-                    <img src={tech.icon} alt="" width="14" height="14" class="w-[14px] h-[14px]" loading="lazy" />
-                  ) : null}
-                  <span>{tech.label}</span>
-                </span>
-              ))}
+              <ProjectStack stack={project.stack} />
             </div>
             <a
               href={localizePath(`/projects/${project.slug}/`, lang)}

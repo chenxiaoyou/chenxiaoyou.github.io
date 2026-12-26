@@ -14,7 +14,7 @@ const { lang = "zh", mode = "home", canonicalBasePath = "/" } = Astro.props;
 const t = translations[lang];
 const nextLang: Lang = lang === "zh" ? "en" : "zh";
 const homeHref = localizePath("/", lang);
-const switchHref = mode === "none" ? localizePath("/", nextLang) : localizePath(canonicalBasePath, nextLang);
+const switchHref = localizePath(canonicalBasePath, nextLang);
 
 type NavIcon = "projects" | "stack" | "experience" | "blog" | "coordinates";
 

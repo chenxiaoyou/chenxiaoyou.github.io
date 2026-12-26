@@ -73,7 +73,7 @@ const icons = [Check, Blocked, Pending];
   </div>
   <footer>
     <span role="status" class="font-mono-code">{zh ? "订单响应缺少 currency 字段" : "Order response is missing currency"}</span>
-    <a href={localizePath("/lab/#release-gate", lang)}>
+    <a data-wb-report href={localizePath("/lab/?case=schema#release-gate", lang)}>
       {t.wbDesign} <Arrow width="1.1em" height="1.1em" aria-hidden="true" />
     </a>
   </footer>
@@ -88,6 +88,7 @@ const icons = [Check, Blocked, Pending];
     const fault = root.querySelector<HTMLSelectElement>("[data-wb-fault]")!;
     const fix = root.querySelector<HTMLButtonElement>("[data-wb-fix]")!;
     const run = root.querySelector<HTMLButtonElement>("[data-replay]")!;
+    const report = root.querySelector<HTMLAnchorElement>("[data-wb-report]")!;
     const status = root.querySelector<HTMLElement>('[role="status"]')!;
     let fixed = false;
     let timer: number;
@@ -104,6 +105,7 @@ const icons = [Check, Blocked, Pending];
     };
     const finish = () => {
       result = checkRelease(releaseFixtures[fixed ? "healthy" : selectedFault()]);
+      report.search = "?case=" + (result === "pass" ? "healthy" : result);
       root.dataset.phase = result === "pass" ? "passed" : "blocked";
       run.disabled = false;
       fix.disabled = fixed;
