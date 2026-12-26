@@ -42,9 +42,10 @@ async function optimizeProfile() {
     .avif({ quality: 68, effort: 4 })
     .toFile(avifOut);
 
-  await sharp(srcBuf)
-    .resize(180, 180, { fit: "cover" })
-    .png({ palette: true, quality: 85, compressionLevel: 9, effort: 10 })
+  await sharp(join(assetsDir, "favicon.svg"), { density: 576 })
+    .resize(180, 180)
+    .flatten({ background: "#fa482e" })
+    .png({ compressionLevel: 9 })
     .toFile(touchOut);
 
   const optimizedProfileBuf = await sharp(srcBuf)
