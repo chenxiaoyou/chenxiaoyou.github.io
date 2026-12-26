@@ -917,24 +917,6 @@
   :root:has(.home-hero) .site-nav .nav-link__icon { display: none; }
 }
 
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  margin-top: 14px;
-}
-.hero-actions a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  min-height: 44px;
-  font-size: 0.875rem;
-  font-weight: 550;
-}
-.hero-actions .btn-primary { padding: 8px 14px; }
-.hero-actions a:last-child:hover { color: var(--accent-hover); }
-
 /* Interactive release demo */
 .workbench {
   --warning: #994000;

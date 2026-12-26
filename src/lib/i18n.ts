@@ -35,7 +35,6 @@ export const translations = {
     heroHeadline: "把故障拦在\n发布之前.",
     heroRole: "全栈与质量工程师",
     heroLead: "在字节跳动做质量工程, 也研究 Coding Agent.",
-    heroProjects: "查看项目",
     heroResumeCta: "下载简历",
     heroGithubCta: "GitHub",
     heroEmailCta: "Email",
@@ -143,7 +142,7 @@ export const translations = {
     footerHome: "首页",
     footerBlog: "博客",
     footerUses: "工具",
-    footerCoordinates: "人生的坐标",
+    footerCoordinates: "人生坐标",
     footerTop: "回到顶部",
 
     // Life Coordinates (/coordinates/)
@@ -288,7 +287,6 @@ export const translations = {
     heroHeadline: "Catch failures\nbefore release.",
     heroRole: "Full-Stack & Quality Engineer",
     heroLead: "I work on quality engineering at ByteDance and study coding agents.",
-    heroProjects: "View projects",
     heroResumeCta: "Resume PDF",
     heroGithubCta: "GitHub",
     heroEmailCta: "Email",
