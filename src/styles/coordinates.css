@@ -133,12 +133,17 @@
   z-index: 2;
 }
 
+/* Let the gallery follow the open book, keeping the city controls in view on laptops. */
+.coordinates-page__inner:has(.season-book) {
+  max-width: clamp(var(--container), 200svh - 568px, 1412px);
+}
+
 .season-book {
   --paper: #fff7e8;
   --book-ink: #123f40;
   position: relative;
   isolation: isolate;
-  margin: -16px calc(50% - 50vw) 48px;
+  margin: -16px calc(50% - 50vw) 24px;
   padding: clamp(24px, 3vw, 54px) calc(50vw - 50%) 24px;
   background: var(--paper);
   color-scheme: light;
@@ -174,13 +179,12 @@
 }
 .book-folio span { color: var(--book-ink); font-weight: 700; }
 .book-copy h2 {
-  font-family: inherit;
-  font-size: clamp(38px, 4.3vw, 64px);
+  font-size: clamp(38px, 4.5vw, 76px);
   font-weight: 650;
   line-height: 1.18;
   letter-spacing: .03em;
 }
-.book-copy p { font-size: clamp(16px, 1.45vw, 21px); margin-top: 8px; text-wrap: balance; }
+.book-copy p { font-size: clamp(16px, 1.55vw, 24px); margin-top: 10px; text-wrap: balance; }
 .book-actions {
   display: flex;
   align-items: center;
@@ -192,7 +196,8 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font: 550 14px var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
   text-underline-offset: .35em;
 }
 .book-play svg {
@@ -283,7 +288,7 @@
   color: var(--paper);
   background: var(--book-ink);
 }
-.book-hint { text-align: center; margin-top: 14px; font-size: 13px; color: #536965; }
+.book-hint { text-align: center; margin-top: 12px; font-size: 14px; color: #536965; }
 .book-copy a:focus-visible, .book-route :focus-visible { outline-color: #125754; }
 @media (min-width: 871px) {
   .book-copy { display: grid; grid-template-columns: 1fr auto; gap: 0 24px; }
@@ -292,7 +297,7 @@
   .book-plane:lang(en) { left: 44%; }
   .season-book { padding-top: clamp(18px, 2vw, 34px); }
   .book-copy h2:lang(en) { font-size: clamp(36px, 3.65vw, 64px); }
-  .book-copy p:lang(en) { font-size: clamp(15px, 1.35vw, 18px); }
+  .book-copy p:lang(en) { font-size: clamp(15px, 1.4vw, 20px); }
 }
 @media (min-width: 641px) {
   /* The artwork includes a narrow paper margin beyond the book cover. */
@@ -307,7 +312,7 @@
   .book-copy { padding-inline: var(--gutter); }
   .book-copy p:lang(en) { min-height: 3.4em; }
   .book-scene { margin-block: 24px; }
-  .book-route { margin-top: 24px; font-size: 15px; }
+  .book-route { margin-top: 24px; font-size: 14px; }
   .book-route .coord-map-sequence__btn { flex-direction: column; gap: 0; min-height: 64px; }
   .book-route .coord-map-sequence__btn:lang(en) { font-size: clamp(11px,3.3vw,14px); }
   .book-route button svg { width: 30px; height: 30px; padding: 5px; }
@@ -1309,7 +1314,7 @@
   padding-top: 10px;
   min-width: 0;
 }
-.coord-index__city h3 { color: var(--ink); font-size: 18px; font-weight: 650; }
+.coord-index__city h3 { color: var(--ink); font-size: var(--text-body); font-weight: 650; }
 .coord-index__city p { margin-bottom: 8px; }
 .coord-index__city ul {
   display: grid;
