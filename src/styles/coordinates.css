@@ -133,18 +133,14 @@
   z-index: 2;
 }
 
-/* Let the gallery follow the open book, keeping the city controls in view on laptops. */
-.coordinates-page__inner:has(.season-book) {
-  max-width: clamp(var(--container), 200svh - 568px, 1412px);
-}
-
 .season-book {
   --paper: #fff7e8;
   --book-ink: #123f40;
   position: relative;
   isolation: isolate;
-  margin: -16px calc(50% - 50vw) 24px;
-  padding: clamp(24px, 3vw, 54px) calc(50vw - 50%) 24px;
+  margin-bottom: 24px;
+  padding-block: clamp(24px, 3vw, 54px) 24px;
+  border-radius: var(--radius-lg);
   background: var(--paper);
   color-scheme: light;
   color: var(--book-ink);
@@ -154,6 +150,7 @@
 .book-copy {
   position: relative;
   z-index: 2;
+  padding-inline: var(--gutter);
   pointer-events: none;
 }
 .book-copy a, .book-scene button { pointer-events: auto; }
@@ -299,6 +296,9 @@
   .book-copy h2:lang(en) { font-size: clamp(36px, 3.65vw, 64px); }
   .book-copy p:lang(en) { font-size: clamp(15px, 1.4vw, 20px); }
 }
+@media (min-width: 871px) and (max-height: 800px) {
+  .season-book { padding-top: 16px; }
+}
 @media (min-width: 641px) {
   /* The artwork includes a narrow paper margin beyond the book cover. */
   .paper-scene { scale: 1.016; }
@@ -308,8 +308,7 @@
   .book-plane { left: 17%; }
 }
 @media (max-width: 640px) {
-  .season-book { margin-block: 0 26px; padding-inline: 0; }
-  .book-copy { padding-inline: var(--gutter); }
+  .season-book { margin: 0 calc(-1 * var(--gutter)) 26px; border-radius: 0; }
   .book-copy p:lang(en) { min-height: 3.4em; }
   .book-scene { margin-block: 24px; }
   .book-route { margin-top: 24px; font-size: 14px; }
@@ -1816,7 +1815,6 @@
     --book: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
     padding-top: 0;
   }
-  .season-book { margin-top: 0; }
 
   .coordinates-page:not(.is-playing) .season-canvas,
   .coordinates-page::before, .coordinates-page__head .section__lead,

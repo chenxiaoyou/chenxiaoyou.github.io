@@ -162,15 +162,19 @@ await withBrowserPreview(4324, async (browser, origin) => {
   ), "Align the four film chapter links");
   assert.match(await page.$eval("#coord-lm-name", (el) => el.textContent), /明城墙.*鸡鸣寺.*紫峰大厦/);
   await page.setViewport({ width: 1410, height: 990 });
-  await page.waitForFunction(() => document.querySelector(".book-scene").clientWidth > 1300);
+  await page.waitForFunction(() => innerWidth === 1410);
   assert.ok(await page.evaluate(() => {
     const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
-    const book = rect(".book-scene");
+    const gallery = rect("#gallery");
     const feature = rect("#coord-feature-btn");
     const map = rect(".coord-map-card");
-    return Math.abs(book.left - feature.left) < 1 && Math.abs(book.right - map.right) < 1 &&
+    const aligned = [".season-book", ".book-scene"].every((selector) => {
+      const book = rect(selector);
+      return Math.abs(book.left - feature.left) < 1 && Math.abs(book.right - map.right) < 1;
+    });
+    return gallery.width === 1008 && aligned &&
       Math.abs(feature.top - map.top) < 1 && Math.abs(rect(".coord-landmarks").bottom - map.bottom) < 1;
-  }), "The illustration and map should extend to the open book edges on a tall desktop");
+  }), "The book and its paper background should follow the original 1008px gallery on a tall desktop");
   await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
     (image) => image.complete && image.naturalWidth
   ));
