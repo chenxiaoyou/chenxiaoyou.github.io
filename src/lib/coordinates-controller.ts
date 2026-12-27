@@ -6,7 +6,6 @@ import { coordinatePath, coordinateSelection, coordinateRouteFromUrl, coordinate
 type Point = readonly [number, number];
 
 type RouteLeg = {
-  id: string;
   toIndex: number;
   p0: Point;
   p1: Point;
@@ -14,9 +13,9 @@ type RouteLeg = {
 };
 
 const ROUTE_LEGS: readonly RouteLeg[] = [
-  { id: "coord-leg-yz-nj", toIndex: 1, p0: [516.87, 687.24], p1: [506, 734], p2: [471.52, 710.13] },
-  { id: "coord-leg-nj-bj", toIndex: 2, p0: [471.52, 710.13], p1: [334, 446], p2: [305.14, 167.47] },
-  { id: "coord-leg-bj-sz", toIndex: 3, p0: [305.14, 167.47], p1: [648, 420], p2: [599.52, 759.13] },
+  { toIndex: 1, p0: [516.87, 687.24], p1: [506, 734], p2: [471.52, 710.13] },
+  { toIndex: 2, p0: [471.52, 710.13], p1: [334, 446], p2: [305.14, 167.47] },
+  { toIndex: 3, p0: [305.14, 167.47], p1: [648, 420], p2: [599.52, 759.13] },
 ];
 
 function sampleQuad(p0: Point, p1: Point, p2: Point, t: number) {
@@ -525,7 +524,9 @@ export function initCoordinatesPage() {
 
       applyProgress(elapsed / T_TOTAL);
 
-      if (motionMq.matches || (compact.matches && !root.classList.contains("map-open"))) {
+      // Keep the route clock running while the map is offscreen.
+      if (motionMq.matches || map?.classList.contains("motion-paused")) {
+        setTourLeg(null);
         const cityIdx = cityStarts.findLastIndex((start) => elapsed >= start);
         showTourLandmark(cityIdx, Math.floor((elapsed - cityStarts[cityIdx]) / LM_MS));
       } else if (elapsed < T_YZ_HOLD) {

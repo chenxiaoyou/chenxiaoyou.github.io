@@ -4,8 +4,9 @@ export const toAvif = (src: string) => src.replace(/\.jpe?g$/i, ".avif");
 
 export function galleryAvif(src: string, phone: boolean) {
   const small = toAvif(mobileUrl(src));
-  const medium = small.replace("/mobile/", "/1080/");
-  return phone ? `${small} 2x, ${medium} 3x` : `${small} 720w, ${medium} 1080w, ${toAvif(src)} 1440w`;
+  const variant = (width: number) => small.replace("/mobile/", `/${width}/`);
+  return phone ? `${small} 2x, ${variant(1080)} 3x`
+    : `${small} 720w, ${variant(1080)} 1080w, ${variant(1120)} 1120w, ${toAvif(src)} 1440w`;
 }
 
 export function setResponsivePicture(picture: HTMLPictureElement, src: string, alt: string) {

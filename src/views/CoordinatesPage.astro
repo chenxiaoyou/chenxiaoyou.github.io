@@ -1,5 +1,6 @@
 ---
 import coordinatesCss from "@/styles/coordinates.css?inline";
+import coordinatesInter from "../fonts/coordinates-inter.woff2?url";
 import mediaCss from "@/styles/coordinates-media.css?url";
 import { galleryAvif, mobileUrl, toWebp, toAvif } from "@/lib/coordinates-picture";
 import MapIcon from "feather-icons/dist/icons/map.svg";
@@ -114,7 +115,7 @@ const routeText = COORDINATES.map((c) => (lang === "zh" ? c.shortLabelZh : c.sho
 
 const phoneMedia = "(max-width: 440px) and (max-resolution: 2dppx)";
 const galleryPhone = "(max-width: 440px)";
-const featureSizes = "(max-width: 640px) 100vw, (max-width: 960px) 93vw, 545px";
+const featureSizes = "(max-width: 640px) 100vw, (max-width: 960px) 93vw, 549px";
 const coordPayload: CoordPayload = {
   initial: { city: selectedCity, landmark: selectedLandmark },
   meta: {
@@ -161,7 +162,7 @@ const pageMeta = getCoordinatesMeta(coordPayload, coordPayload.initial);
 const bookCity = coordPayload.cities[initialCityIndex];
 const bookSizes = "(max-width: 640px) 100vw, (max-width: 1080px) 93vw, 1008px";
 const bookMedia = "(max-width: 640px)";
-const bookSources = (id: string, phone = false) => (phone ? [880, 1280] : [880, 1280, 1600])
+const bookSources = (id: string, phone = false) => (phone ? [880, 1024, 1280] : [880, 1024, 1280, 1600])
   .map((width) => `/assets/coordinates/${width}/book-${id}.avif ${width}w`).join(", ");
 const currentPath = coordinatePath(coordPayload.initial, lang);
 
@@ -170,6 +171,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
 <BaseLayout
   lang={lang}
   title={pageMeta.title}
+  preloadFont={coordinatesInter}
   description={pageMeta.description}
   canonicalBasePath={pageMeta.canonicalBasePath}
   ogImage={pageMeta.ogImage}
@@ -471,6 +473,20 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               );
             })}
           </ul>
+          {!selectedLandmark && <script is:inline>
+            // Native lazy loading reaches well past the book. Keep the thumbnail slots
+            // sized, but expose the images only when the list approaches the viewport.
+            {
+              const list = document.getElementById("coord-landmark-list");
+              const thumbnails = new IntersectionObserver(([entry]) => {
+                if (!entry.isIntersecting) return;
+                list.classList.remove("defer-thumbs");
+                thumbnails.disconnect();
+              }, { rootMargin: "240px" });
+              thumbnails.observe(list);
+              list.classList.add("defer-thumbs");
+            }
+          </script>}
         </div>
 
         <!-- Right column: Interactive geographic map -->

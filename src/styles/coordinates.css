@@ -5,6 +5,25 @@
    while keeping the resume homepage in formal engineering blue.
    ========================================================================== */
 
+@font-face {
+  font-family: "Coordinates Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/coordinates-inter.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Coordinates Fira";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/coordinates-fira.woff2") format("woff2");
+}
+
+:root {
+  --sans-face: "Coordinates Inter", "Inter Variable";
+  --mono-face: "Coordinates Fira", "Fira Code";
+}
+
 .coordinates-page picture {
   display: contents;
 }
@@ -682,6 +701,8 @@
   transition: transform var(--dur-med) var(--ease-out);
 }
 
+.defer-thumbs .landmark-row__thumb img { display: none; }
+
 .landmark-row:hover .landmark-row__thumb img {
   transform: scale(1.03);
 }
@@ -957,14 +978,9 @@
   stroke-linecap: round;
   stroke-dasharray: 10 12;
   opacity: 0.9;
-  animation: map-route-flow 1.3s linear infinite;
   transition:
     stroke var(--dur-med) var(--ease-out),
     opacity var(--dur-med) var(--ease-out);
-}
-
-.coord-map-svg.motion-paused .map-arc-stream {
-  animation-play-state: paused;
 }
 
 .map-arc-head,
@@ -981,60 +997,6 @@
 
 .map-arc-head--reduced-only {
   display: none;
-}
-
-/* Active arrival leg: boldest & briskest emerald flow */
-.map-leg--active .map-arc-track {
-  opacity: 0.36;
-}
-
-.map-leg--active .map-arc-stream {
-  stroke-width: 3.1;
-  opacity: 1;
-  animation-duration: 1.05s;
-}
-
-/* Traveled leg prior to selected city: calm emerald progression */
-.map-leg--traveled .map-arc-track {
-  opacity: 0.28;
-}
-
-.map-leg--traveled .map-arc-stream {
-  stroke-width: 2.4;
-  opacity: 0.76;
-  animation-duration: 1.5s;
-}
-
-/* Onward leg beyond selected city: gentle ambient flow */
-.map-leg--upcoming .map-arc-halo {
-  opacity: 0.45;
-}
-
-.map-leg--upcoming .map-arc-track {
-  stroke: var(--ink-muted);
-  opacity: 0.16;
-}
-
-.map-leg--upcoming .map-arc-stream {
-  stroke: var(--ink-muted);
-  stroke-width: 2;
-  opacity: 0.56;
-  animation-duration: 2.1s;
-}
-
-.map-leg--upcoming .map-arc-head,
-.map-leg--upcoming .map-flow-arrow__shape {
-  fill: var(--ink-muted);
-  opacity: 0.78;
-}
-
-@keyframes map-route-flow {
-  from {
-    stroke-dashoffset: 22;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .map-paper-plane__wing-top {
@@ -1293,59 +1255,6 @@
   font-size: var(--text-sm);
   color: var(--ink-muted);
   line-height: 1.45;
-}
-
-/* A crawlable atlas index mirrors the four-city route in the gallery. */
-.coord-index {
-  margin-top: clamp(20px, 2.8vw, 32px);
-  border-top: 1px solid var(--rule-strong);
-  padding-top: 12px;
-}
-.coord-index__cities {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: clamp(10px, 2vw, 20px);
-  margin-top: 10px;
-  list-style: none;
-  padding: 0;
-}
-.coord-index__city {
-  display: grid;
-  grid-row: span 7;
-  grid-template-rows: subgrid;
-  border-top: 1px solid var(--rule);
-  padding-top: 10px;
-  min-width: 0;
-}
-.coord-index__city h3 { color: var(--ink); font-size: var(--text-body); font-weight: 650; }
-.coord-index__city p { margin-bottom: 8px; }
-.coord-index__city ul {
-  display: grid;
-  grid-row: span 3;
-  grid-template-rows: subgrid;
-  padding: 6px 0 0;
-  border-top: 1px solid var(--rule);
-  margin-top: 6px;
-  list-style: none;
-}
-.coord-index__city li { color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.5; }
-.coord-index__city a { display: inline-block; padding-block: 5px; }
-.coord-index__city .coord-index__chapter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-}
-.coord-index__chapter .tabular { margin-left: auto; color: var(--ink-muted); font: 12px var(--font-mono); }
-.coord-index__city a:hover, .coord-index__city a[aria-current="page"] { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
-
-@media (max-width: 870px) {
-  .coord-index__cities { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
-  .coord-index__city { margin-bottom: 16px; }
-  .coord-index__city a { padding-block: 8px; }
-}
-@media (max-width: 520px) {
-  .coord-index__cities { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* The V44 closing scene: a dark cinema frame around the warm original artwork. */

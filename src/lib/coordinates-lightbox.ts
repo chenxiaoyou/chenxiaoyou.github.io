@@ -22,6 +22,7 @@ export function initCoordinatesLightbox(
   const lbDesc = document.getElementById("coord-lb-desc");
   const lbQuote = document.getElementById("coord-lb-quote");
 
+  let revision = 0;
   let lightboxOpen = false;
   let lightboxPoster = false;
   let prevBodyOverflow = "";
@@ -78,19 +79,31 @@ export function initCoordinatesLightbox(
     if (lbPrev) lbPrev.hidden = lightboxPoster;
     if (lbNext) lbNext.hidden = lightboxPoster;
 
-    const imgSrc = lightboxPoster
-      ? document.querySelector<HTMLImageElement>(".coord-film__art img")!.src
-      : landmark.image;
-    if (lbPic) {
-      const avif = lbPic.querySelector<HTMLSourceElement>('source[type="image/avif"]');
-      const webp = lbPic.querySelector<HTMLSourceElement>('source[type="image/webp"]');
-      const img = lbPic.querySelector<HTMLImageElement>("img");
-      if (avif) avif.srcset = toAvif(imgSrc);
-      if (webp) webp.srcset = toWebp(imgSrc);
-      if (img) {
-        img.src = imgSrc;
-        img.alt = lightboxPoster ? labels.posterAlt : landmark.alt;
+    if (lbPic && frame) {
+      const id = ++revision;
+      const art = lightboxPoster
+        ? document.querySelector<HTMLImageElement>(".coord-film__art img")
+        : Array.from(document.querySelectorAll<HTMLImageElement>("#coord-feature-btn img"))
+            .find((img) => img.getAttribute("src") === landmark.image);
+      const src = lightboxPoster && art ? art.src : landmark.image;
+      const full = lbPic.cloneNode(true) as HTMLPictureElement;
+      const img = full.querySelector("img")!;
+      img.alt = lightboxPoster ? labels.posterAlt : landmark.alt;
+      if (art?.naturalWidth && art.currentSrc) {
+        const preview = img.cloneNode() as HTMLImageElement;
+        preview.src = art.currentSrc;
+        frame.replaceChildren(preview);
+      } else {
+        frame.replaceChildren();
       }
+      full.querySelector("source[type='image/avif']")!.setAttribute("srcset", toAvif(src));
+      full.querySelector("source[type='image/webp']")!.setAttribute("srcset", toWebp(src));
+      img.src = src;
+      void img.decode().then(() => {
+        if (id !== revision || !lightboxOpen) return;
+        if (frame.firstElementChild) img.style.animation = "none";
+        frame.replaceChildren(full);
+      }).catch(() => {});
     }
     if (lbTitle) lbTitle.textContent = lightboxPoster ? labels.filmTitle : landmark.name;
     if (lbDesc) lbDesc.textContent = lightboxPoster ? labels.filmMeta : landmark.caption;

@@ -3,8 +3,13 @@ import type { CityPayload } from "@/lib/coordinates-routes";
 
 type Connection = { saveData?: boolean; effectiveType?: string };
 
+const feature = document.getElementById("coord-feature-btn");
+const warmLightbox = () => { void import("@/lib/coordinates-lightbox").catch(() => {}); };
+feature?.addEventListener("pointerenter", warmLightbox, { once: true });
+feature?.addEventListener("focus", warmLightbox, { once: true });
+
 const root = document.getElementById("coordinates");
-let reportTurn: ((city: string, duration: number) => void) | undefined;
+let reportTurn: ReturnType<typeof import("@/lib/coordinates-performance").monitorCoordinates> | undefined;
 if (root?.dataset.rumHost === location.hostname && navigator.doNotTrack !== "1" &&
   !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) {
   void import("@/lib/coordinates-performance").then(({ monitorCoordinates }) => {
@@ -22,7 +27,13 @@ export function prepareBook(
 ) {
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   const onDemand = () => connection?.saveData || connection?.effectiveType?.endsWith("2g");
-  const slow = () => connection?.effectiveType === "3g";
+  let limited = false;
+  const slow = () => limited || connection?.effectiveType === "3g";
+  const measure = (image: HTMLImageElement) => {
+    const entry = performance.getEntriesByName(image.currentSrc, "resource").at(-1) as PerformanceResourceTiming | undefined;
+    // Ignore cached pages. Below ~2 Mbps, only speculate on the next turn.
+    if (entry?.transferSize && entry.duration) limited = entry.encodedBodySize / entry.duration < 250;
+  };
 
   // Share an in-flight decode between a hover, background warmup and a real turn.
   const pending = new WeakMap<HTMLImageElement, Promise<void>>();
@@ -30,7 +41,7 @@ export function prepareBook(
     const job = pending.get(image);
     if (job) return job;
     image.loading = "eager";
-    const ready = image.decode().finally(() => pending.delete(image));
+    const ready = image.decode().then(() => measure(image)).finally(() => pending.delete(image));
     pending.set(image, ready);
     return ready;
   };
@@ -46,33 +57,43 @@ export function prepareBook(
       await new Promise((resolve) => window.setTimeout(resolve, 70));
       if (id !== turnId) return;
     }
+    const decodeStart = performance.now();
     await decode(image);
-    if (reportTurn && !document.hidden) {
+    if (reportTurn && id === turnId && !document.hidden) {
+      const ready = performance.now();
+      const src = image.currentSrc;
       const city = cities[adjacent(0)].id;
       // The controller reveals the decoded page in its promise continuation.
       // Wait for a paint opportunity and discard superseded pages.
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (id === turnId && !document.hidden && !image.hidden) reportTurn?.(city, performance.now() - now);
+        if (id === turnId && !document.hidden && !image.hidden && src === image.currentSrc) {
+          reportTurn?.(city, src, now, decodeStart, ready);
+        }
       }));
     }
   };
 
+  let readingBook = false;
+  let queue = 0;
   const preparePages = async () => {
-    if (document.readyState !== "complete" || images[adjacent(0)].hidden) return;
+    const id = ++queue;
+    if (!readingBook || document.hidden || document.readyState !== "complete" || images[adjacent(0)].hidden) return;
     const start = adjacent(0);
     // Both arrows wrap around the four-city book.
     for (const offset of [1, -1, 2]) {
-      if (onDemand() || adjacent(0) !== start || (slow() && offset !== 1)) return;
+      if (id !== queue || onDemand() || adjacent(0) !== start || (slow() && offset !== 1)) return;
       const image = images[adjacent(offset)];
       if (image.loading !== "lazy") continue;
       await decode(image).catch(() => {});
+      // Give a swipe or a scroll into the gallery time to supersede the queue.
+      if (offset === 1) await new Promise((resolve) => window.setTimeout(resolve, 400));
     }
   };
   const hint = (index: number) => {
     const image = images[index];
-    if (onDemand() || image.loading !== "lazy") return;
-    image.fetchPriority = "auto";
-    void decode(image).catch(() => {});
+    if (onDemand() || image.complete || image.fetchPriority === "high") return;
+    image.fetchPriority = "high";
+    if (image.loading === "lazy") void decode(image).catch(() => {});
   };
   const onIntent = (element: HTMLElement, index: () => number) => {
     let timer: number;
@@ -94,7 +115,12 @@ export function prepareBook(
   });
 
   const startLoading = () => {
-    void preparePages();
+    measure(images[adjacent(0)]);
+    new IntersectionObserver(([entry]) => {
+      readingBook = entry.intersectionRatio >= 0.5;
+      void preparePages();
+    }, { threshold: 0.5 }).observe(document.querySelector(".book-scene")!);
+    document.addEventListener("visibilitychange", preparePages);
     // The caption approaches the viewport as the reader scrolls into the painting.
     const caption = document.getElementById("coord-lm-name");
     if (!caption || onDemand() || slow()) return;

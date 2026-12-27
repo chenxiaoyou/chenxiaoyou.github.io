@@ -154,13 +154,29 @@ await withBrowserPreview(4324, async (browser, origin) => {
 
   await page.setViewport({ width: 1366, height: 768 });
   await load("/coordinates/nanjing/");
+  assert.ok(await page.$eval(".paper-scene:not([hidden])", (img) => img.currentSrc.endsWith("/1024/book-nanjing.avif")));
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
   await page.waitForSelector(".coord-map-svg.motion-paused");
   assert.ok(await page.$eval(".coord-map-svg", (map) => map.animationsPaused()));
   await page.$eval(".coord-map-svg", (map) => map.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForFunction(() => !document.querySelector(".coord-map-svg").animationsPaused());
+  await page.$eval("#coord-play-btn", (btn) => btn.click());
+  await page.waitForFunction(() => document.getElementById("coord-paper-plane").hasAttribute("transform"));
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForFunction(() => document.querySelector(".coord-map-svg").animationsPaused());
+  const tourFrame = () => page.evaluate(() => [
+    document.getElementById("coord-progress-track").style.getPropertyValue("--progress"),
+    document.getElementById("coord-map-viewport").style.transform,
+    document.getElementById("coord-paper-plane").getAttribute("transform"),
+  ]);
+  const [progress, ...camera] = await tourFrame();
+  await page.waitForFunction((before) =>
+    document.getElementById("coord-progress-track").style.getPropertyValue("--progress") !== before, {}, progress);
+  assert.deepEqual((await tourFrame()).slice(1), camera, "Advance the tour without repainting the offscreen map");
+  await page.$eval(".coord-map-svg", (map) => map.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForFunction((before) => document.getElementById("coord-map-viewport").style.transform !== before, {}, camera[0]);
+  await page.$eval("#coord-play-btn", (btn) => btn.click());
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await setMotion("reduce");
   await page.evaluate(() => document.fonts.ready);
   assert.ok(await page.$eval(".book-route", (nav) => nav.getBoundingClientRect().bottom <= innerHeight),
@@ -198,6 +214,11 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.setViewport({ width: 390, height: 844 });
   // A cached desktop candidate can override the phone's srcset selection.
   await page.setCacheEnabled(false);
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
+  await load("/en/coordinates/yangzhou/five-pavilion-bridge/");
+  assert.ok(await page.$eval("#coord-feature-current img", (img) => img.currentSrc.endsWith("/1120/yangzhou.avif")));
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource")
+    .filter((entry) => entry.name.endsWith("/1120/yangzhou.avif")).length), 1, "Reuse the desktop gallery preload");
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 3 });
   await load("/coordinates/");
   assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource")
@@ -214,8 +235,13 @@ await withBrowserPreview(4324, async (browser, origin) => {
   const galleryPreviews = await page.evaluateHandle(() => () => performance.getEntriesByType("resource")
     .filter((entry) => /\/(nj-maple|suzhou)\.avif$/.test(entry.name)).length);
   assert.equal(await page.evaluate((count) => count(), galleryPreviews), 0, "Hold adjacent paintings while reading the book");
+  assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").every(
+    (entry) => !entry.name.includes("/thumbs/") && !/inter-latin|fira-code-latin/.test(entry.name)
+  )), "Keep thumbnails and full Latin fonts out of the opening book");
   await page.$eval("#coord-feature-btn", (button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForFunction((count) => count() === 2, {}, galleryPreviews);
+  await page.waitForFunction(() => [...document.querySelectorAll(".landmark-row:not([hidden]) img")]
+    .every((img) => img.naturalWidth > 0));
   await galleryPreviews.dispose();
   await page.setViewport({ width: 430, height: 932, deviceScaleFactor: 3 });
   await load("/coordinates/");
@@ -285,8 +311,24 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /AVIC Plaza/);
   assert.equal(await page.$eval("#coord-art-chapter", (link) => link.search), "?t=24");
   await assertNoHorizontalOverflow();
+  await page.$eval("#coord-feature-current img", (img) => img.decode());
+  await page.setRequestInterception(true);
+  const holdOriginal = (request) => {
+    if (request.url().endsWith("/bj-frost.avif") && !request.url().includes("/1080/")) {
+      release = () => request.continue();
+    } else void request.continue();
+  };
+  let release;
+  page.on("request", holdOriginal);
   await page.click("#coord-feature-btn");
   await page.waitForSelector("#coord-lightbox:not([hidden])");
+  await page.waitForFunction(() => document.querySelector(".lightbox__frame > img")?.naturalWidth > 0);
+  assert.equal(await page.$eval(".lightbox__frame > img", (img) => img.currentSrc),
+    await page.$eval("#coord-feature-current img", (img) => img.currentSrc));
+  await release();
+  await page.waitForSelector("#coord-lb-picture img");
+  page.off("request", holdOriginal);
+  await page.setRequestInterception(false);
   await page.click("#coord-lb-zoom");
   assert.equal(await page.$eval("#coord-lb-zoom", (button) => button.getAttribute("aria-pressed")), "true");
   await page.evaluate(() => {

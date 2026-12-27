@@ -10,6 +10,7 @@ import { getAlternatePaths, localizePath } from "@/lib/routes";
 export interface Props {
   lang?: Lang;
   title: string;
+  preloadFont?: string;
   description: string;
   canonicalBasePath?: string;
   includeAlternates?: boolean;
@@ -29,6 +30,7 @@ export interface Props {
 const {
   lang = "zh",
   title,
+  preloadFont = interLatinWoff2,
   description,
   canonicalBasePath = "/",
   includeAlternates = true,
@@ -114,7 +116,7 @@ const t = translations[lang];
     <!-- Preload Latin variable sans subset for zero-FOUT headlines -->
     <link
       rel="preload"
-      href={interLatinWoff2}
+      href={preloadFont}
       as="font"
       type="font/woff2"
       crossorigin="anonymous"

@@ -71,8 +71,8 @@
 :root {
   color-scheme: light;
 
-  --font-sans: "Inter Variable", "Inter Fallback", "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-mono: "Fira Code", "Fira Code Fallback", ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  --font-sans: var(--sans-face, "Inter Variable"), "Inter Fallback", "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--mono-face, "Fira Code"), "Fira Code Fallback", ui-monospace, "SF Mono", Menlo, Monaco, monospace;
   --font-display: var(--font-sans);
   --font-body: var(--font-sans);
 

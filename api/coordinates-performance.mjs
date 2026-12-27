@@ -12,6 +12,15 @@ export default function handler(req, res) {
       !["LCP", "INP", "turn"].includes(metric) || !Number.isInteger(ms) || ms < 0 || ms > 60000) {
     return res.status(400).end();
   }
-  console.info(JSON.stringify({ event: "coordinates-performance", city, network, screen, metric, ms }));
+  const sample = { event: "coordinates-performance", city, network, screen, metric, ms };
+  if (metric === "turn" && "waitMs" in req.body) {
+    const { waitMs, decodeMs, paintMs, cache } = req.body;
+    if (![waitMs, decodeMs, paintMs].every((n) => Number.isInteger(n) && n >= 0) ||
+        waitMs + decodeMs + paintMs !== ms || !["ready", "cache", "network", "unknown"].includes(cache)) {
+      return res.status(400).end();
+    }
+    Object.assign(sample, { waitMs, decodeMs, paintMs, cache });
+  }
+  console.info(JSON.stringify(sample));
   return res.status(204).end();
 }

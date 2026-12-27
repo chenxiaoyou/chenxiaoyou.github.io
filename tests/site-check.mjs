@@ -497,7 +497,9 @@ for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
       const picture = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
       const base = picture.match(/src="(\/_astro\/coordinates\/[a-f0-9]{16}\/)/)?.[1];
       expect(base && picture.includes(`src="${base}${image}.jpg"`) && picture.includes(`fetchpriority="${slug ? "high" : "low"}"`), `${path} should prioritize versioned artwork on landmark visits`);
-      expect(existsSync(join(root, "dist", `${base}1080/${image}.avif`)), `${path} should have a fingerprinted gallery variant`);
+      for (const width of [1080, 1120]) {
+        expect(existsSync(join(root, "dist", `${base}${width}/${image}.avif`)), `${path} should have a fingerprinted ${width}px gallery variant`);
+      }
       const preload = html.match(/imagesrcset="([^"]+)"/)?.[1];
       expect(preload && (slug ? preload.startsWith(`${base}mobile/${image}.avif `) : preload.includes(`/880/book-${city}.avif `)), `${path} should preload the selected first-screen image`);
       const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
