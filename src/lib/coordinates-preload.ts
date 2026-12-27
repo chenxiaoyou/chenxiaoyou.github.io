@@ -3,6 +3,15 @@ import type { CityPayload } from "@/lib/coordinates-routes";
 
 type Connection = { saveData?: boolean; effectiveType?: string };
 
+const root = document.getElementById("coordinates");
+let reportTurn: ((city: string, duration: number) => void) | undefined;
+if (root?.dataset.rumHost === location.hostname && navigator.doNotTrack !== "1" &&
+  !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) {
+  void import("@/lib/coordinates-performance").then(({ monitorCoordinates }) => {
+    reportTurn = monitorCoordinates(root);
+  }).catch(() => {});
+}
+
 export function prepareBook(
   images: NodeListOf<HTMLImageElement>,
   adjacent: (offset: number) => number,
@@ -38,6 +47,14 @@ export function prepareBook(
       if (id !== turnId) return;
     }
     await decode(image);
+    if (reportTurn && !document.hidden) {
+      const city = cities[adjacent(0)].id;
+      // The controller reveals the decoded page in its promise continuation.
+      // Wait for a paint opportunity and discard superseded pages.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (id === turnId && !document.hidden && !image.hidden) reportTurn?.(city, performance.now() - now);
+      }));
+    }
   };
 
   const preparePages = async () => {

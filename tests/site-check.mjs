@@ -416,7 +416,7 @@ for (const html of [distCoordinates, distCoordinatesEn]) {
   expect(/<button[^>]*id="coord-copy-link"[^>]*aria-label="[^"]+"/.test(html), "the copy control should have a static accessible name");
   const initialArt = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
   expect(initialArt.includes('fetchpriority="low"') && initialArt.includes('loading="lazy"'), "gallery artwork should yield to the book");
-  const bookPreload = html.indexOf('imagesrcset="/assets/coordinates/880/book-yangzhou.avif 880w');
+  const bookPreload = html.search(/imagesrcset="\/_astro\/coordinates\/[a-f0-9]{16}\/880\/book-yangzhou\.avif 880w/);
   expect(bookPreload > 0 && bookPreload < html.indexOf(".coord-workbench"), "discover the opening book before the inline gallery CSS");
   expect(!/<picture id="coord-lb-picture"[^>]*>[\s\S]*?\ssrc(?:set)?=/.test(html.split('id="coord-lb-next"')[0]), "closed lightbox should not preload a full-size image");
   const video = html.match(/<video id="coord-film-video"[^>]*>/)?.[0] ?? "";
@@ -435,7 +435,7 @@ expect(distCoordinates.includes('rel="canonical" href="https://www.chenxiaoyou.c
 expect(distCoordinatesEn.includes('rel="canonical" href="https://www.chenxiaoyou.com/en/coordinates/"'), "/en/coordinates/ should have canonical URL");
 expect(distCoordinates.includes("/assets/og/coordinates-zh.jpg"), "/coordinates/ should use compressed JPEG ZH OG image");
 expect(distCoordinatesEn.includes("/assets/og/coordinates-en.jpg"), "/en/coordinates/ should use compressed JPEG EN OG image");
-expect(distCoordinates.includes("map-light.avif") && distCoordinates.includes("/assets/coordinates/film/finale-720.avif"), "/coordinates/ should reference AVIF map and film cover");
+expect(distCoordinates.includes("map-light.avif") && distCoordinates.includes("/film/finale-720.avif"), "/coordinates/ should reference AVIF map and film cover");
 
 // Each city and landmark is a complete static page in both languages.
 const coordinatePlaces = {
@@ -465,7 +465,7 @@ for (const prefix of ["", "/en"]) {
   const url = `https://www.chenxiaoyou.com${path}`;
   const video = html.match(/<video id="film-watch-video"[^>]*>/)?.[0] ?? "";
   expect(video.includes('preload="none"') && video.includes("controls") && !video.includes("hidden") && !video.includes("autoplay"), `${path} should have a visible native player with no automatic media loading`);
-  expect(video.includes('poster="/assets/coordinates/film/still-1440.webp"') && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), `${path} should use the original film and optimized poster`);
+  expect(/poster="\/_astro\/coordinates\/[a-f0-9]{16}\/film\/still-1440.webp"/.test(video) && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), `${path} should use the original film and versioned poster`);
   expect(html.includes(`rel="canonical" href="${url}"`) && html.includes(`href="${alternate}" data-lang-toggle`), `${path} should have its own bilingual canonical route`);
   expect(html.includes('src="/assets/coordinates/film/captions-zh.vtt"') && html.includes('src="/assets/coordinates/film/captions-en.vtt"'), `${path} should provide both caption tracks`);
   const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
@@ -495,9 +495,11 @@ for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
       expect(html.includes(`href="${alternate}" data-lang-toggle`), `${path} should switch language to the same place without JavaScript`);
       expect(html.includes(`data-season="${city}"`) && html.includes('id="coord-heading-context">'), `${path} should display its location on first render`);
       const picture = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
-      expect(picture.includes(`src="/assets/coordinates/${image}.jpg"`) && picture.includes(`fetchpriority="${slug ? "high" : "low"}"`), `${path} should prioritize artwork on landmark visits`);
-      const preload = slug ? `/assets/coordinates/mobile/${image}.avif` : `/assets/coordinates/880/book-${city}.avif`;
-      expect(html.includes(`imagesrcset="${preload} `), `${path} should preload the selected first-screen image`);
+      const base = picture.match(/src="(\/_astro\/coordinates\/[a-f0-9]{16}\/)/)?.[1];
+      expect(base && picture.includes(`src="${base}${image}.jpg"`) && picture.includes(`fetchpriority="${slug ? "high" : "low"}"`), `${path} should prioritize versioned artwork on landmark visits`);
+      expect(existsSync(join(root, "dist", `${base}1080/${image}.avif`)), `${path} should have a fingerprinted gallery variant`);
+      const preload = html.match(/imagesrcset="([^"]+)"/)?.[1];
+      expect(preload && (slug ? preload.startsWith(`${base}mobile/${image}.avif `) : preload.includes(`/880/book-${city}.avif `)), `${path} should preload the selected first-screen image`);
       const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
       expect(graph.some((node) => node.url === url && node.mainEntity?.["@type"] === (slug ? "Place" : "ItemList")), `${path} should have place or city collection metadata`);
       expect(graph.some((node) => node["@type"] === "BreadcrumbList" && node.itemListElement.length === (slug ? 4 : 3)), `${path} should have accurate breadcrumb depth`);

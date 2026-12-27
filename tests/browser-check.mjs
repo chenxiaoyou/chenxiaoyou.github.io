@@ -202,8 +202,8 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await load("/coordinates/");
   assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource")
     .filter((entry) => entry.name.includes("/book-yangzhou."))
-    .map((entry) => new URL(entry.name).pathname)
-  ), ["/assets/coordinates/1280/book-yangzhou.avif"], "Reuse the responsive preload on high-density phones");
+    .map((entry) => entry.name)
+  ), [await page.$eval(".paper-scene:not([hidden])", (image) => image.currentSrc)], "Reuse the responsive preload on high-density phones");
   await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
     (image) => image.complete && image.naturalWidth
   ));

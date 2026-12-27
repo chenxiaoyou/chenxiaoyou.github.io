@@ -5,6 +5,7 @@ import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
+import { fingerprintCoordinateImages } from "./scripts/coordinate-images.mjs";
 import { rehypeHeadingIds } from "@astrojs/markdown-remark";
 import { transformerCodeAnnotations, transformerCodeMeta } from "./src/lib/shiki-transformers.mjs";
 import { rehypeArticleChrome, rehypeExplicitHeadings } from "./src/lib/rehype-article-chrome.mjs";
@@ -54,6 +55,7 @@ export default defineConfig({
     defaultStrategy: "hover",
   },
   integrations: [
+    { name: "coordinate-images", hooks: { "astro:build:done": fingerprintCoordinateImages } },
     mdx(),
     sitemap({
       customSitemaps: ["https://www.chenxiaoyou.com/video-sitemap.xml"],

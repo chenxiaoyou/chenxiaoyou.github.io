@@ -2,7 +2,6 @@ import { toAvif, toWebp } from "@/lib/coordinates-picture";
 import type { CityPayload, CoordPayload, LandmarkPayload } from "@/lib/coordinates-routes";
 
 type Selection = { city: CityPayload; landmark: LandmarkPayload; index: number; total: number };
-const POSTER_IMG = "/assets/coordinates/film/still-1440.jpg";
 
 export function initCoordinatesLightbox(
   labels: CoordPayload["labels"],
@@ -79,7 +78,9 @@ export function initCoordinatesLightbox(
     if (lbPrev) lbPrev.hidden = lightboxPoster;
     if (lbNext) lbNext.hidden = lightboxPoster;
 
-    const imgSrc = lightboxPoster ? POSTER_IMG : landmark.image;
+    const imgSrc = lightboxPoster
+      ? document.querySelector<HTMLImageElement>(".coord-film__art img")!.src
+      : landmark.image;
     if (lbPic) {
       const avif = lbPic.querySelector<HTMLSourceElement>('source[type="image/avif"]');
       const webp = lbPic.querySelector<HTMLSourceElement>('source[type="image/webp"]');

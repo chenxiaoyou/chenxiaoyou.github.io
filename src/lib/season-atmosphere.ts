@@ -101,6 +101,12 @@ export function createSeasonAtmosphere(
   let dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 2);
   let rafId = 0;
   let lastTime = 0;
+  let nextPaint = 0;
+  let lastTick = 0;
+  let sampleStart = 0;
+  let slowFrames = 0;
+  let stableSeconds = 0;
+  let throttled = lowPower;
 
   const countForSeason = (s: SeasonId) => {
     const scale = lowPower || width < 640 ? 0.55 : 1;
@@ -131,6 +137,11 @@ export function createSeasonAtmosphere(
       rafId = 0;
     }
     lastTime = 0;
+    nextPaint = 0;
+    lastTick = 0;
+    sampleStart = 0;
+    slowFrames = 0;
+    stableSeconds = 0;
   };
 
   const drawFrame = (time: number) => {
@@ -139,7 +150,25 @@ export function createSeasonAtmosphere(
       return;
     }
 
-    const dt = lastTime === 0 ? 1 : Math.min(34, Math.max(4, time - lastTime)) / 16.667;
+    // Sample every display tick, including the ones skipped by the paint cap.
+    if (!sampleStart) sampleStart = time;
+    if (lastTick && time - lastTick > 24) slowFrames++;
+    lastTick = time;
+    if (time - sampleStart >= 1000) {
+      stableSeconds = slowFrames <= 1 ? stableSeconds + 1 : 0;
+      if (slowFrames >= 6) throttled = true;
+      else if (!lowPower && stableSeconds >= 3) throttled = false;
+      slowFrames = 0;
+      sampleStart = time;
+    }
+
+    if (time < nextPaint - 1) {
+      rafId = requestAnimationFrame(drawFrame);
+      return;
+    }
+    const interval = 1000 / (throttled ? 30 : 60);
+    nextPaint = nextPaint && time - nextPaint < interval ? nextPaint + interval : time + interval;
+    const dt = lastTime === 0 ? 1 : Math.min(50, time - lastTime) / 16.667;
     lastTime = time;
 
     const isDark = document.documentElement.dataset.theme === "dark";

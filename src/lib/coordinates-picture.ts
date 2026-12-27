@@ -1,4 +1,4 @@
-export const mobileUrl = (src: string) => src.replace("/assets/coordinates/", "/assets/coordinates/mobile/");
+export const mobileUrl = (src: string) => src.replace(/[^/]+$/, "mobile/$&");
 export const toWebp = (src: string) => src.replace(/\.jpe?g$/i, ".webp");
 export const toAvif = (src: string) => src.replace(/\.jpe?g$/i, ".avif");
 
