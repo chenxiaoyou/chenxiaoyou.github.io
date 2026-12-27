@@ -229,7 +229,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
     (image) => image.complete && image.naturalWidth
   ));
   assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource")
-    .filter((entry) => entry.name.includes("/1280/book-"))
+    .filter((entry) => entry.name.includes("/1200/book-"))
     .map((entry) => entry.name.split("/book-")[1])
   ), ["yangzhou.avif", "nanjing.avif", "suzhou.avif", "beijing.avif"], "Prepare both neighbors before the opposite page");
   const galleryPreviews = await page.evaluateHandle(() => () => performance.getEntriesByType("resource")
@@ -252,6 +252,11 @@ await withBrowserPreview(4324, async (browser, origin) => {
     (image) => image.currentSrc.includes("/1280/")
   )), "Large phones should use the 1280px book pages");
   assert.ok(await page.$eval("#coord-feature-current img", (img) => img.currentSrc.includes("/1080/")));
+  const filmRequests = [];
+  const recordFilm = (request) => {
+    if (request.url().endsWith(".mp4")) filmRequests.push(request.url());
+  };
+  page.on("request", recordFilm);
   const saver = await page.evaluateOnNewDocument(() => {
     Object.defineProperty(navigator, "connection", { value: { saveData: true } });
   });
@@ -269,13 +274,40 @@ await withBrowserPreview(4324, async (browser, origin) => {
     ?.currentSrc.includes("/1080/suzhou.avif"));
   assert.ok(await page.$eval('.paper-scene[src*="book-beijing"]', (image) => image.loading === "lazy"),
     "Skip the intermediate cold page on rapid turns in data saver mode");
+  assert.deepEqual(filmRequests, [], "Hold video downloads until playback in data saver mode");
+  await page.click('.coord-film__chapters [data-film-time="24"]');
+  await page.waitForFunction(() => {
+    const video = document.querySelector("#coord-film-video");
+    return !video.paused && video.readyState >= 2 && video.currentTime >= 24 && video.currentTime < 27 &&
+      document.getElementById("coord-film-cover").hidden && getComputedStyle(video).opacity === "1";
+  });
+  assert.ok(await page.$eval("#coord-film-video", (video) => video.currentSrc.endsWith("-540p.mp4")));
+  await page.click("#coord-film-close");
+  assert.ok(await page.$eval("#coord-film-video", (video) => video.hidden && video.paused));
+  page.off("request", recordFilm);
   await page.removeScriptToEvaluateOnNewDocument(saver.identifier);
   await page.setViewport({ width: 390, height: 844 });
+  await load("/coordinates/");
+  await page.setRequestInterception(true);
+  let releasePage;
+  const holdPage = (request) => {
+    if (request.url().endsWith("/book-beijing.avif") && !request.url().includes("/224/")) {
+      releasePage = () => request.continue();
+    } else void request.continue();
+  };
+  page.on("request", holdPage);
+  await page.$$eval(".book-route a", (links) => links[2].click());
+  await page.waitForSelector('.paper-preview[src*="book-beijing"]', { visible: true });
+  await releasePage();
+  await page.waitForSelector('.paper-scene[src*="book-beijing"]:not([hidden])', { visible: true });
+  assert.equal(await page.$(".paper-preview"), null);
+  page.off("request", holdPage);
+  await page.setRequestInterception(false);
   await load("/coordinates/");
   await page.setCacheEnabled(true);
   await assertNoHorizontalOverflow();
   assert.ok(await page.$eval(".paper-scene:not([hidden])", (image) =>
-    image.currentSrc.endsWith("/880/book-yangzhou.avif") && image.fetchPriority === "high"
+    image.currentSrc.endsWith("/480/book-yangzhou.avif") && image.fetchPriority === "high"
   ), "The visible pop-up book should load the phone illustration first");
   const scene = await page.waitForSelector(".book-scene");
   const book = await scene.boundingBox();
@@ -343,9 +375,17 @@ await withBrowserPreview(4324, async (browser, origin) => {
   });
   await page.click("#coord-lb-postcard");
   await page.waitForFunction(() => window.postcardExport === "postcard-beijing-avic-plaza.png");
+  await page.click("#coord-lb-next");
+  await page.waitForFunction(() => document.querySelector("#coord-lb-picture img")?.currentSrc.includes("bj-gugong"));
+  const decoded = await page.$eval("#coord-lb-picture img", (image) => image.currentSrc);
   await page.keyboard.press("Escape");
   await page.waitForSelector("#coord-lightbox[hidden]");
   assert.equal(await page.evaluate(() => document.activeElement.id), "coord-feature-btn");
+
+  await page.waitForFunction((src) => document.querySelector("#coord-feature-btn img:not([aria-hidden])")?.currentSrc === src, {}, decoded);
+  assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").every(
+    (entry) => !entry.name.endsWith("/1080/bj-gugong.avif")
+  )), "Reuse the full painting when leaving the lightbox");
 
   await load("/en/blog/?category=Quality&tag=missing&q=no-match");
   await page.waitForSelector("#blog-reset", { visible: true });

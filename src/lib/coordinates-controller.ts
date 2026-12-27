@@ -1,4 +1,3 @@
-import { setResponsivePicture } from "@/lib/coordinates-picture";
 import type { SeasonAtmosphereHandle } from "@/lib/season-atmosphere";
 import { coordinatePath, coordinateSelection, coordinateRouteFromUrl, coordinateTourTiming, LM_MS,
   type CoordPayload, type CoordinateRoute } from "@/lib/coordinates-routes";
@@ -121,7 +120,6 @@ export function initCoordinatesPage() {
   let pausedAt: number | null = null;
   let elapsed = 0;
   let completed = false;
-  const upcoming = prevPic?.cloneNode(true) as HTMLPictureElement;
   const { starts: cityStarts, ends: cityEnds, total: T_TOTAL } = coordinateTourTiming(cities);
   const [T_YZ_HOLD, T_NJ_HOLD, T_BJ_HOLD, T_SZ_HOLD] = cityEnds;
   const [, T_LEG1_END, T_LEG2_END, T_LEG3_END] = cityStarts;
@@ -242,10 +240,9 @@ export function initCoordinatesPage() {
 
   const selectedTime = () => cityStarts[activeCityIdx] + getCity().landmarks.indexOf(activeLandmark) * LM_MS;
 
-  // Reuse the browser's picture selection, including the page's sizes and format fallback.
   const prepareNext = () => {
     const next = flatLandmarks[getFlatIdx() + 1]?.landmark;
-    if (upcoming && next) setResponsivePicture(upcoming, next.image, next.alt);
+    if (next) preloader?.warmPainting(next);
   };
 
   const renderLandmarkList = () => {
@@ -268,9 +265,10 @@ export function initCoordinatesPage() {
 
   const adjacent = (by: number) => (activeCityIdx + by + cities.length) % cities.length;
   let preloader: ReturnType<typeof import("@/lib/coordinates-preload").prepareBook> | undefined;
-  void import("@/lib/coordinates-preload").then(({ prepareBook, observeMap }) => {
+  const preload = import("@/lib/coordinates-preload");
+  void preload.then(({ prepareBook, observeMap }) => {
     if (map) syncMapMotion = observeMap(map, filmVideo, () => motionMq.matches || lightboxOpen || pausedAt !== null);
-    if (book) preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, upcoming);
+    if (book && prevPic) preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, prevPic);
   }).catch(() => {});
 
   if (book) {
@@ -340,8 +338,10 @@ export function initCoordinatesPage() {
     return turn;
   };
 
-  const syncLandmarkFeature = async (turn?: Promise<void>) => {
+  const syncLandmarkFeature = async (turn?: Promise<void>, decoded?: string) => {
+    const start = performance.now();
     const seq = ++featureSeq;
+    if (lightboxOpen) return;
     // Skip intermediate paintings and thumbnails when several pages turn in quick succession.
     if (turn) {
       await turn;
@@ -356,6 +356,9 @@ export function initCoordinatesPage() {
     }
     if (displayedLandmarkId === target.id) return;
 
+    const { setResponsivePicture } = await import("@/lib/coordinates-picture");
+    if (seq !== featureSeq) return;
+    if (!decoded && preloader) standbyPic = preloader.takePainting(target.image, standbyPic);
     const incomingPic = standbyPic;
     const outgoingPic = activePic;
     const incomingImg = incomingPic.querySelector<HTMLImageElement>("img");
@@ -366,7 +369,9 @@ export function initCoordinatesPage() {
     incomingImg.loading = "eager";
     incomingImg.fetchPriority = "high";
     incomingImg.className = "landmark-feature__img landmark-feature__img--preparing";
-    setResponsivePicture(incomingPic, target.image, target.alt);
+    if (decoded || incomingImg.getAttribute("src") !== target.image) {
+      setResponsivePicture(incomingPic, target.image, target.alt, decoded);
+    }
 
     incomingImg.decode().catch(() => {}).then(() => {
       if (seq !== featureSeq || !incomingImg.naturalWidth) return;
@@ -378,6 +383,7 @@ export function initCoordinatesPage() {
       activePic = incomingPic;
       standbyPic = outgoingPic;
       displayedLandmarkId = target.id;
+      preloader?.painted(incomingImg, start);
       if (lmName) lmName.textContent = target.name;
       if (lmDesc) lmDesc.textContent = target.caption;
     });
@@ -618,8 +624,9 @@ export function initCoordinatesPage() {
       const { initCoordinatesLightbox } = await import("@/lib/coordinates-lightbox");
       lightbox ??= initCoordinatesLightbox(payload.labels, () => ({
         city: getCity(), landmark: activeLandmark, index: getFlatIdx(), total: flatLandmarks.length,
-      }), step, (open) => {
+      }), step, (open, decoded) => {
         lightboxOpen = open;
+        if (!open) void syncLandmarkFeature(undefined, decoded);
         syncAtmosphere();
       });
     }
@@ -699,40 +706,29 @@ export function initCoordinatesPage() {
 
   const film = document.getElementById("film");
   if (film && filmVideo) {
-    let ready = false;
-    let loading: Promise<void> | undefined;
-    const load = () => loading ??= import("@/lib/coordinates-film-controller").then(({ initCoordinatesFilm }) => {
-      initCoordinatesFilm(root, filmVideo, pauseTour, syncAtmosphere);
-      ready = true;
-    }).catch(() => {
+    type Player = ReturnType<typeof import("@/lib/coordinates-film-controller").initCoordinatesFilm>;
+    let loading: Promise<Player | undefined> | undefined;
+    const load = () => loading ??= import("@/lib/coordinates-film-controller").then(({ initCoordinatesFilm }) =>
+      initCoordinatesFilm(root, filmVideo, pauseTour, syncAtmosphere)
+    ).catch(() => {
       loading = undefined;
       const error = document.getElementById("coord-film-error");
       if (error) error.hidden = false;
+      return undefined;
     });
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        observer.disconnect();
-        void load();
-      }
-    }, { rootMargin: "400px" });
-    observer.observe(film);
-    film.addEventListener("focusin", () => { void load(); }, { once: true });
-    // Replay an early activation if the controls are still being initialized.
+    void preload.then(({ observeFilm }) => observeFilm(film, load)).catch(() => {});
     film.addEventListener("click", (event) => {
-      if (ready || !(event.target instanceof Element)) return;
+      if (!(event.target instanceof Element)) return;
       const button = event.target.closest<HTMLButtonElement>("#coord-film-play, [data-film-time]");
       if (!button) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      void load().then(() => { if (ready) button.click(); });
-    }, true);
+      const time = button.dataset.filmTime;
+      void load().then((player) => player?.play(time));
+    });
     film.addEventListener("change", (event) => {
-      if (ready || !(event.target instanceof HTMLInputElement) || event.target.id !== "coord-film-seek") return;
-      const seek = event.target;
-      const value = seek.value;
-      event.stopImmediatePropagation();
-      void load().then(() => { if (ready) { seek.value = value; seek.dispatchEvent(new Event("change", { bubbles: true })); } });
-    }, true);
+      if (!(event.target instanceof HTMLInputElement) || event.target.id !== "coord-film-seek") return;
+      const offset = Number(event.target.value);
+      void load().then((player) => player?.seek(offset));
+    });
   }
 
   const url = new URL(location.href);

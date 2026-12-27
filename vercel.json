@@ -153,6 +153,19 @@
       ]
     },
     {
+      "source": "/assets/coordinates/film/life-coordinates-v(.*).mp4",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "public, s-maxage=31536000"
+        }
+      ]
+    },
+    {
       "source": "/assets/og/(.*)",
       "headers": [
         {

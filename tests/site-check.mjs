@@ -416,7 +416,7 @@ for (const html of [distCoordinates, distCoordinatesEn]) {
   expect(/<button[^>]*id="coord-copy-link"[^>]*aria-label="[^"]+"/.test(html), "the copy control should have a static accessible name");
   const initialArt = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
   expect(initialArt.includes('fetchpriority="low"') && initialArt.includes('loading="lazy"'), "gallery artwork should yield to the book");
-  const bookPreload = html.search(/imagesrcset="\/_astro\/coordinates\/[a-f0-9]{16}\/880\/book-yangzhou\.avif 880w/);
+  const bookPreload = html.search(/imagesrcset="\/_astro\/coordinates\/[a-f0-9]{16}\/480\/book-yangzhou\.avif 480w/);
   expect(bookPreload > 0 && bookPreload < html.indexOf(".coord-workbench"), "discover the opening book before the inline gallery CSS");
   expect(!/<picture id="coord-lb-picture"[^>]*>[\s\S]*?\ssrc(?:set)?=/.test(html.split('id="coord-lb-next"')[0]), "closed lightbox should not preload a full-size image");
   const video = html.match(/<video id="coord-film-video"[^>]*>/)?.[0] ?? "";
@@ -497,11 +497,11 @@ for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
       const picture = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
       const base = picture.match(/src="(\/_astro\/coordinates\/[a-f0-9]{16}\/)/)?.[1];
       expect(base && picture.includes(`src="${base}${image}.jpg"`) && picture.includes(`fetchpriority="${slug ? "high" : "low"}"`), `${path} should prioritize versioned artwork on landmark visits`);
-      for (const width of [1080, 1120]) {
+      for (const width of [540, 1080, 1120]) {
         expect(existsSync(join(root, "dist", `${base}${width}/${image}.avif`)), `${path} should have a fingerprinted ${width}px gallery variant`);
       }
       const preload = html.match(/imagesrcset="([^"]+)"/)?.[1];
-      expect(preload && (slug ? preload.startsWith(`${base}mobile/${image}.avif `) : preload.includes(`/880/book-${city}.avif `)), `${path} should preload the selected first-screen image`);
+      expect(preload && (slug ? preload.startsWith(`${base}540/${image}.avif `) : preload.includes(`/880/book-${city}.avif `)), `${path} should preload the selected first-screen image`);
       const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
       expect(graph.some((node) => node.url === url && node.mainEntity?.["@type"] === (slug ? "Place" : "ItemList")), `${path} should have place or city collection metadata`);
       expect(graph.some((node) => node["@type"] === "BreadcrumbList" && node.itemListElement.length === (slug ? 4 : 3)), `${path} should have accurate breadcrumb depth`);
@@ -523,6 +523,8 @@ for (const [asset, maxBytes] of [
   ["public/assets/apple-touch-icon.png", 30 * 1024],
   ["public/assets/profile.png", 30 * 1024],
   ["public/assets/resume.pdf", 400 * 1024],
+  ["public/assets/coordinates/film/life-coordinates-v44-540p.mp4", 6 * 1024 * 1024],
+  ["public/assets/coordinates/film/life-coordinates-v44-720p.mp4", 9 * 1024 * 1024],
   ["public/assets/coordinates/film/life-coordinates-v44.mp4", 16 * 1024 * 1024],
   ["public/assets/coordinates/film/finale-720.avif", 45 * 1024],
   ["public/assets/coordinates/film/finale-1440.avif", 100 * 1024],

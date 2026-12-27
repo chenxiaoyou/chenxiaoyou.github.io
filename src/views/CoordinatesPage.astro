@@ -162,7 +162,7 @@ const pageMeta = getCoordinatesMeta(coordPayload, coordPayload.initial);
 const bookCity = coordPayload.cities[initialCityIndex];
 const bookSizes = "(max-width: 640px) 100vw, (max-width: 1080px) 93vw, 1008px";
 const bookMedia = "(max-width: 640px)";
-const bookSources = (id: string, phone = false) => (phone ? [880, 1024, 1280] : [880, 1024, 1280, 1600])
+const bookSources = (id: string, phone = false) => (phone ? [480, 800, 880, 1024, 1200, 1280] : [800, 880, 1024, 1200, 1280, 1600])
   .map((width) => `/assets/coordinates/${width}/book-${id}.avif ${width}w`).join(", ");
 const currentPath = coordinatePath(coordPayload.initial, lang);
 
@@ -242,7 +242,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                 <picture>
                   <source media={bookMedia} type="image/avif" srcset={bookSources(city.id, true)} sizes={bookSizes} />
                   <source type="image/avif" srcset={bookSources(city.id)} sizes={bookSizes} />
-                  <img width="1600" height="800" class="paper-scene" src={`/assets/coordinates/${file}`}
+                  <img width="1600" height="800" class="paper-scene" data-preview={`/assets/coordinates/224/book-${city.id}.avif`} src={`/assets/coordinates/${file}`}
                     srcset={`/assets/coordinates/mobile/${file} 880w, /assets/coordinates/${file} 1600w`}
                     sizes={bookSizes}
                     fetchpriority={i === initialCityIndex ? "high" : "low"}

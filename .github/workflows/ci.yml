@@ -87,3 +87,6 @@ jobs:
           path: dist/
       - name: Notify IndexNow
         run: node scripts/indexnow-ping.mjs --best-effort
+      - name: Check production artwork and film range requests
+        continue-on-error: true
+        run: node scripts/check-coordinate-media.mjs

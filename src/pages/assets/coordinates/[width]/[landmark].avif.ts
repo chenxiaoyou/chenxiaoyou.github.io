@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { COORDINATES } from "@/lib/site-data";
 
 export function getStaticPaths() {
-  return COORDINATES.flatMap(({ landmarks }) => landmarks.flatMap(({ image }) => [1080, 1120].map((width) => ({
+  return COORDINATES.flatMap(({ landmarks }) => landmarks.flatMap(({ image }) => [540, 1080, 1120].map((width) => ({
     params: { width: String(width), landmark: image.split("/").pop()!.split(".")[0] },
     props: { image },
   }))));

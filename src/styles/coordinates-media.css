@@ -108,6 +108,12 @@
   cursor: pointer;
 }
 .coord-film__expand:hover, .coord-film__close:hover { color: var(--film-accent); }
+.coord-film__stage video.awaiting-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 .coord-film__stage video {
   display: block;
   width: 100%;

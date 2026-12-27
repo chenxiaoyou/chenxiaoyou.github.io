@@ -1,3 +1,4 @@
+import { measurePainting } from "@/lib/coordinates-media-performance";
 import { toAvif, toWebp } from "@/lib/coordinates-picture";
 import type { CityPayload, CoordPayload, LandmarkPayload } from "@/lib/coordinates-routes";
 
@@ -7,7 +8,7 @@ export function initCoordinatesLightbox(
   labels: CoordPayload["labels"],
   selection: () => Selection,
   step: (delta: number) => void,
-  onChange: (open: boolean) => void,
+  onChange: (open: boolean, decoded?: string) => void,
 ) {
   const lightbox = document.getElementById("coord-lightbox");
   const lbCity = document.getElementById("coord-lb-city");
@@ -23,6 +24,7 @@ export function initCoordinatesLightbox(
   const lbQuote = document.getElementById("coord-lb-quote");
 
   let revision = 0;
+  let decoded: string | undefined;
   let lightboxOpen = false;
   let lightboxPoster = false;
   let prevBodyOverflow = "";
@@ -80,6 +82,8 @@ export function initCoordinatesLightbox(
     if (lbNext) lbNext.hidden = lightboxPoster;
 
     if (lbPic && frame) {
+      decoded = undefined;
+      const start = performance.now();
       const id = ++revision;
       const art = lightboxPoster
         ? document.querySelector<HTMLImageElement>(".coord-film__art img")
@@ -102,7 +106,9 @@ export function initCoordinatesLightbox(
       void img.decode().then(() => {
         if (id !== revision || !lightboxOpen) return;
         if (frame.firstElementChild) img.style.animation = "none";
+        if (!lightboxPoster) decoded = img.currentSrc;
         frame.replaceChildren(full);
+        if (!lightboxPoster) measurePainting("lightbox", img, start);
       }).catch(() => {});
     }
     if (lbTitle) lbTitle.textContent = lightboxPoster ? labels.filmTitle : landmark.name;
@@ -132,7 +138,7 @@ export function initCoordinatesLightbox(
     lightboxPoster = false;
     lightbox.hidden = true;
     document.body.style.overflow = prevBodyOverflow;
-    onChange(lightboxOpen);
+    onChange(false, decoded);
     if (lightboxOpener?.isConnected) {
       const opener = lightboxOpener;
       lightboxOpener = null;

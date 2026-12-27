@@ -1,6 +1,9 @@
+import { prepareFilm } from "@/lib/coordinates-film-playback";
+
 export function initCoordinatesFilm(
   root: HTMLElement, filmVideo: HTMLVideoElement, pauseTour: () => void, syncAtmosphere: () => void
 ) {
+  prepareFilm(filmVideo, root.querySelectorAll(".book-play, .book-boats, #coord-film-play, [data-film-time]"));
   const cover = document.getElementById("coord-film-cover");
   const close = document.getElementById("coord-film-close");
   const play = root.querySelector<HTMLButtonElement>("#coord-film-play");
@@ -34,7 +37,11 @@ export function initCoordinatesFilm(
     pauseTour();
     const opening = filmVideo.hidden;
     filmVideo.hidden = false;
-    if (cover) cover.hidden = true;
+    if (opening) {
+      if (filmVideo.readyState < filmVideo.HAVE_CURRENT_DATA || offset !== undefined) {
+        filmVideo.classList.add("awaiting-frame");
+      } else if (cover) cover.hidden = true;
+    }
     if (close) close.hidden = false;
     if (error) error.hidden = true;
     if (filmVideo.error) filmVideo.load();
@@ -45,25 +52,35 @@ export function initCoordinatesFilm(
     if (opening) filmVideo.scrollIntoView({ block: "nearest" });
   };
 
-  play?.addEventListener("click", () => filmVideo.paused ? playFilm() : filmVideo.pause());
   close?.addEventListener("click", () => {
     filmVideo.pause();
     filmVideo.hidden = true;
+    filmVideo.classList.remove("awaiting-frame");
     if (cover) cover.hidden = false;
     close.hidden = true;
     syncAtmosphere();
     play?.focus({ preventScroll: true });
   });
-  seek?.addEventListener("change", () => {
-    const offset = Number(seek.value);
-    if (filmVideo.hidden) playFilm(offset);
-    else filmVideo.currentTime = offset;
-  });
-  root.querySelectorAll<HTMLButtonElement>("[data-film-time]").forEach((button) => {
-    button.addEventListener("click", () => playFilm(Number(button.dataset.filmTime)));
-  });
+  const showFrame = () => {
+    if (filmVideo.hidden) return;
+    if (cover) cover.hidden = true;
+    filmVideo.classList.remove("awaiting-frame");
+  };
+  filmVideo.addEventListener("playing", showFrame);
+  filmVideo.addEventListener("seeked", showFrame);
   filmVideo.addEventListener("play", () => { pauseTour(); syncAtmosphere(); });
   for (const event of ["play", "pause", "timeupdate", "seeked", "ended"]) filmVideo.addEventListener(event, syncFilm);
   filmVideo.addEventListener("error", () => { if (error) error.hidden = false; });
   syncFilm();
+  return {
+    play(time?: string) {
+      if (time !== undefined) playFilm(Number(time));
+      else if (filmVideo.paused) playFilm();
+      else filmVideo.pause();
+    },
+    seek(offset: number) {
+      if (filmVideo.hidden) playFilm(offset);
+      else filmVideo.currentTime = offset;
+    },
+  };
 }

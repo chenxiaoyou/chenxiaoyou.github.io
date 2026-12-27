@@ -11,12 +11,17 @@ const quality = {
 } satisfies Record<typeof COORDINATES[number]["id"], [number, number, number, number]>;
 
 export function getStaticPaths() {
-  return COORDINATES.flatMap(({ id }) =>
-    [880, 1024, 1280, 1600].map((width, i) => ({
+  return COORDINATES.flatMap(({ id }) => [
+    { params: { city: id, width: "224" }, props: { quality: 38 } },
+    ...[480, 800, 1200].map((width) => ({
+      params: { city: id, width: String(width) },
+      props: { quality: width === 480 ? quality[id][0] : 56 },
+    })),
+    ...[880, 1024, 1280, 1600].map((width, i) => ({
       params: { city: id, width: String(width) },
       props: { quality: quality[id][i] },
     }))
-  );
+  ]);
 }
 
 export const GET: APIRoute = async ({ params, props }) => {
