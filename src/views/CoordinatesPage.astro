@@ -4,6 +4,8 @@ import MapIcon from "feather-icons/dist/icons/map.svg";
 import ChevronLeft from "feather-icons/dist/icons/chevron-left.svg";
 import ChevronRight from "feather-icons/dist/icons/chevron-right.svg";
 import PlayIcon from "feather-icons/dist/icons/play.svg";
+import ArrowDown from "feather-icons/dist/icons/arrow-down.svg";
+import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
 import PauseIcon from "feather-icons/dist/icons/pause.svg";
 import MaximizeIcon from "feather-icons/dist/icons/maximize.svg";
 import XIcon from "feather-icons/dist/icons/x.svg";
@@ -194,17 +196,23 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
         <section class="season-book" aria-label={lang === "zh" ? "四季立体书" : "Four-season pop-up book"}>
           <div class="book-copy">
             <h1 id="coord-h"><a href={coordinatePath({}, lang)} data-coordinate-route data-astro-prefetch="false">{t.coordHeading}</a>
+              <span class="book-folio" aria-hidden="true"><span>{String(initialCityIndex + 1).padStart(2, "0")}</span> / {String(coordPayload.cities.length).padStart(2, "0")}</span>
               <span class="sr-only"><span id="coord-heading-context" hidden={!pageMeta.context}>{pageMeta.context}</span></span>
             </h1>
             <div aria-live="polite">
               <h2>{bookCity.title}</h2>
               <p>{bookCity.inscription}</p>
             </div>
-            <a href="#film" class="book-play" aria-controls="coord-film-video">
-              <PlayIcon width="17" height="17" aria-hidden="true" />
-              {lang === "zh" ? "播放短片《我们过得很好》" : "Play “We Are Doing Well”"}
-            </a>
-            <a class="book-gallery" href="#gallery">{lang === "zh" ? "探索十二幅原画" : "Explore all 12 paintings"} ↓</a>
+            <div class="book-actions">
+              <a href="#film" class="book-play" aria-controls="coord-film-video">
+                <PlayIcon width="28" height="28" aria-hidden="true" />
+                <span>{lang === "zh" ? "播放短片" : "Play film"}<span class="book-film-title">{lang === "zh" ? "《我们过得很好》" : " “We Are Doing Well”"}</span></span>
+              </a>
+              <a class="book-gallery" href="#gallery">
+                {lang === "zh" ? "十二幅原画" : "12 paintings"}
+                <ArrowDown width="16" height="16" aria-hidden="true" />
+              </a>
+            </div>
           </div>
           <div class="book-scene">
             {coordPayload.cities.map((city, i) => {
@@ -228,7 +236,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
             {coordPayload.cities.map((city, i) => (
               <a class="coord-map-sequence__btn" href={coordinatePath({ city: city.id }, lang)} data-coordinate-route data-astro-prefetch="false"
                 aria-current={i === initialCityIndex ? "location" : undefined}>
-                {city.shortLabel}<span> · {city.season}</span>
+                {city.shortLabel}<span>{city.season}</span>
               </a>
             ))}
             <button type="button" data-turn="1" aria-label={lang === "zh" ? "下一城" : "Next city"}><ChevronRight aria-hidden="true" width="22" height="22" /></button>
@@ -250,6 +258,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
 
       <div class="coord-workbench" id="gallery">
         <div class="coord-route">
+          <span class="coord-route__title">{lang === "zh" ? "四城原画" : "City gallery"}</span>
           <nav class="coord-map-sequence" aria-label={routeText}>
             {coordPayload.cities.map((city, idx) => (
               <a
@@ -366,7 +375,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               <p class="landmark-feature__desc" id="coord-lm-desc">{t[initialLandmark.captionKey]}</p>
               <a id="coord-art-chapter" class="inline-block text-meta text-accent mt-1" data-astro-prefetch="false"
                 href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${COORDINATES_FILM.chapters[initialCityIndex].time}`}>
-                {lang === "zh" ? "观看本城章节" : "Watch this city's chapter"} →
+                {lang === "zh" ? "观看本城章节" : "Watch this city's chapter"} <ArrowRight width="14" height="14" aria-hidden="true" />
               </a>
             </figcaption>
           </figure>
@@ -586,9 +595,13 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
             return (
               <li class="coord-index__city">
                 <h3><a href={path} data-coordinate-route data-coordinate-scroll data-astro-prefetch="false" aria-current={path === currentPath ? "page" : undefined}>{city.title}</a></h3>
-                <p class="text-meta text-ink-muted mt-1">{city.period} · {city.note}</p>
-                <a class="text-meta text-accent" href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${COORDINATES_FILM.chapters[index].time}`} data-astro-prefetch="false">
-                  {lang === "zh" ? "观看城市章节" : "Watch city chapter"} →
+                <p class="text-meta text-ink-muted">{city.period}</p>
+                <p class="text-meta text-ink-muted text-pretty">{city.note}</p>
+                <a class="coord-index__chapter text-meta text-accent" href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${COORDINATES_FILM.chapters[index].time}`} data-astro-prefetch="false">
+                  <PlayIcon width="13" height="13" aria-hidden="true" />
+                  {lang === "zh" ? "观看城市章节" : "Watch chapter"}
+                  <span class="sr-only">{city.title}</span>
+                  <span class="tabular">{COORDINATES_FILM.chapters[index].label}</span>
                 </a>
                 <ul>
                   {city.landmarks.map((landmark) => {

@@ -321,6 +321,7 @@ export function initCoordinatesPage() {
     if (book && root.dataset.season !== city.id) {
       book.dataset.direction = activeCityIdx > cities.findIndex(c => c.id === root.dataset.season) ? "next" : "prev";
       book.querySelector("h2")!.textContent = city.title;
+      book.querySelector(".book-folio span")!.textContent = String(activeCityIdx + 1).padStart(2, "0");
       book.querySelector("p")!.textContent = city.inscription;
       const image = illustrations[activeCityIdx];
       image.fetchPriority = "high";
@@ -650,13 +651,15 @@ export function initCoordinatesPage() {
     event.preventDefault();
     const url = new URL(link.href);
     selectRoute(coordinateRouteFromUrl(cities, url), "push", url.hash);
-    if (root.classList.contains("map-open") && link.classList.contains("map-pin")) {
+    const toArt = link.hasAttribute("data-coordinate-scroll") && currentRoute.landmark;
+    if (root.classList.contains("map-open") && (toArt || link.classList.contains("map-pin"))) {
       mapToggle?.click();
       mapToggle?.focus({ preventScroll: true });
     }
     if (link.hasAttribute("data-coordinate-scroll")) {
-      root.scrollIntoView({ behavior: motionMq.matches ? "auto" : "smooth" });
-      (pages[activeCityIdx] ?? seqTabs[activeCityIdx])?.focus({ preventScroll: true });
+      const target = toArt ? featureBtn : pages[activeCityIdx] ?? seqTabs[activeCityIdx];
+      (toArt ? document.getElementById("gallery") : root)?.scrollIntoView({ behavior: motionMq.matches ? "auto" : "smooth" });
+      target?.focus({ preventScroll: true });
     }
   });
 

@@ -152,9 +152,14 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.waitForSelector("#layer-1", { visible: true });
   assert.equal(await rotation(), "0deg");
 
-  await page.setViewport({ width: 1366, height: 1000 });
+  await page.setViewport({ width: 1366, height: 768 });
   await load("/coordinates/nanjing/");
   await page.evaluate(() => document.fonts.ready);
+  assert.ok(await page.$eval(".book-route", (nav) => nav.getBoundingClientRect().bottom <= innerHeight),
+    "The city controls should fit on a laptop screen");
+  assert.ok(await page.$$eval(".coord-index__chapter", (links) =>
+    links.length === 4 && links.every((link) => link.offsetTop === links[0].offsetTop)
+  ), "Align the four film chapter links");
   assert.match(await page.$eval("#coord-lm-name", (el) => el.textContent), /明城墙.*鸡鸣寺.*紫峰大厦/);
   assert.ok(await page.evaluate(() => {
     const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
@@ -173,6 +178,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
     pages[3].click();
   });
   await page.waitForSelector('.paper-scene[src*="book-suzhou"]:not([hidden])');
+  assert.equal(await page.$eval(".book-folio", (el) => el.textContent.trim()), "04 / 04");
   assert.equal(await page.$$eval(".paper-scene:not([hidden])", (images) => images.length), 1);
 
   await page.setViewport({ width: 390, height: 844 });
@@ -199,6 +205,17 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.goBack();
   await page.waitForSelector(".book-boats:not([hidden])");
   assert.equal(await page.$eval(".paper-scene:not([hidden])", (picture) => picture.alt), "苏州 · 夏");
+
+  await page.click("#coord-map-toggle");
+  await page.waitForSelector("#coord-map", { visible: true });
+  await page.click('.coord-index a[href="/coordinates/nanjing/qinhuai-river/"]');
+  await page.waitForFunction(() => document.getElementById("coord-lm-name").textContent.includes("秦淮河"));
+  assert.equal(await page.$eval("#coord-map-toggle", (button) => button.ariaExpanded), "false");
+  assert.ok(await page.$eval("#coord-feature-btn", (button) => {
+    const rect = button.getBoundingClientRect();
+    return document.activeElement === button && rect.top >= document.querySelector("#site-nav").getBoundingClientRect().bottom &&
+      rect.bottom <= innerHeight;
+  }), "A landmark link in the index should reveal and focus its painting");
 
   await load(experience);
   assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /AVIC Plaza/);
