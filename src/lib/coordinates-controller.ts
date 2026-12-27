@@ -268,6 +268,26 @@ export function initCoordinatesPage() {
   };
 
   if (book) {
+    const preparePages = async () => {
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      if (connection?.saveData || connection?.effectiveType?.endsWith("2g")) return;
+      // Start with the next city and avoid competing with the first page for bandwidth.
+      const start = activeCityIdx;
+      for (let offset = 1; offset < cities.length; offset++) {
+        const i = (start + offset) % cities.length;
+        const image = illustrations[i];
+        if (!image.hidden) continue;
+        image.loading = "eager";
+        await image.decode().catch(() => {});
+        const first = cities[i].landmarks[0];
+        const preview = upcoming.cloneNode(true) as HTMLPictureElement;
+        preview.querySelector("img")!.fetchPriority = "low";
+        setResponsivePicture(preview, first.image, first.alt);
+      }
+    };
+    if (document.readyState === "complete") preparePages();
+    else window.addEventListener("load", preparePages, { once: true });
+
     const turn = (by: number) => pages[(activeCityIdx + by + cities.length) % cities.length].click();
     const scene = book.querySelector<HTMLElement>(".book-scene")!;
     let start: number | undefined;
@@ -302,9 +322,16 @@ export function initCoordinatesPage() {
       book.dataset.direction = activeCityIdx > cities.findIndex(c => c.id === root.dataset.season) ? "next" : "prev";
       book.querySelector("h2")!.textContent = city.title;
       book.querySelector("p")!.textContent = city.inscription;
-      book.querySelector<HTMLButtonElement>(".book-boats")!.hidden = city.id !== "suzhou";
+      const image = illustrations[activeCityIdx];
+      image.fetchPriority = "high";
+      image.loading = "eager";
+      // Keep the previous page painted through slow or overlapping turns.
+      image.decode().then(() => {
+        if (getCity() !== city) return;
+        illustrations.forEach((page) => { page.hidden = page !== image; });
+        book.querySelector<HTMLButtonElement>(".book-boats")!.hidden = city.id !== "suzhou";
+      }).catch(() => {});
       pages.forEach((page, i) => {
-        illustrations[i].hidden = i !== activeCityIdx;
         page.setAttribute("aria-current", i === activeCityIdx ? "location" : "false");
       });
     }

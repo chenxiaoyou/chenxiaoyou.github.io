@@ -439,7 +439,7 @@ expect(distCoordinates.includes("map-light.avif") && distCoordinates.includes("/
 // Each city and landmark is a complete static page in both languages.
 const coordinatePlaces = {
   yangzhou: { "five-pavilion-bridge": "yangzhou", "wenchang-pavilion": "yz-wenchang", "rapeseed-fields": "yz-rapeseed" },
-  nanjing: { "njupt-xianlin-campus": "nanjing", "ming-city-wall": "nj-maple", "qinhuai-river": "nj-qinhuai" },
+  nanjing: { "ming-city-wall": "nj-maple", "njupt-xianlin-campus": "nanjing", "qinhuai-river": "nj-qinhuai" },
   beijing: { "bupt-xitucheng-campus": "beijing", "avic-plaza": "bj-frost", "forbidden-city-corner-tower": "bj-gugong" },
   suzhou: { "humble-administrators-garden": "suzhou", "pingjiang-road": "sz-pingjiang", "jinji-lake": "sz-jinjilake" },
 };

@@ -31,6 +31,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
   const openCases = () => page.$$eval("[data-gate-case][open]", (rows) => rows.map((row) => row.dataset.gateCase));
 
   await load("/");
+  assert.match(await page.$eval(".hero-byline", (el) => el.textContent), /码农辰小右的自留地/);
   await assertNoHorizontalOverflow();
   await page.waitForSelector("#hero-motion[hidden][aria-label]");
   await setMotion("no-preference");
@@ -151,6 +152,30 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.waitForSelector("#layer-1", { visible: true });
   assert.equal(await rotation(), "0deg");
 
+  await page.setViewport({ width: 1366, height: 1000 });
+  await load("/coordinates/nanjing/");
+  await page.evaluate(() => document.fonts.ready);
+  assert.match(await page.$eval("#coord-lm-name", (el) => el.textContent), /明城墙.*鸡鸣寺.*紫峰大厦/);
+  assert.ok(await page.evaluate(() => {
+    const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const book = rect(".book-scene");
+    const feature = rect("#coord-feature-btn");
+    const map = rect(".coord-map-card");
+    return Math.abs(book.left - feature.left) < 1 && Math.abs(book.right - map.right) < 1 &&
+      Math.abs(feature.top - map.top) < 1 && Math.abs(rect(".coord-landmarks").bottom - map.bottom) < 1;
+  }), "The illustration and map should share the book edges and align vertically");
+  await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
+    (image) => image.complete && image.naturalWidth
+  ));
+  await page.evaluate(() => {
+    const pages = document.querySelectorAll(".book-route a");
+    pages[2].click();
+    pages[3].click();
+  });
+  await page.waitForSelector('.paper-scene[src*="book-suzhou"]:not([hidden])');
+  assert.equal(await page.$$eval(".paper-scene:not([hidden])", (images) => images.length), 1);
+
+  await page.setViewport({ width: 390, height: 844 });
   await load("/coordinates/");
   await assertNoHorizontalOverflow();
   assert.ok(await page.$eval(".paper-scene:not([hidden])", (image) =>

@@ -568,20 +568,20 @@ export const COORDINATES: readonly CityCoordinate[] = [
     shortLabelEn: "Nanjing",
     landmarks: [
       {
-        id: "nj-njupt",
-        slug: "njupt-xianlin-campus",
-        image: "/assets/coordinates/nanjing.jpg",
-        nameKey: "lmNjNjuptName",
-        captionKey: "lmNjNjuptCap",
-        altKey: "cityNjAlt",
-      },
-      {
         id: "nj-wall",
         slug: "ming-city-wall",
         image: "/assets/coordinates/nj-maple.jpg",
         nameKey: "lmNjWallName",
         captionKey: "lmNjWallCap",
         altKey: "lmNjWallAlt",
+      },
+      {
+        id: "nj-njupt",
+        slug: "njupt-xianlin-campus",
+        image: "/assets/coordinates/nanjing.jpg",
+        nameKey: "lmNjNjuptName",
+        captionKey: "lmNjNjuptCap",
+        altKey: "cityNjAlt",
       },
       {
         id: "nj-qinhuai",
