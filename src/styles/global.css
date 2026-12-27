@@ -789,11 +789,8 @@ a.precision-card--interactive:active {
   color: var(--ink-muted);
   font-size: var(--text-sm);
   box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.28);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+  visibility: hidden;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .lang-banner[hidden] {
@@ -801,9 +798,8 @@ a.precision-card--interactive:active {
 }
 
 .lang-banner.is-visible {
-  opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0);
-  pointer-events: auto;
 }
 
 .lang-banner__cta {
