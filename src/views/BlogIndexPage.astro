@@ -1,5 +1,7 @@
 ---
+import BlogTitle from "@/components/BlogTitle.astro";
 import TechnicalText from "@/components/TechnicalText.astro";
+import Search from "feather-icons/dist/icons/search.svg";
 import "@/styles/blog.css";
 import { getCollection } from "astro:content";
 import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
@@ -77,20 +79,20 @@ const jsonLd = {
   </script>
   <section class="site-container page-content space-y-4">
     <!-- Page Masthead (RSS removed) -->
-    <header class="pb-3 border-b border-line space-y-2.5">
+    <header class="pb-4 border-b border-line flex flex-col gap-3">
       <div class="space-y-2">
         <h1 class="text-display text-ink">
           {t.blogHeading}
         </h1>
-        <p class="text-body max-w-2xl text-ink-muted">
+        <p class="text-body max-w-2xl text-ink-muted text-balance">
           {t.blogLead}
         </p>
       </div>
 
       <!-- Category Segmented Control + Search -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div
-          class="segmented-control blog-filter-control max-w-full"
+          class="segmented-control self-start max-w-full"
           role="tablist"
           aria-label={t.blogFilterAria}
         >
@@ -109,22 +111,26 @@ const jsonLd = {
           ))}
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-          <input
-            type="search"
-            id="blog-search"
-            class="blog-search-input"
-            placeholder={t.blogSearchPlaceholder}
-            aria-label={t.blogSearchAria}
-            autocomplete="off"
-          />
+        <div class="flex items-center gap-3 md:w-[20rem]">
+          <div class="relative flex-1 min-w-0">
+            <Search width="16" height="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" aria-hidden="true" />
+            <input
+              type="search"
+              id="blog-search"
+              class="blog-search-input"
+              placeholder={t.blogSearchPlaceholder}
+              aria-label={t.blogSearchAria}
+              autocomplete="off"
+            />
+          </div>
           <span
-            class="font-mono-code text-meta text-ink-subtle tabular shrink-0"
+            class="font-mono-code text-meta text-ink-subtle tabular shrink-0 text-right"
             id="blog-count"
             data-count-suffix={t.blogCountSuffix}
+            data-count-singular={t.blogCountSingular}
             role="status"
           >
-            {posts.length} {t.blogCountSuffix}
+            {posts.length} {posts.length === 1 ? t.blogCountSingular : t.blogCountSuffix}
           </span>
         </div>
       </div>
@@ -139,7 +145,7 @@ const jsonLd = {
 
       <div
         id="blog-active-tag"
-        class="blog-active-tag"
+        class="blog-active-tag self-start"
         data-prefix={t.blogTagFilterPrefix}
         hidden
       >
@@ -174,7 +180,7 @@ const jsonLd = {
             class="precision-card precision-card--interactive block p-4 sm:px-5 no-underline group"
           >
             <div class="relative z-10 flex flex-col gap-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-meta max-[24rem]:flex-col max-[24rem]:items-start">
                 <span class="font-mono-code font-medium text-accent">
                   {post.data.category}
                 </span>
@@ -190,10 +196,10 @@ const jsonLd = {
                 class="section-heading group-hover:underline decoration-1 underline-offset-4"
                 style={`view-transition-name: post-${post.id}`}
               >
-                <TechnicalText text={postTitle} />
+                <BlogTitle text={postTitle} />
               </h2>
 
-              <p class="text-body max-w-3xl text-ink-muted">
+              <p class="text-body max-w-3xl text-ink-muted text-balance">
                 <TechnicalText text={postDesc} />
               </p>
             </div>
@@ -233,7 +239,7 @@ const jsonLd = {
 
       if (activeTagPill && activeTagLabel) {
         if (activeTag) {
-          activeTagLabel.textContent = `${tagPrefix}: #${activeTag}`;
+          activeTagLabel.textContent = `${tagPrefix} #${activeTag}`;
           activeTagPill.hidden = false;
         } else {
           activeTagPill.hidden = true;
@@ -257,7 +263,8 @@ const jsonLd = {
       });
 
       emptyEl?.classList.toggle("hidden", visible > 0);
-      const count = `${visible} ${countSuffix}`;
+      const suffix = visible === 1 ? countEl?.dataset.countSingular ?? countSuffix : countSuffix;
+      const count = `${visible} ${suffix}`;
       if (countEl && countEl.textContent?.trim() !== count) countEl.textContent = count;
 
       if (syncUrl && window.history?.replaceState) {
@@ -320,6 +327,7 @@ const jsonLd = {
     activeTagClear?.addEventListener("click", () => {
       activeTag = "";
       applyFilters(true);
+      searchInput?.focus();
     });
 
     document.getElementById("blog-reset")?.addEventListener("click", () => {

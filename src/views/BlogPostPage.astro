@@ -1,5 +1,9 @@
 ---
+import BlogTitle from "@/components/BlogTitle.astro";
 import TechnicalText from "@/components/TechnicalText.astro";
+import ArrowUp from "feather-icons/dist/icons/arrow-up.svg";
+import Link from "feather-icons/dist/icons/link.svg";
+import Copy from "feather-icons/dist/icons/copy.svg";
 import "@/styles/blog.css";
 import { render, type CollectionEntry } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
@@ -116,8 +120,16 @@ const jsonLd = {
     />
   </Fragment>
 
-  <!-- Top Reading Progress Bar -->
-  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+  <a
+    slot="nav-action"
+    href="#top"
+    id="back-to-top"
+    class="back-to-top"
+    aria-label={t.backToTopAria}
+    title={t.backToTopAria}
+  >
+    <ArrowUp width="16" height="16" aria-hidden="true" />
+  </a>
 
   <article class="site-container page-content">
     <div class="max-w-[960px] mx-auto space-y-4">
@@ -142,37 +154,29 @@ const jsonLd = {
 
       <!-- Article Header -->
       <header class="pb-3 border-b border-line space-y-2.5">
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta font-mono-code">
-          <span class="text-accent">{post.data.category}</span>
-          <span class="text-ink-subtle" aria-hidden="true">·</span>
-          <time class="tabular text-ink-subtle" datetime={post.data.pubDate.toISOString()}>
+        <div class="article-dates flex flex-wrap items-center gap-x-3 gap-y-1 text-meta font-mono-code text-ink-subtle tabular">
+          <time datetime={post.data.pubDate.toISOString()}>
             {formatDate(post.data.pubDate)}
           </time>
+          <span>{readTime} {t.blogReadTimeSuffix}</span>
           {post.data.updatedDate ? (
-            <>
-              <span class="text-ink-subtle" aria-hidden="true">·</span>
-              <span class="tabular text-ink-subtle">
-                {t.blogUpdatedLabel}{" "}
-                <time datetime={post.data.updatedDate.toISOString()}>
-                  {formatDate(post.data.updatedDate)}
-                </time>
-              </span>
-            </>
+            <span class="article-updated">
+              {t.blogUpdatedLabel}{" "}
+              <time datetime={post.data.updatedDate.toISOString()}>
+                {formatDate(post.data.updatedDate)}
+              </time>
+            </span>
           ) : null}
-          <span class="text-ink-subtle" aria-hidden="true">·</span>
-          <span class="tabular text-ink-subtle">
-            {readTime} {t.blogReadTimeSuffix}
-          </span>
         </div>
 
         <h1
-          class="text-display text-ink"
+          class="text-display text-ink article-title"
           style={`view-transition-name: post-${post.id}`}
         >
-          <TechnicalText text={titleText} />
+          <BlogTitle text={titleText} />
         </h1>
 
-        <p class="text-body max-w-3xl text-ink-muted">
+        <p class="text-body max-w-3xl text-ink-muted text-balance">
           <TechnicalText text={descText} />
         </p>
 
@@ -197,12 +201,12 @@ const jsonLd = {
       </header>
 
       {seriesPosts.length > 1 && (
-        <nav class="precision-card p-4 space-y-2" aria-label={lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}>
+        <nav class="article-series precision-card p-4 space-y-2" aria-label={lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}>
           <strong>{lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}</strong>
-          <ol class="list-decimal pl-5 text-meta">
+          <ol class="grid sm:grid-cols-2 gap-2 text-meta">
             {seriesPosts.map((entry) => (
               <li><a href={localizePath(`/blog/${entry.id}/`, lang)} aria-current={entry.id === post.id ? "page" : undefined}>
-                <TechnicalText text={lang === "zh" ? entry.data.title : entry.data.titleEn} />
+                <span><BlogTitle text={lang === "zh" ? entry.data.title : entry.data.titleEn} /></span>
               </a></li>
             ))}
           </ol>
@@ -218,7 +222,7 @@ const jsonLd = {
               {tocHeadings.length}
             </span>
           </summary>
-          <ul class="article-toc__list mt-2.5">
+          <ul class="article-toc__list">
             {tocHeadings.map((h) => (
               <li class={h.depth === 3 ? "pl-3" : ""}>
                 <a href={`#${h.slug}`} class="article-toc__link" data-toc-link={h.slug}>
@@ -243,15 +247,15 @@ const jsonLd = {
 
           <!-- Contribute / Cite / Edit on GitHub -->
           <div class="article-contribute pt-4 mt-5 border-t border-line flex flex-wrap items-center justify-between gap-3 text-meta">
-            <span class="text-ink-muted">{t.blogContributeHint}</span>
-            <div class="flex flex-wrap items-center gap-3.5 font-mono-code shrink-0">
+            <span class="text-ink-muted text-balance">{t.blogContributeHint}</span>
+            <div class="article-actions">
               <button
                 type="button"
                 class="text-ink-muted hover:text-ink bg-transparent border-0 p-0 cursor-pointer transition-colors duration-150"
                 data-copy-article-url={canonicalUrl}
                 data-copied-toast={t.blogLinkCopied}
               >
-                {t.blogCopyUrl}
+                <Link width="14" height="14" aria-hidden="true" /> {t.blogCopyUrl}
               </button>
               <button
                 type="button"
@@ -259,9 +263,8 @@ const jsonLd = {
                 data-copy-article-cite={`[${titleText}](${canonicalUrl}) — ${t.heroName} (${formatDate(post.data.pubDate)})`}
                 data-copied-toast={t.blogCiteCopied}
               >
-                {t.blogCopyCite}
+                <Copy width="14" height="14" aria-hidden="true" /> {t.blogCopyCite}
               </button>
-              <span class="w-px h-3.5 bg-line" aria-hidden="true"></span>
               <a
                 href={editGithubUrl}
                 target="_blank"
@@ -330,7 +333,7 @@ const jsonLd = {
                       {rel.data.category}
                     </span>
                     <span class="text-body font-medium text-ink">
-                      <TechnicalText text={lang === "zh" ? rel.data.title : rel.data.titleEn} />
+                      <BlogTitle text={lang === "zh" ? rel.data.title : rel.data.titleEn} />
                     </span>
                   </a>
                 ))}
@@ -352,7 +355,7 @@ const jsonLd = {
                   ← {t.blogPrevPost}
                 </span>
                 <span class="text-body font-medium text-ink">
-                  <TechnicalText text={lang === "zh" ? prevPost.data.title : prevPost.data.titleEn} />
+                  <BlogTitle text={lang === "zh" ? prevPost.data.title : prevPost.data.titleEn} />
                 </span>
               </a>
             ) : (
@@ -368,7 +371,7 @@ const jsonLd = {
                   {t.blogNextPost} →
                 </span>
                 <span class="text-body font-medium text-ink">
-                  <TechnicalText text={lang === "zh" ? nextPost.data.title : nextPost.data.titleEn} />
+                  <BlogTitle text={lang === "zh" ? nextPost.data.title : nextPost.data.titleEn} />
                 </span>
               </a>
             ) : (
@@ -395,24 +398,6 @@ const jsonLd = {
     </div>
   </article>
 
-  <button
-    type="button"
-    id="back-to-top"
-    class="back-to-top"
-    aria-label={t.backToTopAria}
-    title={t.backToTopAria}
-  >
-    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path
-        d="M10 15.5V4.5M5.5 9 10 4.5 14.5 9"
-        stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-  </button>
-
   <script>
     const isEn = document.documentElement.dataset.lang === "en";
     const copyLabel = isEn ? "Copy" : "复制";
@@ -424,6 +409,7 @@ const jsonLd = {
       const pre = copyBtn.closest(".code-block")?.querySelector("pre");
       if (!pre || !navigator.clipboard?.writeText) return;
       copyBtn.disabled = false;
+      copyBtn.setAttribute("aria-live", "polite");
       let timerId: number | undefined;
       copyBtn.addEventListener("click", async () => {
         const codeEl = pre.querySelector("code");
@@ -439,29 +425,34 @@ const jsonLd = {
         try {
           await navigator.clipboard.writeText(text);
           copyBtn.textContent = copiedLabel;
-          if (timerId) window.clearTimeout(timerId);
-          timerId = window.setTimeout(() => {
-            copyBtn.textContent = copyLabel;
-          }, 1600);
         } catch {
           copyBtn.textContent = failedLabel;
         }
+        window.clearTimeout(timerId);
+        timerId = window.setTimeout(() => {
+          copyBtn.textContent = copyLabel;
+        }, 1600);
       });
-
     });
 
     // 2. Heading anchor links (#)
     const prose = document.querySelector<HTMLElement>(".mdx-prose");
     const linkCopiedText = prose?.dataset.linkCopied || "Link copied";
+    const copyWithToast = async (text: string, success: string) => {
+      let detail = success;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        detail = isEn ? "Copy failed" : failedLabel;
+      }
+      window.dispatchEvent(new CustomEvent("site-toast", { detail }));
+    };
 
     document.querySelectorAll<HTMLAnchorElement>(".mdx-prose .heading-anchor").forEach((anchor) => {
-      anchor.addEventListener("click", async () => {
+      anchor.addEventListener("click", () => {
         const url = new URL(anchor.href);
         url.search = "";
-        try {
-          await navigator.clipboard.writeText(url.href);
-          window.dispatchEvent(new CustomEvent("site-toast", { detail: linkCopiedText }));
-        } catch {}
+        copyWithToast(url.href, linkCopiedText);
       });
     });
 
@@ -509,11 +500,12 @@ const jsonLd = {
         .map((id) => document.getElementById(id))
         .filter((el): el is HTMLElement => Boolean(el));
 
+      let currentId = "";
       const setActive = (id: string) => {
+        if (currentId === id) return;
+        currentId = id;
         tocLinks.forEach((el) => {
-          const active = el.dataset.tocLink === id;
-          el.classList.toggle("is-active", active);
-          if (active) el.setAttribute("aria-current", "location");
+          if (el.dataset.tocLink === id) el.setAttribute("aria-current", "location");
           else el.removeAttribute("aria-current");
         });
       };
@@ -552,20 +544,7 @@ const jsonLd = {
       window.addEventListener("resize", scheduleToc, { passive: true });
     }
 
-    // 4. Fallback scroll progress bar when CSS scroll-driven animations are unavailable
-    const progressEl = document.getElementById("reading-progress");
-    if (progressEl && !CSS.supports?.("animation-timeline: scroll()")) {
-      const updateProgress = () => {
-        const doc = document.documentElement;
-        const max = doc.scrollHeight - window.innerHeight;
-        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-        progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      };
-      updateProgress();
-      window.addEventListener("scroll", updateProgress, { passive: true });
-    }
-
-    // 5. Floating Back-to-Top button
+    // 4. Reveal the back-to-top link once reading is underway.
     const backTopBtn = document.getElementById("back-to-top");
     if (backTopBtn) {
       const updateBackTop = () => {
@@ -573,25 +552,16 @@ const jsonLd = {
       };
       updateBackTop();
       window.addEventListener("scroll", updateBackTop, { passive: true });
-      backTopBtn.addEventListener("click", () => {
-        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-      });
+      window.addEventListener("resize", updateBackTop, { passive: true });
     }
 
-    // 6. Copy article URL / Markdown citation buttons
+    // 5. Copy article URL / Markdown citation buttons
     document
       .querySelectorAll<HTMLButtonElement>("[data-copy-article-url], [data-copy-article-cite]")
       .forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const text = btn.dataset.copyArticleUrl || btn.dataset.copyArticleCite || "";
-          if (!text || !navigator.clipboard?.writeText) return;
-          try {
-            await navigator.clipboard.writeText(text);
-            window.dispatchEvent(
-              new CustomEvent("site-toast", { detail: btn.dataset.copiedToast || linkCopiedText })
-            );
-          } catch {}
+        btn.addEventListener("click", () => {
+          const text = btn.dataset.copyArticleUrl || btn.dataset.copyArticleCite;
+          if (text) copyWithToast(text, btn.dataset.copiedToast || linkCopiedText);
         });
       });
   </script>

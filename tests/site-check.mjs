@@ -389,6 +389,9 @@ for (const slug of zhSlugs) {
     const anchors = html.match(/<a class="heading-anchor" href="#[^"]+" aria-label="[^"]+"><\/a>/g) ?? [];
     const tocLinks = html.match(/data-toc-link="[^"]+"/g) ?? [];
     expect(tocLinks.length === anchors.length * 2, `${path} should render static heading links and both TOCs`);
+    if (slug === "ci-quality-gate-as-a-product") {
+      expect(tocLinks.includes('data-toc-link="gate-fixture"'), `${path} should include the project demo's custom anchor in the TOC`);
+    }
     const toolbars = html.match(/class="code-block__toolbar"/g) ?? [];
     const copyButtons = html.match(/class="code-block__copy" type="button" disabled>/g) ?? [];
     const codeBlocks = html.match(/<pre class="astro-code\b/g) ?? [];

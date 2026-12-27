@@ -1,0 +1,13 @@
+---
+import TechnicalText from "@/components/TechnicalText.astro";
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+---
+
+{text.split(/(?<=：)/).map((phrase) => (
+  <span class="inline-block max-w-full text-balance [text-decoration:inherit]"><TechnicalText text={phrase} /></span>
+))}

@@ -1,4 +1,5 @@
 ---
+import BlogTitle from "@/components/BlogTitle.astro";
 import TechnicalText from "@/components/TechnicalText.astro";
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
@@ -87,7 +88,7 @@ const jsonLd = {
 
     <header class="pb-3 border-b border-line space-y-2">
       <div class="font-mono-code text-meta text-accent">
-        {t.blogTagHeadingPrefix} · {posts.length} {t.blogCountSuffix}
+        {t.blogTagHeadingPrefix} · {posts.length} {posts.length === 1 ? t.blogCountSingular : t.blogCountSuffix}
       </div>
       <h1 class="text-display text-ink">#{tag}</h1>
       <p class="text-body max-w-2xl text-ink-muted">{pageDesc}</p>
@@ -103,7 +104,7 @@ const jsonLd = {
             class="precision-card precision-card--interactive block p-4 sm:px-5 no-underline group"
           >
             <div class="relative z-10 flex flex-col gap-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-meta">
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-meta max-[24rem]:flex-col max-[24rem]:items-start">
                 <span class="font-mono-code font-medium text-accent">{post.data.category}</span>
                 <span class="font-mono-code tabular text-ink-subtle">
                   <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
@@ -113,9 +114,9 @@ const jsonLd = {
                 </span>
               </div>
               <h2 class="section-heading group-hover:underline decoration-1 underline-offset-4">
-                <TechnicalText text={postTitle} />
+                <BlogTitle text={postTitle} />
               </h2>
-              <p class="text-body max-w-3xl text-ink-muted"><TechnicalText text={postDesc} /></p>
+              <p class="text-body max-w-3xl text-ink-muted text-balance"><TechnicalText text={postDesc} /></p>
             </div>
           </a>
         );
@@ -128,7 +129,8 @@ const jsonLd = {
         {allTags.filter((group) => group.posts.length > 1).map((group) => (
           <a
             href={localizePath(`/blog/tag/${group.slug}/`, lang)}
-            class:list={["blog-tag", group.slug === slug && "border-accent text-accent"]}
+            class="blog-tag"
+            aria-current={group.slug === slug ? "page" : undefined}
           >
             #{group.tag} ({group.posts.length})
           </a>

@@ -28,7 +28,7 @@ const navLinks: Array<{
   { href: localizePath("/#projects", lang), label: t.navProjects, active: mode === "projects", section: "projects", icon: "projects" },
   { href: localizePath("/#stack", lang), label: t.navStack, active: false, section: "stack", icon: "stack" },
   { href: localizePath("/#experience", lang), label: t.navExperience, active: false, section: "experience", icon: "experience" },
-  { href: localizePath("/blog/", lang), label: t.navBlog, active: mode === "blog", section: undefined, icon: "blog" },
+  { href: localizePath("/blog/", lang), label: t.navBlog, active: mode === "blog", section: "blog", icon: "blog" },
   { href: localizePath("/coordinates/", lang), label: t.navCoordinates, active: mode === "coordinates", section: undefined, icon: "coordinates" },
 ];
 ---
@@ -108,6 +108,7 @@ const navLinks: Array<{
 
     <!-- Utility Rail: Quick Icons + Divider + Language + Theme + Mobile Trigger -->
     <div class="flex items-center gap-1.5 shrink-0">
+      <slot />
       <div class="hidden sm:inline-flex items-center">
         <QuickIconLinks lang={lang} size="compact" tooltipPosition="bottom" />
       </div>

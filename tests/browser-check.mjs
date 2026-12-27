@@ -20,7 +20,9 @@ await withBrowserPreview(4324, async (browser, origin) => {
     assert.ok(response?.ok() || response?.status() === 304, path);
   };
   const assertNoHorizontalOverflow = async () =>
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), page.url());
+    assert.ok(await page.evaluate(() =>
+      Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) <= window.innerWidth
+    ), page.url());
   const follow = async (selector, path) => {
     await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(selector)]);
     assert.equal(await page.evaluate(() => location.href), origin + path);
@@ -86,6 +88,10 @@ await withBrowserPreview(4324, async (browser, origin) => {
       return top >= header.bottom && top < header.bottom + 40;
     });
   }
+  await page.setViewport({ width: 1280, height: 760 });
+  await load("/en/#blog");
+  await page.waitForSelector('#site-nav [aria-current="location"][href="/en/blog/"]');
+  await follow('#site-nav [aria-current="location"]', "/en/blog/");
   await page.setViewport({ width: 390, height: 844 });
 
   await load("/projects/mewcode/");
@@ -113,6 +119,9 @@ await withBrowserPreview(4324, async (browser, origin) => {
 
   await load("/coordinates/");
   await assertNoHorizontalOverflow();
+  assert.ok(await page.$eval(".paper-scene:not([hidden])", (image) =>
+    image.currentSrc.endsWith("/mobile/book-yangzhou.webp") && image.fetchPriority === "high"
+  ), "The visible pop-up book should load the phone illustration first");
   const scene = await page.waitForSelector(".book-scene");
   const book = await scene.boundingBox();
   const touch = page.touchscreen;
@@ -163,6 +172,43 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.equal(await page.$eval("#blog-search", (input) => input.value), "");
   assert.ok(await page.$$eval("[data-post-category]:not(.hidden)", (posts) => posts.length > 1));
 
+  await page.setViewport({ width: 320, height: 720 });
+  await load("/en/blog/?category=Quality&q=gate");
+  assert.equal(await page.$eval("#blog-count", (el) => el.textContent.trim()), "1 post");
+  assert.ok(await page.$$eval("[data-blog-filter]", (tabs) =>
+    tabs.length === 4 && tabs.every((tab) => tab.offsetTop === tabs[0].offsetTop)
+  ));
+  await assertNoHorizontalOverflow();
+
+  await load("/en/blog/coding-agent-architecture/");
+  await assertNoHorizontalOverflow();
+  await page.click(".article-toc-mobile summary");
+  await page.click(".article-toc-mobile li:nth-child(2) a");
+  await page.waitForFunction(() => {
+    const target = document.querySelector(".mdx-prose :target");
+    return target && target.id === document.querySelector('.article-toc-mobile [aria-current="location"]')?.dataset.tocLink;
+  });
+  assert.equal(await page.$eval(".article-toc-mobile", (el) => el.open), false);
+  assert.ok(await page.$(".mdx-prose :target:focus"));
+  assert.equal(await page.$eval("#site-nav [data-lang-toggle]", (link) => decodeURIComponent(link.hash)),
+    "#2-工具权限分级-默认只读-写入最小化");
+  await page.waitForSelector("#back-to-top", { visible: true });
+  assert.ok(await page.$eval("#back-to-top", (el) =>
+    el.getBoundingClientRect().bottom <= document.querySelector("#site-nav").getBoundingClientRect().bottom
+  ), "On small screens the back-to-top control should stay clear of the article");
+  await page.click("#back-to-top");
+  await page.waitForFunction(() => scrollY === 0 && document.activeElement.id === "top");
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async () => { throw new DOMException("Denied", "NotAllowedError"); } },
+    });
+  });
+  await page.click(".code-block__copy");
+  await page.waitForFunction(() => document.querySelector(".code-block__copy").textContent === "Failed");
+  await page.waitForFunction(() => document.querySelector(".code-block__copy").textContent === "Copy");
+  await page.setViewport({ width: 390, height: 844 });
+
   await load("/lab/#evaluation");
   await switchLanguage("/en/lab/#evaluation");
   await page.click("[data-eval-regressions]");
@@ -186,5 +232,5 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.equal(await page.evaluate(() => new URL(window.copiedText).searchParams.get("t")), "24");
   await assertNoHorizontalOverflow();
 
-  console.log("Browser flows passed: interactive gate, Agent layers, book, release, landmark, zoom, postcard export, blog reset, evaluation, build report and film sharing.");
+  console.log("Browser flows passed: interactive gate, Agent layers, book, release, landmark, zoom, postcard export, blog filters, article navigation, clipboard recovery, evaluation, build report and film sharing.");
 });

@@ -1,5 +1,5 @@
 ---
-import TechnicalText from "@/components/TechnicalText.astro";
+import BlogTitle from "@/components/BlogTitle.astro";
 import { getCollection } from "astro:content";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
 import Terminal from "feather-icons/dist/icons/terminal.svg";
@@ -317,15 +317,10 @@ const jsonLd = {
       <span class="section-eyebrow__rule"></span>
     </div>
 
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div class="space-y-1">
-        <h2 id="blog-heading" class="section-heading">
-          {t.blogHeading}
-        </h2>
-        <p class="text-body max-w-2xl text-ink-muted">
-          {t.blogLead}
-        </p>
-      </div>
+    <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
+      <h2 id="blog-heading" class="section-heading">
+        {t.blogHeading}
+      </h2>
 
       <a
         href={localizePath("/blog/", lang)}
@@ -334,23 +329,26 @@ const jsonLd = {
         <span>{t.blogViewAll}</span>
         <span aria-hidden="true">→</span>
       </a>
+      <p class="col-span-2 text-body max-w-2xl text-ink-muted">
+        {t.blogLead}
+      </p>
     </div>
 
     <div class="border-t border-b border-line divide-y divide-line">
       {latestPosts.map((post) => (
         <a
           href={localizePath(`/blog/${post.id}/`, lang)}
-          class="blog-row relative flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 sm:px-4 py-3.5 no-underline transition-colors duration-150"
+          class="blog-row relative flex flex-col md:flex-row md:items-center justify-between gap-1 md:gap-3 px-3 sm:px-4 py-3.5 no-underline transition-colors duration-150"
         >
-          <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3.5 min-w-0">
-            <span class="font-mono-code text-meta text-accent shrink-0">
+          <div class="flex flex-col md:flex-row md:items-center gap-1 md:gap-4 min-w-0">
+            <span class="font-mono-code text-meta text-accent shrink-0 md:w-[14ch]">
               {post.data.category}
             </span>
             <span
-              class="text-body font-medium text-ink line-clamp-2 sm:line-clamp-1"
+              class="text-body font-medium text-ink"
               style={`view-transition-name: post-${post.id}`}
             >
-              <TechnicalText text={lang === "zh" ? post.data.title : post.data.titleEn} />
+              <BlogTitle text={lang === "zh" ? post.data.title : post.data.titleEn} />
             </span>
           </div>
 
