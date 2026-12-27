@@ -188,10 +188,33 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.equal(await page.$$eval(".paper-scene:not([hidden])", (images) => images.length), 1);
 
   await page.setViewport({ width: 390, height: 844 });
+  // A cached desktop candidate can override the phone's srcset selection.
+  await page.setCacheEnabled(false);
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 3 });
   await load("/coordinates/");
+  assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource")
+    .filter((entry) => entry.name.includes("/book-yangzhou."))
+    .map((entry) => new URL(entry.name).pathname)
+  ), ["/assets/coordinates/1280/book-yangzhou.avif"], "Reuse the responsive preload on high-density phones");
+  await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
+    (image) => image.complete && image.naturalWidth
+  ));
+  assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource")
+    .filter((entry) => entry.name.includes("/1280/book-"))
+    .map((entry) => entry.name.split("/book-")[1])
+  ), ["yangzhou.avif", "nanjing.avif", "suzhou.avif", "beijing.avif"], "Prepare both neighbors before the opposite page");
+  const galleryPreviews = await page.evaluateHandle(() => () => performance.getEntriesByType("resource")
+    .filter((entry) => /\/(nj-maple|suzhou)\.avif$/.test(entry.name)).length);
+  assert.equal(await page.evaluate((count) => count(), galleryPreviews), 0, "Hold adjacent paintings while reading the book");
+  await page.$eval("#coord-feature-btn", (button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForFunction((count) => count() === 2, {}, galleryPreviews);
+  await galleryPreviews.dispose();
+  await page.setViewport({ width: 390, height: 844 });
+  await load("/coordinates/");
+  await page.setCacheEnabled(true);
   await assertNoHorizontalOverflow();
   assert.ok(await page.$eval(".paper-scene:not([hidden])", (image) =>
-    image.currentSrc.endsWith("/mobile/book-yangzhou.webp") && image.fetchPriority === "high"
+    image.currentSrc.endsWith("/880/book-yangzhou.avif") && image.fetchPriority === "high"
   ), "The visible pop-up book should load the phone illustration first");
   const scene = await page.waitForSelector(".book-scene");
   const book = await scene.boundingBox();

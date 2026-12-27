@@ -415,8 +415,9 @@ for (const html of [distCoordinates, distCoordinatesEn]) {
   expect(/<button[^>]*id="coord-copy-link"[^>]*disabled/.test(html) && coordinatesCss.includes(".coord-copy-link:disabled { visibility: hidden; }"), "the copy control should reserve its layout before JavaScript enables it");
   expect(/<button[^>]*id="coord-copy-link"[^>]*aria-label="[^"]+"/.test(html), "the copy control should have a static accessible name");
   const initialArt = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
-  expect(initialArt.includes('fetchpriority="high"') && !initialArt.includes('loading="lazy"'), "initial artwork should be eager and high priority");
-  expect(html.includes('rel="preload" as="image"') && html.includes('imagesrcset="/assets/coordinates/mobile/yangzhou.avif 720w'), "responsive initial artwork should be preloaded");
+  expect(initialArt.includes('fetchpriority="low"') && initialArt.includes('loading="lazy"'), "gallery artwork should yield to the book");
+  const bookPreload = html.indexOf('imagesrcset="/assets/coordinates/880/book-yangzhou.avif 880w');
+  expect(bookPreload > 0 && bookPreload < html.indexOf(".coord-workbench"), "discover the opening book before the inline gallery CSS");
   expect(!/<picture id="coord-lb-picture"[^>]*>[\s\S]*?\ssrc(?:set)?=/.test(html.split('id="coord-lb-next"')[0]), "closed lightbox should not preload a full-size image");
   const video = html.match(/<video id="coord-film-video"[^>]*>/)?.[0] ?? "";
   expect(video.includes('preload="none"') && !video.includes("autoplay") && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), "the V44 film should be discoverable without preloading or autoplay");
@@ -494,8 +495,9 @@ for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
       expect(html.includes(`href="${alternate}" data-lang-toggle`), `${path} should switch language to the same place without JavaScript`);
       expect(html.includes(`data-season="${city}"`) && html.includes('id="coord-heading-context">'), `${path} should display its location on first render`);
       const picture = html.match(/<picture id="coord-feature-current"[^>]*>([\s\S]*?)<\/picture>/)?.[1] ?? "";
-      expect(picture.includes(`src="/assets/coordinates/${image}.jpg"`) && picture.includes('fetchpriority="high"'), `${path} should render the selected artwork as high-priority HTML`);
-      expect(html.includes(`imagesrcset="/assets/coordinates/mobile/${image}.avif 720w, /assets/coordinates/${image}.avif 1440w`), `${path} should preload only the selected responsive artwork`);
+      expect(picture.includes(`src="/assets/coordinates/${image}.jpg"`) && picture.includes(`fetchpriority="${slug ? "high" : "low"}"`), `${path} should prioritize artwork on landmark visits`);
+      const preload = slug ? `/assets/coordinates/mobile/${image}.avif` : `/assets/coordinates/880/book-${city}.avif`;
+      expect(html.includes(`imagesrcset="${preload} `), `${path} should preload the selected first-screen image`);
       const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
       expect(graph.some((node) => node.url === url && node.mainEntity?.["@type"] === (slug ? "Place" : "ItemList")), `${path} should have place or city collection metadata`);
       expect(graph.some((node) => node["@type"] === "BreadcrumbList" && node.itemListElement.length === (slug ? 4 : 3)), `${path} should have accurate breadcrumb depth`);

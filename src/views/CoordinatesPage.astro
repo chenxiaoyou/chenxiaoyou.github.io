@@ -160,6 +160,9 @@ const coordPayload: CoordPayload = {
 
 const pageMeta = getCoordinatesMeta(coordPayload, coordPayload.initial);
 const bookCity = coordPayload.cities[initialCityIndex];
+const bookSizes = "(max-width: 640px) 100vw, (max-width: 1080px) 93vw, 1008px";
+const bookSources = (id: string) => [880, 1280, 1600]
+  .map((width) => `/assets/coordinates/${width}/book-${id}.avif ${width}w`).join(", ");
 const currentPath = coordinatePath(coordPayload.initial, lang);
 
 ---
@@ -176,12 +179,21 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
   jsonLd={pageMeta.jsonLd}
   navMode="coordinates"
 >
+  <Fragment slot="preload">
+    {selectedLandmark ? (
+      <>
+        <link rel="preload" as="image" type="image/avif" media={phoneMedia}
+          href={firstPhoneImage} fetchpriority="high" />
+        <link rel="preload" as="image" type="image/avif" media={`not all and ${phoneMedia}`}
+          imagesrcset={`${firstPhoneImage} 720w, ${toAvif(initialLandmark.image)} 1440w`}
+          imagesizes={featureSizes} fetchpriority="high" />
+      </>
+    ) : (
+      <link rel="preload" as="image" type="image/avif"
+        imagesrcset={bookSources(bookCity.id)} imagesizes={bookSizes} fetchpriority="high" />
+    )}
+  </Fragment>
   <style slot="head" is:inline set:html={coordinatesCss}></style>
-  <link slot="head" rel="preload" as="image" type="image/avif" media={phoneMedia}
-    href={firstPhoneImage} fetchpriority="high" />
-  <link slot="head" rel="preload" as="image" type="image/avif" media={`not all and ${phoneMedia}`}
-    imagesrcset={`${firstPhoneImage} 720w, ${toAvif(initialLandmark.image)} 1440w`}
-    imagesizes={featureSizes} fetchpriority="high" />
   <section
     class="coordinates-page"
     id="coordinates"
@@ -218,12 +230,15 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
             {coordPayload.cities.map((city, i) => {
               const file = `book-${city.id}.webp${city.id === "nanjing" ? "?v=2" : ""}`;
               return (
-                <img width="1600" height="800" class="paper-scene" src={`/assets/coordinates/${file}`}
-                  srcset={`/assets/coordinates/mobile/${file} 880w, /assets/coordinates/${file} 1600w`}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1080px) 93vw, 1008px"
-                  fetchpriority={i === initialCityIndex ? "high" : "low"}
-                  hidden={i !== initialCityIndex} loading={i === initialCityIndex ? "eager" : "lazy"}
-                  draggable="false" alt={city.id === "nanjing" ? city.landmarks[0].alt : city.title} />
+                <picture>
+                  <source type="image/avif" srcset={bookSources(city.id)} sizes={bookSizes} />
+                  <img width="1600" height="800" class="paper-scene" src={`/assets/coordinates/${file}`}
+                    srcset={`/assets/coordinates/mobile/${file} 880w, /assets/coordinates/${file} 1600w`}
+                    sizes={bookSizes}
+                    fetchpriority={i === initialCityIndex ? "high" : "low"}
+                    hidden={i !== initialCityIndex} loading={i === initialCityIndex ? "eager" : "lazy"}
+                    draggable="false" alt={city.id === "nanjing" ? city.landmarks[0].alt : city.title} />
+                </picture>
               );
             })}
             <img src="/assets/coordinates/book-plane.webp" width="120" height="80" class="book-plane" alt="" draggable="false" />
@@ -346,7 +361,8 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                   alt={t[initialLandmark.altKey]}
                   width="1440"
                   height="810"
-                  fetchpriority="high"
+                  loading={selectedLandmark ? "eager" : "lazy"}
+                  fetchpriority={selectedLandmark ? "high" : "low"}
                 />
               </picture>
               <span class="landmark-feature__expand" aria-hidden="true">

@@ -267,34 +267,25 @@ export function initCoordinatesPage() {
     else applyProgress(selectedTime() / T_TOTAL);
   };
 
+  const adjacent = (by: number) => (activeCityIdx + by + cities.length) % cities.length;
+  let preloader: ReturnType<typeof import("@/lib/coordinates-preload").prepareBook> | undefined;
   if (book) {
-    const preparePages = async () => {
-      const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-      if (connection?.saveData || connection?.effectiveType?.endsWith("2g")) return;
-      // Start with the next city and avoid competing with the first page for bandwidth.
-      const start = activeCityIdx;
-      for (let offset = 1; offset < cities.length; offset++) {
-        const i = (start + offset) % cities.length;
-        const image = illustrations[i];
-        if (!image.hidden) continue;
-        image.loading = "eager";
-        await image.decode().catch(() => {});
-        const first = cities[i].landmarks[0];
-        const preview = upcoming.cloneNode(true) as HTMLPictureElement;
-        preview.querySelector("img")!.fetchPriority = "low";
-        setResponsivePicture(preview, first.image, first.alt);
-      }
-    };
-    if (document.readyState === "complete") preparePages();
-    else window.addEventListener("load", preparePages, { once: true });
+    void import("@/lib/coordinates-preload").then(({ prepareBook }) => {
+      preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, upcoming);
+    }).catch(() => {});
 
-    const turn = (by: number) => pages[(activeCityIdx + by + cities.length) % cities.length].click();
+    const turn = (by: number) => pages[adjacent(by)].click();
     const scene = book.querySelector<HTMLElement>(".book-scene")!;
     let start: number | undefined;
     scene.addEventListener("pointerdown", (e) => {
       if (!e.isPrimary || e.button !== 0 || (e.target as Element).closest("button")) return;
       scene.setPointerCapture(e.pointerId);
       start = e.clientX;
+    });
+    scene.addEventListener("pointermove", (e) => {
+      if (e.isPrimary && start !== undefined && Math.abs(e.clientX - start) > 12) {
+        preloader?.hint(adjacent(e.clientX < start ? 1 : -1));
+      }
     });
     scene.addEventListener("pointerup", (e) => {
       if (e.isPrimary && start !== undefined && Math.abs(e.clientX - start) > 42) {
@@ -318,18 +309,20 @@ export function initCoordinatesPage() {
 
   const syncCityHeader = () => {
     const city = getCity();
+    let turn: Promise<void> | undefined;
     if (book && root.dataset.season !== city.id) {
       book.dataset.direction = activeCityIdx > cities.findIndex(c => c.id === root.dataset.season) ? "next" : "prev";
       book.querySelector("h2")!.textContent = city.title;
       book.querySelector(".book-folio span")!.textContent = String(activeCityIdx + 1).padStart(2, "0");
       book.querySelector("p")!.textContent = city.inscription;
       const image = illustrations[activeCityIdx];
-      image.fetchPriority = "high";
+      illustrations.forEach((page) => { page.fetchPriority = page === image ? "high" : "low"; });
       image.loading = "eager";
       // Keep the previous page painted through slow or overlapping turns.
-      image.decode().then(() => {
+      turn = image.decode().then(() => {
         if (getCity() !== city) return;
         illustrations.forEach((page) => { page.hidden = page !== image; });
+        preloader?.preparePages();
         book.querySelector<HTMLButtonElement>(".book-boats")!.hidden = city.id !== "suzhou";
       }).catch(() => {});
       pages.forEach((page, i) => {
@@ -345,9 +338,16 @@ export function initCoordinatesPage() {
     if (cityNote) cityNote.textContent = city.note;
     if (chapter) chapter.search = `?t=${city.filmTime}`;
     atmosphere?.setSeason(city.id);
+    return turn;
   };
 
-  const syncLandmarkFeature = () => {
+  const syncLandmarkFeature = async (turn?: Promise<void>) => {
+    const seq = ++featureSeq;
+    // Skip intermediate paintings and thumbnails when several pages turn in quick succession.
+    if (turn) {
+      await turn;
+      if (seq !== featureSeq) return;
+    }
     const target = activeLandmark;
     renderLandmarkList();
     if (!activePic || !standbyPic) {
@@ -355,7 +355,6 @@ export function initCoordinatesPage() {
       if (lmDesc) lmDesc.textContent = target.caption;
       return;
     }
-    const seq = ++featureSeq;
     if (displayedLandmarkId === target.id) return;
 
     const incomingPic = standbyPic;
@@ -365,6 +364,8 @@ export function initCoordinatesPage() {
     if (!incomingImg || !outgoingImg) return;
 
     incomingPic.hidden = false;
+    incomingImg.loading = "eager";
+    incomingImg.fetchPriority = "high";
     incomingImg.className = "landmark-feature__img landmark-feature__img--preparing";
     setResponsivePicture(incomingPic, target.image, target.alt);
 
@@ -423,8 +424,8 @@ export function initCoordinatesPage() {
     const { city, landmark } = coordinateSelection(cities, route);
     activeCityIdx = cities.indexOf(city);
     activeLandmark = landmark;
-    syncCityHeader();
-    syncLandmarkFeature();
+    const turn = syncCityHeader();
+    syncLandmarkFeature(route.landmark || hash ? undefined : turn);
     syncMapState();
     syncLocation(route, mode, hash);
     if (lightboxOpen) lightbox?.sync();
