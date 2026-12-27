@@ -84,12 +84,12 @@ export const translations = {
     stackFrontend: "前端与界面",
     stackBackend: "后端与数据",
     stackAiQuality: "AI 与质量工程",
-    stackUsesCta: "查看完整工具清单 /uses",
+    stackUsesCta: "工具清单",
 
     // Experience
     experienceHeading: "职业与教育经历",
     experienceLead: "五年多大型互联网工程实战，以及信息安全与通信工程学科背景。",
-    expCoordLinkTitle: "前往\"人生的坐标\"查看该城画卷",
+    expCoordLinkTitle: "在「人生坐标」中查看地标",
 
     // Blog
     blogHeading: "最新技术文章",
@@ -337,12 +337,12 @@ export const translations = {
     stackFrontend: "Frontend & UI",
     stackBackend: "Backend & Data",
     stackAiQuality: "AI & Quality",
-    stackUsesCta: "Explore full toolkit /uses",
+    stackUsesCta: "All tools",
 
     // Experience
     experienceHeading: "Experience & education",
     experienceLead: "Five years of engineering in production alongside degrees in communications and information security.",
-    expCoordLinkTitle: "Open this city in The Coordinates of Life",
+    expCoordLinkTitle: "View landmark in The Coordinates of Life",
 
     // Blog
     blogHeading: "Latest writing",

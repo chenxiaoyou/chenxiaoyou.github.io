@@ -87,7 +87,41 @@ await withBrowserPreview(4324, async (browser, origin) => {
       const header = document.querySelector("#site-nav").getBoundingClientRect();
       return top >= header.bottom && top < header.bottom + 40;
     });
+    await assertNoHorizontalOverflow();
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.$$eval("#experience article", (cards) => {
+      const center = (el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      };
+      return cards.length && cards.every((card) => {
+        const logo = card.querySelector(".exp-logo-badge");
+        const dot = card.querySelector(".exp-dot, .exp-dot--current");
+        const city = card.querySelector("a");
+        return Math.abs(center(logo) - center(dot)) < 1 &&
+          Math.abs(center(city) - center(city.previousElementSibling)) < 1;
+      });
+    }), path);
   }
+  await page.setViewport({ width: 768, height: 850 });
+  await load("/en/#projects");
+  await page.evaluate(() => document.fonts.ready);
+  await assertNoHorizontalOverflow();
+  assert.ok(await page.$$eval(".project-secondary", (cards) => {
+    const flowTop = (card) => card.querySelector(".project-flow").getBoundingClientRect().top;
+    return cards.length === 3 && cards.every((card) => {
+      const title = card.querySelector("h3");
+      return title.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(title).lineHeight)) &&
+        Math.abs(flowTop(card) - flowTop(cards[0])) < 1;
+    });
+  }), "Keep tablet project names on one line and flow rows aligned");
+  await page.click('label:has(input[name="projects-filter"][value="quality"])');
+  assert.deepEqual(await page.$$eval(".project-secondary .case-link", (links) =>
+    links.filter((link) => link.offsetWidth).map((link) => link.pathname)
+  ), ["/en/projects/ai-eval-practice/"]);
+  await page.click('label:has(input[name="projects-filter"][value="all"])');
+  await follow(".project-secondary--api", "/en/projects/api-auto-test/");
+
   await page.setViewport({ width: 1280, height: 760 });
   await load("/en/#blog");
   await page.waitForSelector('#site-nav [aria-current="location"][href="/en/blog/"]');
