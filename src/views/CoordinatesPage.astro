@@ -1,5 +1,7 @@
 ---
 import coordinatesCss from "@/styles/coordinates.css?inline";
+import mediaCss from "@/styles/coordinates-media.css?url";
+import { galleryAvif, mobileUrl, toWebp, toAvif } from "@/lib/coordinates-picture";
 import MapIcon from "feather-icons/dist/icons/map.svg";
 import ChevronLeft from "feather-icons/dist/icons/chevron-left.svg";
 import ChevronRight from "feather-icons/dist/icons/chevron-right.svg";
@@ -88,10 +90,7 @@ function sampleQuad(p0: Point, p1: Point, p2: Point, tVal: number) {
   return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)), angle: Number(angle.toFixed(2)) };
 }
 
-const mobileUrl = (src: string) => src.replace("/assets/coordinates/", "/assets/coordinates/mobile/");
 const thumbUrl = (src: string) => src.replace("/assets/coordinates/", "/assets/coordinates/thumbs/");
-const toWebp = (src: string) => src.replace(/\.jpe?g$/i, ".webp");
-const toAvif = (src: string) => src.replace(/\.jpe?g$/i, ".avif");
 
 const { lang, city: selectedCity, landmark: selectedLandmark } = Astro.props;
 const t = translations[lang];
@@ -114,7 +113,7 @@ const landmarkHref = (index: number) => {
 const routeText = COORDINATES.map((c) => (lang === "zh" ? c.shortLabelZh : c.shortLabelEn)).join(" → ");
 
 const phoneMedia = "(max-width: 440px) and (max-resolution: 2dppx)";
-const firstPhoneImage = toAvif(mobileUrl(initialLandmark.image));
+const galleryPhone = "(max-width: 440px)";
 const featureSizes = "(max-width: 640px) 100vw, (max-width: 960px) 93vw, 545px";
 const coordPayload: CoordPayload = {
   initial: { city: selectedCity, landmark: selectedLandmark },
@@ -161,7 +160,8 @@ const coordPayload: CoordPayload = {
 const pageMeta = getCoordinatesMeta(coordPayload, coordPayload.initial);
 const bookCity = coordPayload.cities[initialCityIndex];
 const bookSizes = "(max-width: 640px) 100vw, (max-width: 1080px) 93vw, 1008px";
-const bookSources = (id: string) => [880, 1280, 1600]
+const bookMedia = "(max-width: 640px)";
+const bookSources = (id: string, phone = false) => (phone ? [880, 1280] : [880, 1280, 1600])
   .map((width) => `/assets/coordinates/${width}/book-${id}.avif ${width}w`).join(", ");
 const currentPath = coordinatePath(coordPayload.initial, lang);
 
@@ -182,18 +182,24 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
   <Fragment slot="preload">
     {selectedLandmark ? (
       <>
-        <link rel="preload" as="image" type="image/avif" media={phoneMedia}
-          href={firstPhoneImage} fetchpriority="high" />
-        <link rel="preload" as="image" type="image/avif" media={`not all and ${phoneMedia}`}
-          imagesrcset={`${firstPhoneImage} 720w, ${toAvif(initialLandmark.image)} 1440w`}
+        <link rel="preload" as="image" type="image/avif" media={galleryPhone}
+          imagesrcset={galleryAvif(initialLandmark.image, true)} fetchpriority="high" />
+        <link rel="preload" as="image" type="image/avif" media={`not all and ${galleryPhone}`}
+          imagesrcset={galleryAvif(initialLandmark.image, false)}
           imagesizes={featureSizes} fetchpriority="high" />
       </>
     ) : (
-      <link rel="preload" as="image" type="image/avif"
-        imagesrcset={bookSources(bookCity.id)} imagesizes={bookSizes} fetchpriority="high" />
+      [true, false].map((phone) => (
+        <link rel="preload" as="image" type="image/avif" media={phone ? bookMedia : `not all and ${bookMedia}`}
+          imagesrcset={bookSources(bookCity.id, phone)} imagesizes={bookSizes} fetchpriority="high" />
+      ))
     )}
   </Fragment>
   <style slot="head" is:inline set:html={coordinatesCss}></style>
+  <Fragment slot="head">
+    <link id="coord-media-css" rel="stylesheet" href={mediaCss} media="print" />
+    <noscript><link rel="stylesheet" href={mediaCss} /></noscript>
+  </Fragment>
   <section
     class="coordinates-page"
     id="coordinates"
@@ -231,6 +237,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               const file = `book-${city.id}.webp${city.id === "nanjing" ? "?v=2" : ""}`;
               return (
                 <picture>
+                  <source media={bookMedia} type="image/avif" srcset={bookSources(city.id, true)} sizes={bookSizes} />
                   <source type="image/avif" srcset={bookSources(city.id)} sizes={bookSizes} />
                   <img width="1600" height="800" class="paper-scene" src={`/assets/coordinates/${file}`}
                     srcset={`/assets/coordinates/mobile/${file} 880w, /assets/coordinates/${file} 1600w`}
@@ -326,7 +333,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               title={t.coordExpandAria}
             >
               <picture id="coord-feature-prev" hidden>
-                <source media={phoneMedia} type="image/avif" />
+                <source media={galleryPhone} type="image/avif" />
                 <source media={phoneMedia} type="image/webp" />
                 <source type="image/avif" sizes={featureSizes} />
                 <source type="image/webp" sizes={featureSizes} />
@@ -341,11 +348,11 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                 />
               </picture>
               <picture id="coord-feature-current">
-                <source media={phoneMedia} type="image/avif" srcset={firstPhoneImage} />
+                <source media={galleryPhone} type="image/avif" srcset={galleryAvif(initialLandmark.image, true)} />
                 <source media={phoneMedia} type="image/webp" srcset={toWebp(mobileUrl(initialLandmark.image))} />
                 <source
                   type="image/avif"
-                  srcset={`${toAvif(mobileUrl(initialLandmark.image))} 720w, ${toAvif(initialLandmark.image)} 1440w`}
+                  srcset={galleryAvif(initialLandmark.image, false)}
                   sizes={featureSizes}
                 />
                 <source
@@ -830,6 +837,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
 
   <script>
     import { initCoordinatesPage } from "@/lib/coordinates-controller";
+    document.querySelector<HTMLLinkElement>("#coord-media-css")!.media = "all";
     initCoordinatesPage();
   </script>
 </BaseLayout>

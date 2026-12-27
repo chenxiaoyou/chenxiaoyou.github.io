@@ -154,6 +154,14 @@ await withBrowserPreview(4324, async (browser, origin) => {
 
   await page.setViewport({ width: 1366, height: 768 });
   await load("/coordinates/nanjing/");
+  await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
+  await page.waitForSelector(".coord-map-svg.motion-paused");
+  assert.ok(await page.$eval(".coord-map-svg", (map) => map.animationsPaused()));
+  await page.$eval(".coord-map-svg", (map) => map.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForFunction(() => !document.querySelector(".coord-map-svg").animationsPaused());
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForFunction(() => document.querySelector(".coord-map-svg").animationsPaused());
+  await setMotion("reduce");
   await page.evaluate(() => document.fonts.ready);
   assert.ok(await page.$eval(".book-route", (nav) => nav.getBoundingClientRect().bottom <= innerHeight),
     "The city controls should fit on a laptop screen");
@@ -209,6 +217,33 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.$eval("#coord-feature-btn", (button) => button.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForFunction((count) => count() === 2, {}, galleryPreviews);
   await galleryPreviews.dispose();
+  await page.setViewport({ width: 430, height: 932, deviceScaleFactor: 3 });
+  await load("/coordinates/");
+  await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
+    (image) => image.complete && image.naturalWidth
+  ));
+  assert.ok(await page.$$eval(".paper-scene", (images) => images.every(
+    (image) => image.currentSrc.includes("/1280/")
+  )), "Large phones should use the 1280px book pages");
+  assert.ok(await page.$eval("#coord-feature-current img", (img) => img.currentSrc.includes("/1080/")));
+  const saver = await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "connection", { value: { saveData: true } });
+  });
+  await load("/coordinates/");
+  await page.waitForFunction(() => performance.getEntriesByType("resource").some(
+    (entry) => entry.name.includes("coordinates-preload")
+  ));
+  await page.evaluate(() => {
+    const links = document.querySelectorAll(".book-route a");
+    links[1].click();
+    links[2].click();
+    links[3].click();
+  });
+  await page.waitForFunction(() => document.querySelector("#coord-feature-btn img:not([aria-hidden])")
+    ?.currentSrc.includes("/1080/suzhou.avif"));
+  assert.ok(await page.$eval('.paper-scene[src*="book-beijing"]', (image) => image.loading === "lazy"),
+    "Skip the intermediate cold page on rapid turns in data saver mode");
+  await page.removeScriptToEvaluateOnNewDocument(saver.identifier);
   await page.setViewport({ width: 390, height: 844 });
   await load("/coordinates/");
   await page.setCacheEnabled(true);

@@ -130,9 +130,11 @@ export function initCoordinatesPage() {
   let lightboxOpen = false;
   let lightbox: ReturnType<typeof import("@/lib/coordinates-lightbox").initCoordinatesLightbox> | undefined;
 
+  let syncMapMotion: (() => void) | undefined;
   const atmospherePaused = () => motionMq.matches || lightboxOpen || pausedAt !== null ||
     (filmVideo?.hidden === false && !isPlaying) || (compact.matches && !isPlaying);
   const syncAtmosphere = () => {
+    syncMapMotion?.();
     const paused = atmospherePaused();
     atmosphere?.setPaused(paused);
     if (paused || !canvas || atmosphere || loadingAtmosphere) return;
@@ -190,8 +192,6 @@ export function initCoordinatesPage() {
     root.classList.toggle("is-paused", pausedAt !== null);
     viewport?.classList.toggle("is-touring", isPlaying || pausedAt !== null);
     syncAtmosphere();
-    if (pausedAt !== null) map?.pauseAnimations();
-    else map?.unpauseAnimations();
   };
 
   const applyCrosshair = (x: number, y: number) => {
@@ -269,11 +269,12 @@ export function initCoordinatesPage() {
 
   const adjacent = (by: number) => (activeCityIdx + by + cities.length) % cities.length;
   let preloader: ReturnType<typeof import("@/lib/coordinates-preload").prepareBook> | undefined;
-  if (book) {
-    void import("@/lib/coordinates-preload").then(({ prepareBook }) => {
-      preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, upcoming);
-    }).catch(() => {});
+  void import("@/lib/coordinates-preload").then(({ prepareBook, observeMap }) => {
+    if (map) syncMapMotion = observeMap(map, filmVideo, () => motionMq.matches || lightboxOpen || pausedAt !== null);
+    if (book) preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, upcoming);
+  }).catch(() => {});
 
+  if (book) {
     const turn = (by: number) => pages[adjacent(by)].click();
     const scene = book.querySelector<HTMLElement>(".book-scene")!;
     let start: number | undefined;
@@ -316,10 +317,9 @@ export function initCoordinatesPage() {
       book.querySelector(".book-folio span")!.textContent = String(activeCityIdx + 1).padStart(2, "0");
       book.querySelector("p")!.textContent = city.inscription;
       const image = illustrations[activeCityIdx];
-      illustrations.forEach((page) => { page.fetchPriority = page === image ? "high" : "low"; });
-      image.loading = "eager";
+      if (!preloader) image.loading = "eager";
       // Keep the previous page painted through slow or overlapping turns.
-      turn = image.decode().then(() => {
+      turn = (preloader?.select(image) ?? image.decode()).then(() => {
         if (getCity() !== city) return;
         illustrations.forEach((page) => { page.hidden = page !== image; });
         preloader?.preparePages();
@@ -633,6 +633,7 @@ export function initCoordinatesPage() {
   // Bind controls
   playBtn?.addEventListener("click", () => (isPlaying ? pauseTour() : startTour()));
   document.addEventListener("visibilitychange", () => {
+    syncMapMotion?.();
     if (document.hidden) {
       pauseTour();
       if (filmVideo && !filmVideo.paused) filmVideo.pause();
@@ -745,14 +746,4 @@ export function initCoordinatesPage() {
     else syncLanguageLinks();
   });
 
-  // Hide SMIL flowing arrows when reduced motion is enabled
-  const syncReducedMotion = (matches: boolean) => {
-    root.querySelectorAll<SVGGElement>(".map-flow-arrow").forEach((el) => {
-      el.style.display = matches ? "none" : "";
-    });
-  };
-  if (motionMq) {
-    syncReducedMotion(motionMq.matches);
-    motionMq.addEventListener?.("change", (event) => syncReducedMotion(event.matches));
-  }
 }
