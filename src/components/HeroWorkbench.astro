@@ -18,7 +18,8 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
 ---
 
 <section
-  class="workbench"
+  id="release-demo"
+  class="workbench site-container py-6"
   data-workbench
   data-phase="blocked"
   data-stage-status-1={zh ? "校验订单响应和延迟预算" : "Check the order response and latency budget"}
@@ -29,10 +30,11 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
   data-passed={zh ? "契约与延迟校验通过，已发布" : "Contract and latency checks passed. Released."}
   aria-labelledby="wb-heading"
 >
-  <h2 id="wb-heading" class="sr-only">{t.wbTitle}</h2>
+  <h2 id="wb-heading" class="section-heading">{t.wbTitle}</h2>
+  <p class="text-body text-ink-muted">{t.heroHeadline.replace("\n", zh ? "" : " ")}</p>
   <div class="pipeline">
     <HeroParticles {lang} />
-    <img src="/assets/gate.webp" class="glass-gate" alt="" />
+    <img src="/assets/gate.webp" class="glass-gate" alt="" loading="lazy" />
     <div class="stages">
       {stages.map((title, idx) => (
         <button type="button" aria-pressed={idx === 1} data-wb-stage={idx + 1} disabled>{title}</button>

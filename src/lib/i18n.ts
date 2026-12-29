@@ -3,7 +3,7 @@ export type Lang = "zh" | "en";
 export const translations = {
   zh: {
     siteName: "辰小右",
-    pageTitleHome: "辰小右: 全栈工程师, 构建精密可靠的 Web 与 AI 工程系统",
+    pageTitleHome: "码农辰小右的自留地",
     pageTitleBlog: "技术博客 | 辰小右",
     pageTitleCoordinates: "人生的坐标 | 辰小右",
     pageTitleUses: "工具与工作流 | 辰小右",

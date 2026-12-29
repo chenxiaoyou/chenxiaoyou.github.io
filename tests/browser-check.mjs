@@ -33,6 +33,34 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await load("/");
   assert.match(await page.$eval(".hero-byline", (el) => el.textContent), /码农辰小右的自留地/);
   await assertNoHorizontalOverflow();
+  const waitForPainting = (scene) => page.waitForFunction((name) =>
+    getComputedStyle(document.querySelector(".home-hero")).backgroundImage.includes(name), {}, scene);
+  await waitForPainting("hero-phone-night");
+  const projectPainting = () => page.$eval("#projects .home-featured", (el) =>
+    getComputedStyle(el).backgroundImage);
+  assert.match(await projectPainting(), /projects-phone-night/);
+  await page.click("[data-theme-toggle]");
+  await waitForPainting("hero-phone-day");
+  assert.match(await projectPainting(), /projects-phone-day/);
+  await page.click("[data-theme-toggle]");
+  await waitForPainting("hero-phone-night");
+  await follow(".hero-blog", "/blog/");
+  await load("/");
+  for (const selector of ["#cases-heading", "#about", "#projects", "#stack", "#experience", "#release-demo"]) {
+    assert.ok(await page.$eval(selector, (section) => section.checkVisibility()), selector);
+  }
+  await page.click("[data-mobile-menu-toggle]");
+  await page.click('[data-mobile-nav-link][href="/#stack"]');
+  await page.waitForSelector("#stack:target", { visible: true });
+  assert.equal(await page.$eval("[data-mobile-menu-toggle]", (el) => el.ariaExpanded), "false");
+  await follow(".home-featured a", "/projects/mewcode/");
+  await load("/#about");
+  await page.waitForSelector("#about:target", { visible: true });
+  await page.click('#about a[href="/coordinates/"]');
+  await page.waitForFunction(() => location.pathname === "/coordinates/" &&
+    document.querySelector(".paper-scene:not([hidden])")?.naturalWidth > 0);
+  await load("/");
+  await page.$eval("[data-workbench]", (el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForSelector("#hero-motion[hidden][aria-label]");
   await setMotion("no-preference");
   await page.waitForSelector("#hero-motion", { visible: true });
@@ -48,7 +76,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.waitForSelector("#hero-motion[hidden]");
   await follow("[data-wb-report]", "/lab/?case=schema#release-gate");
   assert.deepEqual(await openCases(), ["schema"]);
-  await load("/en/");
+  await load("/en/#release-demo");
   await assertNoHorizontalOverflow();
   await page.waitForSelector("[data-wb-fault]:enabled");
   await page.select("[data-wb-fault]", "latency");
@@ -57,7 +85,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.deepEqual(await openCases(), ["latency"]);
   await switchLanguage("/lab/?case=latency#release-gate");
   assert.deepEqual(await openCases(), ["latency"]);
-  await load("/en/");
+  await load("/en/#release-demo");
   await page.select("[data-wb-fault]", "latency");
   await page.click("[data-wb-fix]");
   assert.equal(await page.$eval("[data-wb-report]", (link) => link.search), "?case=latency");
@@ -66,7 +94,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
   const experience = await page.$eval("a[href='/en/coordinates/beijing/avic-plaza/']", (link) => link.pathname);
   await follow("[data-wb-report]", "/en/lab/?case=healthy#release-gate");
   assert.deepEqual(await openCases(), ["healthy"]);
-  await load("/");
+  await load("/#release-demo");
   await page.focus("#gate-delay");
   // Use the native slider via keyboard to cross the 250 ms budget by one millisecond.
   await page.$eval("#gate-delay", (input) => {

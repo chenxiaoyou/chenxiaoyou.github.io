@@ -14,4 +14,4 @@
 
 运行 `node scripts/check-coordinate-media.mjs` 可在当前网络连续两次读取正式站首图和三档短片的前 64 KB。对比 GitHub Actions 中同一步骤的 `edge`、`cache`、`ttfb` 和 `total`。时间单位为毫秒。相同版本号的 MP4 使用一年缓存，更新成片时需递增文件名中的版本号。
 
-仅在正式域名采集。浏览器开启「请勿跟踪」或全局隐私控制时停用。设置 `PUBLIC_VERCEL_ANALYTICS=0` 并重新构建可关闭采集。
+仅在正式域名采集。浏览器开启「请勿跟踪」或全局隐私控制时停用。设置 `PUBLIC_COORDINATES_RUM=1` 并重新构建可开启性能采集。

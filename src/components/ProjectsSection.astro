@@ -40,24 +40,25 @@ const spotlightCards = [
 
 <section
   id="projects"
-  class="group/projects cv-section projects-section site-container py-6 lg:py-8 space-y-4"
+  class="group/projects projects-section site-container space-y-4 pb-6 lg:pb-8"
   aria-labelledby="projects-heading"
 >
-  <div class="section-eyebrow" aria-hidden="true">
-    <span class="section-eyebrow__num">02</span>
-    <span class="section-eyebrow__label">/ SELECTED WORK</span>
-    <span class="section-eyebrow__rule"></span>
+  <div class="home-featured">
+    <div class="site-container">
+      <h2 id="projects-heading">{t.projectsHeading}</h2>
+      {PROJECTS.slice(0, 3).map((project) => (
+        <a href={localizePath(`/projects/${project.slug}/`, lang)}>
+          {project.name}
+          <ArrowUpRight width="21" height="21" aria-hidden="true" />
+        </a>
+      ))}
+    </div>
   </div>
 
   <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-    <div class="space-y-1">
-      <h2 id="projects-heading" class="section-heading">
-        {t.projectsHeading}
-      </h2>
-      <p class="text-body max-w-2xl text-ink-muted text-balance">
-        {t.projectsLead}
-      </p>
-    </div>
+    <p class="text-body max-w-2xl text-ink-muted text-balance">
+      {t.projectsLead}
+    </p>
 
     <!-- Pure CSS :has() Segmented Filter -->
     <div class="segmented-control self-start sm:self-auto max-w-full shrink-0" role="radiogroup" aria-label={t.projectsHeading}>

@@ -206,7 +206,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
     class="coordinates-page"
     id="coordinates"
     data-season={initialCity.id}
-    data-rum-host={import.meta.env.PROD && import.meta.env.PUBLIC_VERCEL_ANALYTICS !== "0" ? new URL(SITE_META.siteUrl).hostname : undefined}
+    data-rum-host={import.meta.env.PROD && import.meta.env.PUBLIC_COORDINATES_RUM === "1" ? new URL(SITE_META.siteUrl).hostname : undefined}
     data-coordinate-view={pageMeta.view}
     aria-labelledby="coord-h"
   >

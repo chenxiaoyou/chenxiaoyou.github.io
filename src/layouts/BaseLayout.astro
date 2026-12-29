@@ -54,7 +54,6 @@ const zhUrl = new URL(alternates.zh, SITE_META.siteUrl).toString();
 const enUrl = new URL(alternates.en, SITE_META.siteUrl).toString();
 const ogImageUrl = new URL(ogImage, SITE_META.siteUrl).toString();
 const resolvedOgImageAlt = ogImageAlt || title;
-const enableVercelAnalytics = import.meta.env.PUBLIC_VERCEL_ANALYTICS === "1";
 const t = translations[lang];
 ---
 
@@ -193,15 +192,9 @@ const t = translations[lang];
     </script>
 
     <slot name="head" />
-    {enableVercelAnalytics ? (
-      <>
-        <script is:inline defer src="/_vercel/insights/script.js"></script>
-        <script is:inline defer src="/_vercel/speed-insights/script.js"></script>
-      </>
-    ) : null}
   </head>
 
-  <body>
+  <body class:list={{ "illustrated-home": navMode === "home" }}>
     <a href="#top" class="skip-link">
       {t.skip}
     </a>
@@ -214,7 +207,7 @@ const t = translations[lang];
       <slot />
     </main>
 
-    <SiteFooter lang={lang} />
+    <SiteFooter lang={lang} home={navMode === "home"} />
 
     <div id="site-toast" class="site-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -467,7 +460,8 @@ const t = translations[lang];
         }
       });
 
-      window.matchMedia?.("(min-width: 1024px)")?.addEventListener?.("change", (event) => {
+      const desktopMenu = document.body.classList.contains("illustrated-home") ? 864 : 1024;
+      window.matchMedia?.(`(min-width: ${desktopMenu}px)`)?.addEventListener?.("change", (event) => {
         if (event.matches && isMenuOpen()) setMenuOpen(false, false);
       });
 

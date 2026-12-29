@@ -71,7 +71,7 @@ const jsonLd = {
 >
   <link slot="head" rel="preload" as="image" href={film.poster} fetchpriority="high" />
   <section class="film-watch site-container page-content" aria-labelledby="film-watch-title"
-    data-rum-host={import.meta.env.PROD && import.meta.env.PUBLIC_VERCEL_ANALYTICS !== "0" ? new URL(SITE_META.siteUrl).hostname : undefined}>
+    data-rum-host={import.meta.env.PROD && import.meta.env.PUBLIC_COORDINATES_RUM === "1" ? new URL(SITE_META.siteUrl).hostname : undefined}>
     <header class="film-watch__header">
       <div class="film-watch__rail">
         <a class="film-watch__back" href={`${galleryPath}#film`}><span aria-hidden="true">←</span> {t.coordHeading}</a>

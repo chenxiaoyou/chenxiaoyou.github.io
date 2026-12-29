@@ -427,36 +427,6 @@ a.precision-card--interactive:active {
   transition-duration: 90ms;
 }
 
-/* Architectural section index eyebrow */
-.section-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: 1.2;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.section-eyebrow__num {
-  color: var(--accent);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.section-eyebrow__label {
-  color: var(--ink-subtle);
-  white-space: nowrap;
-}
-
-.section-eyebrow__rule {
-  flex: 1;
-  height: 1px;
-  min-width: 24px;
-  background: linear-gradient(90deg, var(--border-strong), var(--border) 42%, transparent);
-}
-
 /* Calibrated Primary & Secondary Controls */
 .btn-primary,
 .btn-surface,
@@ -921,10 +891,6 @@ a.precision-card--interactive:active {
   content-visibility: visible;
 }
 
-#projects.cv-section {
-  contain-intrinsic-size: auto 760px;
-}
-
 #stack.cv-section {
   contain-intrinsic-size: auto 460px;
 }
@@ -987,14 +953,6 @@ a.precision-card--interactive:active {
   background-color: var(--accent);
   border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
-}
-
-/* Homepage opening */
-@media (min-width: 1024px) {
-  :root:has(.home-hero) .site-nav .nav-link {
-    font-size: 0.875rem;
-  }
-  :root:has(.home-hero) .site-nav .nav-link__icon { display: none; }
 }
 
 /* Interactive release demo */

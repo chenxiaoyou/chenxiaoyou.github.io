@@ -55,7 +55,22 @@ export default defineConfig({
     defaultStrategy: "hover",
   },
   integrations: [
-    { name: "coordinate-images", hooks: { "astro:build:done": fingerprintCoordinateImages } },
+    {
+      name: "coordinate-images",
+      hooks: {
+        "astro:server:setup": ({ server }) => {
+          // Astro dev requires a trailing slash on dynamic endpoints even for image filenames.
+          server.middlewares.use((req, _res, next) => {
+            req.url = req.url?.replace(
+              /^(\/assets\/coordinates\/(?:\d+\/[\w-]+\.avif|mobile\/book-[\w-]+\.webp))(?=\?|$)/,
+              "$1/",
+            );
+            next();
+          });
+        },
+        "astro:build:done": fingerprintCoordinateImages,
+      },
+    },
     mdx(),
     sitemap({
       customSitemaps: ["https://www.chenxiaoyou.com/video-sitemap.xml"],
