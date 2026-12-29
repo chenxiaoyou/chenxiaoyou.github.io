@@ -121,10 +121,19 @@ html[data-theme="dark"] {
 }
 .illustrated-home .exp-timeline article h3 { font-size: 1.125rem; }
 .illustrated-home #experience .exp-logo-badge { border-radius: 50%; }
-#release-demo .pipeline {
-  margin-inline: calc(50% - 50cqi);
-  background: transparent;
+/* Blend the canvas into the page while keeping the glass gate's opaque backdrop. */
+#release-demo {
+  position: relative;
+  isolation: isolate;
 }
+#release-demo::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50cqi);
+  z-index: -1;
+  background: linear-gradient(transparent, var(--bg) 96px);
+}
+#release-demo .pipeline { margin-inline: calc(50% - 50cqi); }
 .illustrated-home .workbench > p { margin-top: 8px; }
 .illustrated-home .workbench-controls :is(select, button) { border-radius: 12px; }
 .release-plane {
