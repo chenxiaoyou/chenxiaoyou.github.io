@@ -117,8 +117,9 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
 
   await page.setViewport({ width: 320, height: 790 });
-  for (const path of ["/en/#stack", "/#experience"]) {
+  for (const path of ["/#stack", "/en/#stack", "/#experience"]) {
     await load(path);
+    if (path.endsWith("#stack")) await page.$eval(".book-link img", (book) => book.decode());
     await page.waitForFunction(() => {
       const top = document.querySelector(":target")?.getBoundingClientRect().top;
       const header = document.querySelector("#site-nav").getBoundingClientRect();

@@ -158,7 +158,7 @@ html[data-theme="dark"] {
 }
 @media (max-width: 767px) {
   .illustrated-home #about, .journey-heading { grid-template-columns: 1fr; }
-  .about-book { max-width: 420px; margin-inline: auto; }
+  .about-book { width: min(100%, 420px); margin-inline: auto; }
   .journey-heading { gap: 12px; }
 }
 .illustrated-home .site-nav .brand-badge { width: 30px; height: 30px; }
