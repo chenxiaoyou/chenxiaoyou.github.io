@@ -1,4 +1,7 @@
 ---
+import { Image } from "astro:assets";
+import storyBook from "@/assets/home/storybook.webp";
+import journey from "@/assets/home/journey.webp";
 import homeCss from "@/styles/home.css?inline";
 import BlogTitle from "@/components/BlogTitle.astro";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
@@ -195,71 +198,77 @@ const jsonLd = {
     </div>
   </nav>
 
-  <section id="about" class="site-container py-6 lg:py-8 space-y-4" aria-labelledby="about-heading">
-    <div class="space-y-1">
-      <h2 id="about-heading" class="section-heading">
-        {t.aboutHeading}
-      </h2>
-      <p class="text-body max-w-2xl text-ink-muted">
-        {t.heroRole} · {t.aboutLead}
-      </p>
+  <section id="about" class="site-container" aria-labelledby="about-heading">
+    <div class="about-copy">
+      <h2 id="about-heading" class="section-heading">{t.aboutHeading}</h2>
+      <p class="about-intro">{t.aboutLead}</p>
+      <p class="text-body text-ink-muted">{t.aboutBody1}</p>
+      <h3 class="text-body font-semibold">{t.aboutFocusTitle}</h3>
+      <p class="text-body text-ink-muted">{t.aboutFocusBody}</p>
+      <ul class="flex flex-wrap gap-x-5 gap-y-2 text-accent font-medium">
+        <li>
+          <a class="inline-flex items-center gap-1 hover:underline" href={localizePath("/lab/#agent", lang)}>
+            {zh ? "Agent 执行回放" : "Agent trace replay"}
+            <ArrowUpRight width="16" height="16" aria-hidden="true" />
+          </a>
+        </li>
+        <li>
+          <a class="inline-flex items-center gap-1 hover:underline" href={localizePath("/lab/#evaluation", lang)}>
+            {zh ? "AI 评测对比" : "AI evaluation comparison"}
+            <ArrowUpRight width="16" height="16" aria-hidden="true" />
+          </a>
+        </li>
+      </ul>
     </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <div class="lg:col-span-7 flex flex-col justify-between gap-4">
-        <p class="relative z-10 text-body max-w-[65ch] text-ink-muted">
-          {t.aboutBody1}
-        </p>
-        <ul class="relative z-10 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-meta font-medium text-accent">
-          <li>
-            <a class="inline-flex items-center gap-2 hover:underline" href={localizePath("/coordinates/", lang)}>
-              <img src="/assets/coordinates/book-plane.webp" width="36" height="24" alt="" loading="lazy" />
-              {t.coordHeading}
-            </a>
-          </li>
-          <li><a class="hover:underline" href={localizePath("/coordinates/film/#making-of", lang)}>{lang === "zh" ? "短片幕后" : "Making of the film"}</a></li>
-        </ul>
-      </div>
-
-      <div class="lg:col-span-5 flex flex-col justify-between gap-4">
-        <div class="relative z-10 space-y-2">
-          <h3 class="text-body font-semibold text-ink">
-            {t.aboutFocusTitle}
-          </h3>
-          <p class="text-body text-ink-muted">
-            {t.aboutFocusBody}
-          </p>
-        </div>
-
-        <ul class="relative z-10 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-meta font-medium text-accent">
-          <li><a class="hover:underline" href={localizePath("/lab/#agent", lang)}>{lang === "zh" ? "Agent 执行回放" : "Agent trace replay"}</a></li>
-          <li><a class="hover:underline" href={localizePath("/lab/#evaluation", lang)}>{lang === "zh" ? "AI 评测对比" : "AI evaluation comparison"}</a></li>
-        </ul>
-      </div>
+    <div class="about-book">
+      <a class="book-link" href={localizePath("/coordinates/", lang)}>
+        <Image
+          src={storyBook}
+          alt=""
+          widths={[480, 720, 960]}
+          sizes="(max-width: 767px) 92vw, (max-width: 1080px) 42vw, 450px"
+          loading="lazy"
+          fetchpriority="low"
+          quality={86}
+        />
+        <span>{t.coordHeading} <ArrowUpRight width="18" height="18" aria-hidden="true" /></span>
+      </a>
+      <a class="text-meta text-ink-muted hover:underline" href={localizePath("/coordinates/film/#making-of", lang)}>{lang === "zh" ? "短片幕后" : "Making of the film"}</a>
     </div>
   </section>
 
   <TechStackSection lang={lang} />
 
-  <section id="experience" class="cv-section site-container py-6 lg:py-8 space-y-4" aria-labelledby="experience-heading">
-    <div class="space-y-1">
-      <h2 id="experience-heading" class="section-heading">
-        {t.experienceHeading}
-      </h2>
-      <p class="text-body max-w-2xl text-ink-muted text-balance">
-        {t.experienceLead}
-      </p>
+  <section id="experience" class="cv-section site-container py-6 lg:py-8" aria-labelledby="experience-heading">
+    <div class="journey-heading">
+      <div class="space-y-2">
+        <h2 id="experience-heading" class="section-heading">
+          {t.experienceHeading}
+        </h2>
+        <p class="text-body max-w-2xl text-ink-muted text-balance">
+          {t.experienceLead}
+        </p>
+      </div>
+      <Image
+        src={journey}
+        alt=""
+        widths={[540, 840, 1080]}
+        sizes="(max-width: 639px) 94vw, (max-width: 1080px) 48vw, 520px"
+        loading="lazy"
+        fetchpriority="low"
+        quality={86}
+      />
     </div>
 
-    <div class="exp-timeline relative pl-6 sm:pl-8 space-y-3 lg:space-y-4 border-l border-line">
+    <div class="exp-timeline mt-6 relative pl-6 sm:pl-8 border-l border-line">
       <span class="exp-timeline__beam" data-timeline-beam aria-hidden="true"></span>
       {experience.map((item) => (
-        <article class="relative precision-card p-4 sm:p-5">
+        <article class="relative py-6 first:pt-1 last:pb-1 border-b border-line last:border-b-0">
           <div class="relative z-10 space-y-2.5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <div class="relative flex items-center gap-3.5 min-w-0">
                 <span
-                  class:list={["absolute left-[calc(-2.5rem-1.5px)] sm:left-[calc(-3.25rem-1.5px)] -translate-x-1/2 size-2.5 rounded-full border-2", item.current ? "exp-dot--current" : "exp-dot"]}
+                  class:list={["absolute left-[calc(-1.5rem-.5px)] sm:left-[calc(-2rem-.5px)] -translate-x-1/2 size-2.5 rounded-full border-2", item.current ? "exp-dot--current" : "exp-dot"]}
                   aria-hidden="true"
                 />
                 <span

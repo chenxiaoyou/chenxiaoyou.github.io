@@ -56,7 +56,11 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await follow(".home-featured a", "/projects/mewcode/");
   await load("/#about");
   await page.waitForSelector("#about:target", { visible: true });
-  await page.click('#about a[href="/coordinates/"]');
+  await page.$eval(".book-link img", (book) => {
+    book.scrollIntoView({ behavior: "instant", block: "center" });
+    return book.decode();
+  });
+  await page.click(".book-link img");
   await page.waitForFunction(() => location.pathname === "/coordinates/" &&
     document.querySelector(".paper-scene:not([hidden])")?.naturalWidth > 0);
   await load("/");
@@ -91,6 +95,10 @@ await withBrowserPreview(4324, async (browser, origin) => {
   assert.equal(await page.$eval("[data-wb-report]", (link) => link.search), "?case=latency");
   await page.click("[data-replay]");
   assert.equal(await page.$eval("[data-workbench]", (root) => root.dataset.phase), "passed");
+  await page.waitForFunction(() => {
+    const plane = document.querySelector(".release-plane");
+    return plane.naturalWidth > 0 && getComputedStyle(plane).opacity === "1";
+  });
   const experience = await page.$eval("a[href='/en/coordinates/beijing/avic-plaza/']", (link) => link.pathname);
   await follow("[data-wb-report]", "/en/lab/?case=healthy#release-gate");
   assert.deepEqual(await openCases(), ["healthy"]);
@@ -133,7 +141,14 @@ await withBrowserPreview(4324, async (browser, origin) => {
     }), path);
   }
   await page.setViewport({ width: 768, height: 850 });
-  await load("/en/#projects");
+  await load("/en/#stack");
+  for (const group of ["frontend", "backend", "ai-quality", "all"]) {
+    await page.click(`label:has(input[name="stack-filter"][value="${group}"])`);
+    const columns = await page.$$eval(".stack-card", (cards) =>
+      cards.filter((card) => card.offsetWidth).map((card) => card.dataset.group));
+    assert.deepEqual(columns, group === "all" ? ["frontend", "backend", "ai-quality"] : [group]);
+  }
+  await page.$eval("#projects", (el) => el.scrollIntoView({ behavior: "instant" }));
   await page.evaluate(() => document.fonts.ready);
   await assertNoHorizontalOverflow();
   assert.ok(await page.$$eval(".project-secondary", (cards) => {

@@ -32,8 +32,6 @@ export const translations = {
 
     // Hero
     heroName: "辰小右",
-    heroHeadline: "把故障拦在\n发布之前。",
-    heroRole: "全栈与质量工程师",
     heroLead: "在字节跳动做质量工程，也研究 Coding Agent。",
     heroResumeCta: "下载简历",
     heroGithubCta: "GitHub",
@@ -43,6 +41,7 @@ export const translations = {
 
     // Hero Interactive Workbench
     wbTitle: "发布演示",
+    wbLead: "补上缺失的字段，调一调接口延迟，看看能否通过发布检查。",
     wbStage1Title: "契约校验",
     wbStage2Title: "CI 门禁",
     wbStage3Title: "发布",
@@ -51,10 +50,10 @@ export const translations = {
 
     // About
     aboutHeading: "关于我",
-    aboutLead: "从高并发质量底盘出发，走向端到端全栈交付与 AI 工程落地。",
-    aboutBody1: "过去五年多在字节跳动持续打磨接口自动化框架、CI 发布前质量门禁与线上稳定性巡检体系。长期面对复杂发布链路，让我习惯在系统设计阶段就兼顾边界条件、可观测性与长期可维护性。",
+    aboutLead: "我是全栈与质量工程师，也研究 AI 工具。",
+    aboutBody1: "在字节跳动的五年多里，我做过接口自动化框架、CI 发布前检查和线上稳定性巡检。设计系统时，我会先想清楚边界条件、怎样追踪问题，以及以后如何维护。",
     aboutFocusTitle: "当前关注方向",
-    aboutFocusBody: "Coding Agent 运行时与权限边界、LLM 自动化回归评测基线，以及低延迟极简前端交互工艺。",
+    aboutFocusBody: "我在研究如何限制 Coding Agent 的操作权限、为大模型建立可重复的回归测试，以及怎样让前端交互更快、更简洁。",
 
     // Projects
     projectsHeading: "精选项目与开源",
@@ -78,8 +77,8 @@ export const translations = {
     projectsBreadcrumb: "项目",
 
     // Tech Stack
-    stackHeading: "技术栈与能力矩阵",
-    stackLead: "围绕 Web 全栈交付、后端自动化与 AI 可观测工程持续深耕。",
+    stackHeading: "技术栈",
+    stackLead: "选一个方向，看看我常用的工具和对应的项目。",
     stackAll: "全部",
     stackFrontend: "前端与界面",
     stackBackend: "后端与数据",
@@ -88,7 +87,7 @@ export const translations = {
 
     // Experience
     experienceHeading: "职业与教育经历",
-    experienceLead: "五年多大型互联网工程实战，以及信息安全与通信工程学科背景。",
+    experienceLead: "在南京读信息安全，在北京读电子与通信工程，毕业后做质量工程。",
     expCoordLinkTitle: "在「人生坐标」中查看地标",
 
     // Blog
@@ -285,8 +284,6 @@ export const translations = {
 
     // Hero
     heroName: "Chen Xiaoyou",
-    heroHeadline: "Catch failures\nbefore release.",
-    heroRole: "Full-Stack & Quality Engineer",
     heroLead: "I work on quality engineering at ByteDance and study coding agents.",
     heroResumeCta: "Resume PDF",
     heroGithubCta: "GitHub",
@@ -296,6 +293,7 @@ export const translations = {
 
     // Hero Interactive Workbench
     wbTitle: "Release demo",
+    wbLead: "Fix a missing field or adjust latency to see what passes the release gate.",
     wbStage1Title: "Contract",
     wbStage2Title: "CI gate",
     wbStage3Title: "Release",
@@ -304,10 +302,10 @@ export const translations = {
 
     // About
     aboutHeading: "About",
-    aboutLead: "Rooted in high-scale quality engineering, delivering end-to-end web and AI products.",
-    aboutBody1: "Over the past five years at ByteDance, I have built API regression frameworks, enforceable CI quality gates, and production reliability patrols. Working close to release risk taught me to design for edge cases, observability, and maintainability from day one.",
+    aboutLead: "I’m a full-stack and quality engineer exploring AI tools.",
+    aboutBody1: "At ByteDance, I’ve spent over five years building API test frameworks, CI release checks, and production monitoring tools. I design for edge cases and think about how the next engineer will trace and fix problems.",
     aboutFocusTitle: "Current focus",
-    aboutFocusBody: "Coding Agent runtimes and permission boundaries, automated LLM regression baselines, and low-latency minimalist web craft.",
+    aboutFocusBody: "I’m exploring how to limit what coding agents can do, build repeatable regression tests for language models, and make interfaces simpler and faster.",
 
     // Projects
     projectsHeading: "Selected projects",
@@ -332,7 +330,7 @@ export const translations = {
 
     // Tech Stack
     stackHeading: "Tech stack",
-    stackLead: "Tools I rely on daily across web delivery, backend automation, and AI observability.",
+    stackLead: "Choose an area to see the tools I use and where I use them.",
     stackAll: "All",
     stackFrontend: "Frontend & UI",
     stackBackend: "Backend & Data",
@@ -341,7 +339,7 @@ export const translations = {
 
     // Experience
     experienceHeading: "Experience & education",
-    experienceLead: "Five years of engineering in production alongside degrees in communications and information security.",
+    experienceLead: "I studied information security in Nanjing and communications in Beijing before working in quality engineering.",
     expCoordLinkTitle: "View landmark in The Coordinates of Life",
 
     // Blog

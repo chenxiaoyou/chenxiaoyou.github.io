@@ -31,10 +31,11 @@ const stages = [t.wbStage1Title, t.wbStage2Title, t.wbStage3Title];
   aria-labelledby="wb-heading"
 >
   <h2 id="wb-heading" class="section-heading">{t.wbTitle}</h2>
-  <p class="text-body text-ink-muted">{t.heroHeadline.replace("\n", zh ? "" : " ")}</p>
+  <p class="text-body text-ink-muted">{t.wbLead}</p>
   <div class="pipeline">
     <HeroParticles {lang} />
     <img src="/assets/gate.webp" class="glass-gate" alt="" loading="lazy" />
+    <img class="release-plane" src="/assets/coordinates/book-plane.webp" alt="" width="60" height="40" loading="lazy" />
     <div class="stages">
       {stages.map((title, idx) => (
         <button type="button" aria-pressed={idx === 1} data-wb-stage={idx + 1} disabled>{title}</button>

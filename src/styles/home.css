@@ -57,21 +57,100 @@ html[data-theme="dark"] {
   background:
     radial-gradient(ellipse 75% 14% at 0 45%, var(--glow), transparent),
     radial-gradient(ellipse 75% 20% at 100% 60%, var(--sky), transparent),
-    radial-gradient(ellipse 95% 19% at 0 79%, var(--sky), transparent);
+    radial-gradient(ellipse 95% 18% at 0 78%, var(--sky), transparent),
+    radial-gradient(ellipse 80% 12% at 100% 91%, var(--glow), transparent);
 }
 .illustrated-home .precision-card {
   background-color: color-mix(in srgb, var(--surface) 85%, transparent);
 }
-.illustrated-home .home-cases a:hover { color: var(--accent); }
-.illustrated-home #about > .grid { column-gap: clamp(24px, 5vw, 72px); }
-.illustrated-home #about ul { align-items: center; }
-.illustrated-home .pipeline {
+
+/* The paper plane lands on the book that opens the city gallery. */
+.illustrated-home :is(#about, #stack, #experience, #release-demo) {
+  padding-block: clamp(32px, 4vw, 64px);
+}
+.illustrated-home #about {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: clamp(20px, 4vw, 64px);
+}
+.about-copy p { line-height: 1.85; text-wrap: pretty; }
+.about-copy p:lang(zh) { text-wrap: balance; }
+.about-copy .about-intro {
+  margin-block: 12px;
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  font-weight: 550;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.about-copy h3 { margin-block: 20px 4px; }
+.about-copy ul { margin-top: 12px; }
+.about-copy a, .about-book > a:last-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.about-book {
+  text-align: center;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+}
+.book-link { display: block; border-radius: var(--radius-lg); }
+.book-link img, .journey-heading img {
+  width: 100%;
+  height: auto;
+}
+.book-link span {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  padding-block: 8px;
+  color: var(--accent);
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.about-book a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .25em; }
+@media (prefers-reduced-motion: no-preference) {
+  .book-link img { transition: transform var(--dur-med) var(--ease-out); }
+  .book-link:is(:hover, :focus-visible) img { transform: translateY(-5px) rotate(-1deg); }
+}
+.journey-heading {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 24px;
+}
+.illustrated-home .exp-timeline article h3 { font-size: 1.125rem; }
+.illustrated-home #experience .exp-logo-badge { border-radius: 50%; }
+#release-demo .pipeline {
   margin-inline: calc(50% - 50cqi);
   background: transparent;
 }
+.illustrated-home .workbench > p { margin-top: 8px; }
+.illustrated-home .workbench-controls :is(select, button) { border-radius: 12px; }
+.release-plane {
+  position: absolute;
+  left: 88%;
+  top: 50%;
+  width: clamp(34px, 5vw, 66px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+}
+.workbench[data-phase="passed"] .release-plane { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .illustrated-home #about a img { transition: transform var(--dur-med) var(--ease-out); }
-  .illustrated-home #about a:is(:hover, :focus-visible) img { transform: translate(4px, -3px); }
+  .workbench[data-phase="passed"]:has(#hero-motion:not([data-paused])) .release-plane {
+    animation: release-flight .65s var(--ease-out);
+  }
+  @keyframes release-flight {
+    from { left: var(--gate); opacity: 0; }
+    50% { top: 55%; }
+  }
+}
+@media (max-width: 767px) {
+  .illustrated-home #about, .journey-heading { grid-template-columns: 1fr; }
+  .about-book { max-width: 420px; margin-inline: auto; }
+  .journey-heading { gap: 12px; }
 }
 .illustrated-home .site-nav .brand-badge { width: 30px; height: 30px; }
 .illustrated-home .site-nav .util-btn,
@@ -252,7 +331,7 @@ html[data-theme="dark"] {
   height: 100%;
   object-fit: cover;
   object-position: right bottom;
-  mask-image: linear-gradient(transparent, black 22%);
+  mask-image: linear-gradient(transparent, rgb(0 0 0 / 68%) 15%, black 32%);
 }
 .night-window .site-container {
   max-width: 1440px;
