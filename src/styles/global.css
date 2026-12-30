@@ -880,23 +880,10 @@ a.precision-card--interactive:active {
   z-index: 2;
 }
 
-/* Below-the-fold rendering optimization (calibrated per section to prevent anchor jump drift) */
+/* Defer expanded content while keeping the summary and its anchor in the layout. */
 .cv-section {
   content-visibility: auto;
-  contain-intrinsic-size: auto 480px;
-}
-
-/* Anchor offsets need the actual heights of the preceding sections. */
-.cv-section:has(~ .cv-section:target) {
-  content-visibility: visible;
-}
-
-#stack.cv-section {
   contain-intrinsic-size: auto 460px;
-}
-
-#experience.cv-section {
-  contain-intrinsic-size: auto 680px;
 }
 
 #blog.cv-section {

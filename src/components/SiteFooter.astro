@@ -2,8 +2,7 @@
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
 import { SITE_META } from "@/lib/site-data";
-import { Image } from "astro:assets";
-import nightWindow from "@/assets/home/footer.webp";
+import HomePainting from "./HomePainting.astro";
 
 export interface Props {
   lang?: Lang;
@@ -15,18 +14,7 @@ const t = translations[lang];
 ---
 
 <footer class={home ? "night-window" : "border-t border-line bg-bg-elevated mt-4"}>
-  {home && (
-    <Image
-      src={nightWindow}
-      alt=""
-      class="window-art"
-      widths={[1080, nightWindow.width]}
-      sizes="(max-width: 767px) 151vw, 100vw"
-      quality={88}
-      loading="lazy"
-      fetchpriority="low"
-    />
-  )}
+  {home && <HomePainting scene="lake" />}
   <div class="site-container py-3">
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <span class="inline-flex items-center gap-3 whitespace-nowrap">
@@ -67,6 +55,10 @@ const t = translations[lang];
         <a href={localizePath("/lab/", lang)} class="footer-link no-underline transition-colors duration-150">
           {lang === "zh" ? "实验室" : "Lab"}
         </a>
+        {home && <>
+          <a class="footer-link" href={SITE_META.githubUrl}>GitHub</a>
+          <a class="footer-link" href={`mailto:${SITE_META.email}`}>{lang === "zh" ? "邮箱" : "Email"}</a>
+        </>}
         <a
           href="#top"
           class="footer-link no-underline transition-colors duration-150"

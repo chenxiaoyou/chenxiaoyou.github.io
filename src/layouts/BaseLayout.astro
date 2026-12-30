@@ -460,7 +460,7 @@ const t = translations[lang];
         }
       });
 
-      const desktopMenu = document.body.classList.contains("illustrated-home") ? 864 : 1024;
+      const desktopMenu = document.body.classList.contains("illustrated-home") ? 768 : 1024;
       window.matchMedia?.(`(min-width: ${desktopMenu}px)`)?.addEventListener?.("change", (event) => {
         if (event.matches && isMenuOpen()) setMenuOpen(false, false);
       });

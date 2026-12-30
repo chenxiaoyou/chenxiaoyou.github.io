@@ -1,7 +1,6 @@
 ---
-import { Image } from "astro:assets";
-import storyBook from "@/assets/home/storybook.webp";
-import journey from "@/assets/home/journey.webp";
+import HomePainting from "@/components/HomePainting.astro";
+import Download from "feather-icons/dist/icons/download.svg";
 import homeCss from "@/styles/home.css?inline";
 import BlogTitle from "@/components/BlogTitle.astro";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
@@ -72,6 +71,7 @@ const enById = lang === "en" ? await getBlogTranslations() : undefined;
 const latestPosts = (await getCollection("blog"))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 3);
+const postScenes = ["study", "canal", "book"] as const;
 
 const canonicalUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
 const jsonLd = {
@@ -157,6 +157,8 @@ const jsonLd = {
     </div>
   </section>
 
+  <ProjectsSection lang={lang} />
+
   <section id="blog" class="home-writing" aria-labelledby="blog-heading">
     <div class="flex items-center justify-between gap-3">
       <h2 id="blog-heading">{zh ? "最新文章" : t.blogHeading}</h2>
@@ -165,28 +167,28 @@ const jsonLd = {
         <ArrowUpRight width="20" height="20" aria-hidden="true" />
       </a>
     </div>
-    {latestPosts.map((post) => {
+    {latestPosts.map((post, index) => {
       const minutes = articleMetrics(enById?.get(post.id)?.body ?? post.body).readTime;
       const meta = `${post.data.category} · ${formatDate(post.data.pubDate)} · ${minutes} ${t.blogReadTimeSuffix}`;
       return (
         <a class="blog-row" href={localizePath(`/blog/${post.id}/`, lang)} title={meta}>
-          <span style={`view-transition-name: post-${post.id}`}>
+          <HomePainting scene={postScenes[index]} />
+          <span class="post-copy" style={`view-transition-name: post-${post.id}`}>
             <BlogTitle text={zh ? post.data.title : post.data.titleEn} />
+            <time aria-hidden="true">{formatDate(post.data.pubDate)}</time>
+            <span class="sr-only">{meta}</span>
           </span>
-          <span class="sr-only">{meta}</span>
           <ArrowUpRight width="22" height="22" aria-hidden="true" />
         </a>
       );
     })}
   </section>
 
-  <ProjectsSection lang={lang} />
-
   <nav class="home-cases site-container py-6 lg:py-8" aria-labelledby="cases-heading">
-    <h2 id="cases-heading" class="mb-4 section-heading">{zh ? "案例与实验" : "Case studies & experiments"}</h2>
-    <div class="grid sm:grid-cols-2 gap-x-8 border-b border-line">
+    <h2 id="cases-heading" class="mb-2 section-heading">{zh ? "案例与实验" : "Case studies & experiments"}</h2>
+    <div class:list={["grid sm:grid-cols-2 gap-x-4 border-b border-line", zh ? "md:grid-cols-4" : "lg:grid-cols-4"]}>
       {highlights.map(({ icon: Icon, title, href, question }) => (
-        <a class="py-4 space-y-2 border-t border-line no-underline" href={localizePath(href, lang)}>
+        <a class="py-3 space-y-1 border-t border-line no-underline" href={localizePath(href, lang)}>
           <div class="flex items-center gap-2">
             <Icon class="text-accent shrink-0" width="18" height="18" aria-hidden="true" />
             <strong class="font-semibold">{title}</strong>
@@ -202,6 +204,16 @@ const jsonLd = {
     <div class="about-copy">
       <h2 id="about-heading" class="section-heading">{t.aboutHeading}</h2>
       <p class="about-intro">{t.aboutLead}</p>
+      <div class="about-actions">
+        <a href={localizePath("/coordinates/", lang)}>{t.navCoordinates} <ArrowUpRight width="16" height="16" aria-hidden="true" /></a>
+        <a href={SITE_META.resumePdf} download><Download width="16" height="16" aria-hidden="true" />{t.heroResumeCta}</a>
+      </div>
+    </div>
+    <a class="book-link" href={localizePath("/coordinates/", lang)} aria-label={t.coordHeading}>
+      <HomePainting scene="desk" />
+    </a>
+    <details class="about-more">
+      <summary>{zh ? "更多关于我" : "More about me"}</summary>
       <p class="text-body text-ink-muted">{t.aboutBody1}</p>
       <h3 class="text-body font-semibold">{t.aboutFocusTitle}</h3>
       <p class="text-body text-ink-muted">{t.aboutFocusBody}</p>
@@ -218,48 +230,28 @@ const jsonLd = {
             <ArrowUpRight width="16" height="16" aria-hidden="true" />
           </a>
         </li>
+        <li>
+          <a href={localizePath("/coordinates/film/#making-of", lang)}>{zh ? "短片幕后" : "Making of the film"} <ArrowUpRight width="16" height="16" aria-hidden="true" /></a>
+        </li>
       </ul>
-    </div>
-    <div class="about-book">
-      <a class="book-link" href={localizePath("/coordinates/", lang)}>
-        <Image
-          src={storyBook}
-          alt=""
-          widths={[480, 720, 960]}
-          sizes="(max-width: 767px) min(100vw - 36px, 420px), (max-width: 1080px) 42vw, 450px"
-          loading="lazy"
-          fetchpriority="low"
-          quality={86}
-        />
-        <span>{t.coordHeading} <ArrowUpRight width="18" height="18" aria-hidden="true" /></span>
-      </a>
-      <a class="text-meta text-ink-muted hover:underline" href={localizePath("/coordinates/film/#making-of", lang)}>{lang === "zh" ? "短片幕后" : "Making of the film"}</a>
-    </div>
+    </details>
   </section>
 
   <TechStackSection lang={lang} />
 
-  <section id="experience" class="cv-section site-container py-6 lg:py-8" aria-labelledby="experience-heading">
-    <div class="journey-heading">
-      <div class="space-y-2">
-        <h2 id="experience-heading" class="section-heading">
-          {t.experienceHeading}
-        </h2>
-        <p class="text-body max-w-2xl text-ink-muted text-balance">
-          {t.experienceLead}
-        </p>
-      </div>
-      <Image
-        src={journey}
-        alt=""
-        widths={[540, 840, 1080]}
-        sizes="(max-width: 767px) 94vw, (max-width: 1080px) 48vw, 520px"
-        loading="lazy"
-        fetchpriority="low"
-        quality={86}
-      />
-    </div>
-
+  <section id="experience" class="site-container" aria-labelledby="experience-heading">
+    <h2 id="experience-heading" class="section-heading">{t.experienceHeading}</h2>
+    <details class="journey">
+      <summary>
+        <span class="journey-stops">
+          {experience.map((item) => (
+            <span><span class="tabular">{zh ? item.periodZh : item.periodEn}</span>{item.org}</span>
+          ))}
+          <span class="text-accent">{zh ? "查看经历详情" : "Experience details"}</span>
+        </span>
+        <HomePainting scene="skyline" />
+      </summary>
+      <p class="text-body max-w-2xl text-ink-muted text-balance">{t.experienceLead}</p>
     <div class="exp-timeline mt-6 relative pl-6 sm:pl-8 border-l border-line">
       <span class="exp-timeline__beam" data-timeline-beam aria-hidden="true"></span>
       {experience.map((item) => (
@@ -344,6 +336,7 @@ const jsonLd = {
         </article>
       ))}
     </div>
+    </details>
   </section>
 
   <HeroWorkbench lang={lang} />
@@ -392,6 +385,14 @@ const jsonLd = {
         setActiveSection(null);
         return;
       }
+      // A short, collapsed section near the footer may never reach the header.
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) {
+        const target = document.querySelector("#stack:target, #experience:target");
+        if (target && target.getBoundingClientRect().top >= 0) {
+          setActiveSection(target.id);
+          return;
+        }
+      }
       let activeId: string | null = null;
       for (const sec of sections) {
         if (sec.getBoundingClientRect().top > 128) break;
@@ -408,6 +409,8 @@ const jsonLd = {
     updateSpy();
     window.addEventListener("scroll", scheduleSpy, { passive: true });
     window.addEventListener("resize", scheduleSpy, { passive: true });
+    window.addEventListener("hashchange", scheduleSpy);
+    document.addEventListener("toggle", scheduleSpy, true);
   }
 
   // Segmented Control sliding thumb (supports both radio labels & aria-pressed buttons)
@@ -425,6 +428,7 @@ const jsonLd = {
       group.dataset.thumbReady = "true";
     };
     syncThumb();
+    group.closest("details")?.addEventListener("toggle", syncThumb);
     group.addEventListener("change", syncThumb);
     group.addEventListener("click", () => window.requestAnimationFrame(syncThumb));
     const mo = new MutationObserver(syncThumb);

@@ -1,6 +1,7 @@
 ---
 import TechnicalText from "@/components/TechnicalText.astro";
 import ProjectStack from "@/components/ProjectStack.astro";
+import AgentLayers from "@/components/AgentLayers.astro";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
 import { FEATURED_PROJECTS, PROJECTS, type ProjectItem } from "@/lib/site-data";
@@ -44,17 +45,29 @@ const spotlightCards = [
   aria-labelledby="projects-heading"
 >
   <div class="home-featured">
-    <div class="site-container">
-      <h2 id="projects-heading">{t.projectsHeading}</h2>
-      {PROJECTS.slice(0, 3).map((project) => (
+    <AgentLayers lang={lang} nodes={getProjectNodes(spotlightPrimary)} notes={getProjectNodeNotes(spotlightPrimary)} home>
+      <div class="project-intro">
+        <h2 id="projects-heading">{t.projectsHeading}</h2>
+        <h3 id="mewcode-title"><a href={localizePath(`/projects/${spotlightPrimary.slug}/`, lang)}>{getProjectName(spotlightPrimary)}</a></h3>
+        <p>{getProjectRole(spotlightPrimary)}</p>
+        <a href={localizePath("/blog/agent-tool-approval/", lang)}>
+          {lang === "zh" ? "阅读源码拆解" : "Read the code walkthrough"}
+          <ArrowUpRight width="16" height="16" aria-hidden="true" />
+        </a>
+      </div>
+    </AgentLayers>
+    <div class="project-shortcuts">
+      {secondaryProjects.slice(0, 2).map((project) => (
         <a href={localizePath(`/projects/${project.slug}/`, lang)}>
           {project.name}
-          <ArrowUpRight width="21" height="21" aria-hidden="true" />
+          <ArrowUpRight width="16" height="16" aria-hidden="true" />
         </a>
       ))}
     </div>
   </div>
 
+  <details class="more-projects space-y-4">
+    <summary>{lang === "zh" ? "全部项目与筛选" : "All projects and filters"}</summary>
   <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
     <p class="text-body max-w-2xl text-ink-muted text-balance">
       {t.projectsLead}
@@ -278,6 +291,7 @@ const spotlightCards = [
       );
     })}
   </div>
+  </details>
 </section>
 
 <style>

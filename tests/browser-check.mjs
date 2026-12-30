@@ -30,20 +30,55 @@ await withBrowserPreview(4324, async (browser, origin) => {
   const switchLanguage = (path) => follow("#site-nav [data-lang-toggle]", path);
   const openCases = () => page.$$eval("[data-gate-case][open]", (rows) => rows.map((row) => row.dataset.gateCase));
 
+  for (const width of [320, 390, 720, 768, 1024, 1440]) {
+    await page.setViewport({ width, height: 844 });
+    for (const color of ["light", "dark"]) {
+      await page.emulateMediaFeatures([
+        { name: "prefers-color-scheme", value: color },
+        { name: "prefers-reduced-motion", value: "reduce" },
+      ]);
+      for (const path of ["/", "/en/"]) {
+        await load(path);
+        await page.evaluate(() => document.fonts.ready);
+        await assertNoHorizontalOverflow();
+        const scene = width < 720 ? "phone-" : width >= 1060 ? "wide-" : "";
+        const paintings = await page.evaluate(() => performance.getEntriesByType("resource")
+          .map(({ name }) => new URL(name).pathname.split("/").pop())
+          .filter((name) => name.startsWith("hero-") && name.endsWith(".webp")));
+        assert.deepEqual(paintings.map((name) => name.split(".")[0]),
+          [`hero-${scene}${color === "dark" ? "night" : "day"}`], `${path} ${width}px ${color}`);
+        const aligned = await page.$eval("#agent-model", (el) => {
+          const model = el.querySelector(".model").getBoundingClientRect();
+          const controls = el.querySelector(".detail").getBoundingClientRect();
+          return controls.left >= model.right;
+        });
+        assert.equal(aligned, width >= 720, `Project layout at ${width}px`);
+      }
+    }
+  }
+  await page.setViewport({ width: 390, height: 844 });
   await load("/");
   assert.match(await page.$eval(".hero-byline", (el) => el.textContent), /码农辰小右的自留地/);
   await assertNoHorizontalOverflow();
   const waitForPainting = (scene) => page.waitForFunction((name) =>
     getComputedStyle(document.querySelector(".home-hero")).backgroundImage.includes(name), {}, scene);
   await waitForPainting("hero-phone-night");
-  const projectPainting = () => page.$eval("#projects .home-featured", (el) =>
-    getComputedStyle(el).backgroundImage);
-  assert.match(await projectPainting(), /projects-phone-night/);
+  const deskPainting = () => page.$$eval(".book-link img", (images) =>
+    images.filter((image) => image.checkVisibility()).map((image) => image.className));
+  assert.deepEqual(await deskPainting(), ["painting-night"]);
   await page.click("[data-theme-toggle]");
   await waitForPainting("hero-phone-day");
-  assert.match(await projectPainting(), /projects-phone-day/);
+  assert.deepEqual(await deskPainting(), ["painting-day"]);
   await page.click("[data-theme-toggle]");
   await waitForPainting("hero-phone-night");
+  await page.click("#layer-1 .deny");
+  assert.match(await page.$eval("#agent-model [role=status]", (el) => el.textContent), /拦截/);
+  await page.click("#layer-1 .btn-primary");
+  assert.match(await page.$eval("#agent-model [role=status]", (el) => el.textContent), /README/);
+  await page.click('[aria-controls="layer-2"]');
+  await page.waitForSelector("#layer-2", { visible: true });
+  await page.click("[data-reset]");
+  await page.waitForSelector("#layer-1", { visible: true });
   await follow(".hero-blog", "/blog/");
   await load("/");
   for (const selector of ["#cases-heading", "#about", "#projects", "#stack", "#experience", "#release-demo"]) {
@@ -56,15 +91,16 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await follow(".home-featured a", "/projects/mewcode/");
   await load("/#about");
   await page.waitForSelector("#about:target", { visible: true });
-  await page.$eval(".book-link img", (book) => {
+  await page.$eval(".book-link .painting-night", (book) => {
     book.scrollIntoView({ behavior: "instant", block: "center" });
     return book.decode();
   });
-  await page.click(".book-link img");
+  await page.click(".book-link .painting-night");
   await page.waitForFunction(() => location.pathname === "/coordinates/" &&
     document.querySelector(".paper-scene:not([hidden])")?.naturalWidth > 0);
   await load("/");
   await page.$eval("[data-workbench]", (el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.click(".gate-demo summary");
   await page.waitForSelector("#hero-motion[hidden][aria-label]");
   await setMotion("no-preference");
   await page.waitForSelector("#hero-motion", { visible: true });
@@ -119,7 +155,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.setViewport({ width: 320, height: 790 });
   for (const path of ["/#stack", "/en/#stack", "/#experience"]) {
     await load(path);
-    if (path.endsWith("#stack")) await page.$eval(".book-link img", (book) => book.decode());
+    if (path.endsWith("#stack")) await page.$eval(".book-link .painting-night", (book) => book.decode());
     await page.waitForFunction(() => {
       const top = document.querySelector(":target")?.getBoundingClientRect().top;
       const header = document.querySelector("#site-nav").getBoundingClientRect();
@@ -127,6 +163,8 @@ await withBrowserPreview(4324, async (browser, origin) => {
     });
     await assertNoHorizontalOverflow();
     await page.evaluate(() => document.fonts.ready);
+    await page.click(".journey summary");
+    await assertNoHorizontalOverflow();
     assert.ok(await page.$$eval("#experience article", (cards) => {
       const center = (el) => {
         const rect = el.getBoundingClientRect();
@@ -142,7 +180,13 @@ await withBrowserPreview(4324, async (browser, origin) => {
     }), path);
   }
   await page.setViewport({ width: 768, height: 850 });
+  await load("/en/");
+  await load("/#experience");
+  await page.waitForSelector('[data-nav-section="experience"][aria-current="location"]');
+  await page.click('[data-nav-section="stack"]');
+  await page.waitForSelector('[data-nav-section="stack"][aria-current="location"]');
   await load("/en/#stack");
+  await page.click(".stack-details summary");
   for (const group of ["frontend", "backend", "ai-quality", "all"]) {
     await page.click(`label:has(input[name="stack-filter"][value="${group}"])`);
     const columns = await page.$$eval(".stack-card", (cards) =>
@@ -150,6 +194,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
     assert.deepEqual(columns, group === "all" ? ["frontend", "backend", "ai-quality"] : [group]);
   }
   await page.$eval("#projects", (el) => el.scrollIntoView({ behavior: "instant" }));
+  await page.click(".more-projects summary");
   await page.evaluate(() => document.fonts.ready);
   await assertNoHorizontalOverflow();
   assert.ok(await page.$$eval(".project-secondary", (cards) => {
