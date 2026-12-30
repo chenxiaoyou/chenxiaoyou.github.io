@@ -205,12 +205,15 @@ await withBrowserPreview(4324, async (browser, origin) => {
         Math.abs(flowTop(card) - flowTop(cards[0])) < 1;
     });
   }), "Keep tablet project names on one line and flow rows aligned");
-  await page.click('label:has(input[name="projects-filter"][value="quality"])');
-  assert.deepEqual(await page.$$eval(".project-secondary .case-link", (links) =>
-    links.filter((link) => link.offsetWidth).map((link) => link.pathname)
-  ), ["/en/projects/ai-eval-practice/"]);
-  await page.click('label:has(input[name="projects-filter"][value="all"])');
-  await follow(".project-secondary--api", "/en/projects/api-auto-test/");
+  for (const category of ["fullstack", "quality", "all"]) {
+    await page.click(`label:has(input[name="projects-filter"][value="${category}"])`);
+    const visible = await page.$$eval(".more-projects article h3 a, .more-projects .case-link", (links) =>
+      links.filter((link) => link.offsetWidth).map((link) => link.pathname));
+    assert.equal(new Set(visible).size, visible.length);
+    assert.equal(visible.length, category === "all" ? 4 : 2);
+    if (category === "quality") assert.deepEqual(visible, ["/en/projects/api-auto-test/", "/en/projects/ai-eval-practice/"]);
+  }
+  await follow('.project-secondary .case-link[href="/en/projects/api-auto-test/"]', "/en/projects/api-auto-test/");
 
   await page.setViewport({ width: 1280, height: 760 });
   await load("/en/#blog");

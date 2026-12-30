@@ -4,7 +4,7 @@ import ProjectStack from "@/components/ProjectStack.astro";
 import AgentLayers from "@/components/AgentLayers.astro";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
-import { FEATURED_PROJECTS, PROJECTS, type ProjectItem } from "@/lib/site-data";
+import { FEATURED_PROJECTS, PROJECTS, localizeProject } from "@/lib/site-data";
 import { fetchRepoStats, type RepoStats } from "@/lib/github-stats";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
@@ -22,21 +22,8 @@ const repoStatsMap = new Map<string, RepoStats | null>(
   )
 );
 
-const { fullstack: spotlightPrimary, quality: spotlightQuality } = FEATURED_PROJECTS;
-const secondaryProjects = PROJECTS.filter((project) => project !== spotlightPrimary);
-
-const getProjectName = (p: ProjectItem) => (lang === "en" && p.nameEn ? p.nameEn : p.name);
-const getProjectRole = (p: ProjectItem) => (lang === "zh" ? p.roleZh : p.roleEn);
-const getProjectStatus = (p: ProjectItem) => (lang === "zh" ? p.statusZh : p.statusEn);
-const getProjectSummary = (p: ProjectItem) => (lang === "zh" ? p.summaryZh : p.summaryEn);
-const getProjectDetail = (p: ProjectItem) => (lang === "zh" ? p.detailZh : p.detailEn);
-const getProjectNodes = (p: ProjectItem) => (lang === "zh" ? p.nodesZh : p.nodesEn);
-const getProjectNodeNotes = (p: ProjectItem) => (lang === "zh" ? p.nodeNotesZh : p.nodeNotesEn);
-
-const spotlightCards = [
-  { project: spotlightPrimary, variant: "primary" as const },
-  { project: spotlightQuality, variant: "quality" as const },
-];
+const primary = localizeProject(FEATURED_PROJECTS.fullstack, lang);
+const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJECTS.fullstack);
 ---
 
 <section
@@ -45,11 +32,11 @@ const spotlightCards = [
   aria-labelledby="projects-heading"
 >
   <div class="home-featured">
-    <AgentLayers lang={lang} nodes={getProjectNodes(spotlightPrimary)} notes={getProjectNodeNotes(spotlightPrimary)} home>
+    <AgentLayers lang={lang} nodes={primary.nodes} notes={primary.nodeNotes} home>
       <div class="project-intro">
         <h2 id="projects-heading">{t.projectsHeading}</h2>
-        <h3 id="mewcode-title"><a href={localizePath(`/projects/${spotlightPrimary.slug}/`, lang)}>{getProjectName(spotlightPrimary)}</a></h3>
-        <p>{getProjectRole(spotlightPrimary)}</p>
+        <h3 id="mewcode-title"><a href={localizePath(`/projects/${primary.slug}/`, lang)}>{primary.name}</a></h3>
+        <p>{primary.role}</p>
         <a href={localizePath("/blog/agent-tool-approval/", lang)}>
           {lang === "zh" ? "阅读源码拆解" : "Read the code walkthrough"}
           <ArrowUpRight width="16" height="16" aria-hidden="true" />
@@ -92,12 +79,12 @@ const spotlightCards = [
   </div>
 
   <!-- Spotlight Cards (switched via CSS :has()) -->
-  {spotlightCards.map(({ project, variant }) => {
-    const nodes = getProjectNodes(project);
-    const nodeNotes = getProjectNodeNotes(project);
+  {Object.values(FEATURED_PROJECTS).map((item) => {
+    const project = localizeProject(item, lang);
+    const { nodes, nodeNotes } = project;
     const radioName = `blueprint-${project.id}`;
     return (
-      <article class={`precision-card p-5 sm:p-6 project-spotlight project-spotlight--${variant}`}>
+      <article class={`precision-card p-5 sm:p-6 project-spotlight project-spotlight--${project.category}`}>
         <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
           <div class="lg:col-span-7 space-y-2.5">
             <div class="space-y-1">
@@ -106,23 +93,23 @@ const spotlightCards = [
                   <a
                     href={localizePath(`/projects/${project.slug}/`, lang)}
                     class="no-underline hover:underline text-ink"
-                    style={variant === "primary" ? `view-transition-name: project-${project.slug}` : undefined}
+                    style={item === FEATURED_PROJECTS.fullstack ? `view-transition-name: project-${project.slug}` : undefined}
                   >
-                    {getProjectName(project)}
+                    {project.name}
                   </a>
                 </h3>
                 <span class="font-mono-code text-meta text-ink-subtle">
-                  {getProjectStatus(project)}
+                  {project.status}
                 </span>
               </div>
-              <p class="font-mono-code text-meta text-accent">{getProjectRole(project)}</p>
+              <p class="font-mono-code text-meta text-accent">{project.role}</p>
             </div>
 
             <p class="text-body text-ink">
-              <TechnicalText text={getProjectSummary(project)} />
+              <TechnicalText text={project.summary} />
             </p>
             <p class="text-body text-ink-muted">
-              {getProjectDetail(project)}
+              {project.detail}
             </p>
 
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2">
@@ -191,7 +178,7 @@ const spotlightCards = [
                   <path d="M 150 24 L 150 50 L 50 50 L 50 76" class="bp-wire bp-wire--active bp-wire--2" />
                   <path d="M 50 76 L 150 76" class="bp-wire bp-wire--active bp-wire--3" />
                 </svg>
-                <div class="relative z-10 grid grid-cols-2 gap-2" role="radiogroup" aria-label={getProjectName(project)}>
+                <div class="relative z-10 grid grid-cols-2 gap-2" role="radiogroup" aria-label={project.name}>
                   {nodes.map((node, idx) => (
                     <label class="blueprint-node text-left px-3 py-2 rounded-[8px] border text-meta font-medium cursor-pointer transition-colors duration-150 flex items-center justify-between gap-2">
                       <input
@@ -228,19 +215,21 @@ const spotlightCards = [
 
   <!-- Secondary Project Cards -->
   <div class="projects-secondary-grid grid grid-cols-1 md:grid-cols-3 gap-4">
-    {secondaryProjects.map((project) => {
-      const nodes = getProjectNodes(project);
+    {secondaryProjects.map((item) => {
+      const project = localizeProject(item, lang);
+      const { nodes } = project;
       return (
         <article
-          class={`precision-card precision-card--interactive p-4 lg:p-5 grid gap-2.5 project-secondary project-secondary--${project.id}
+          class={`precision-card precision-card--interactive p-4 lg:p-5 grid gap-2.5 project-secondary
             sm:group-has-[.projects-all:not(:checked)]/projects:grid-cols-[minmax(0,1fr)_auto]
             md:group-has-[.projects-all:checked]/projects:row-span-5 md:group-has-[.projects-all:checked]/projects:grid-rows-subgrid`}
           data-cat={project.category}
+          data-spotlight={item === FEATURED_PROJECTS[item.category] ? "" : undefined}
         >
           <header class="col-span-full space-y-0.5">
             <div class="flex flex-wrap items-baseline justify-between gap-x-1.5">
               <h3 class="text-body font-semibold" style={`view-transition-name: project-${project.slug}`}>
-                {getProjectName(project)}
+                {project.name}
               </h3>
               {project.href ? (
                 <a
@@ -248,23 +237,23 @@ const spotlightCards = [
                   target="_blank"
                   rel="noopener noreferrer"
                   class="relative z-10 inline-flex items-center justify-center w-10 h-10 rounded-[8px] border border-line text-ink shrink-0 no-underline transition-colors duration-150"
-                  aria-label={`${getProjectName(project)} ${t.projectRepoCta}`}
+                  aria-label={`${project.name} ${t.projectRepoCta}`}
                   title={t.projectRepoCta}
                 >
                   <ArrowUpRight width="16" height="16" aria-hidden="true" />
                 </a>
               ) : (
                 <span class="font-mono-code text-xs text-ink-subtle">
-                  {getProjectStatus(project)}
+                  {project.status}
                 </span>
               )}
             </div>
 
-            <div class="text-meta font-mono-code text-accent text-balance">{getProjectRole(project)}</div>
+            <div class="text-meta font-mono-code text-accent text-balance">{project.role}</div>
           </header>
 
           <p class="col-span-full text-body text-ink-muted">
-            <TechnicalText text={getProjectSummary(project)} />
+            <TechnicalText text={project.summary} />
           </p>
 
           <div class="project-flow col-span-full py-2.5 border-y border-line font-mono-code text-meta text-ink-subtle flex flex-wrap content-start gap-x-1.5 gap-y-1">
@@ -281,7 +270,7 @@ const spotlightCards = [
           </div>
           <a
             href={localizePath(`/projects/${project.slug}/`, lang)}
-            aria-label={`${getProjectName(project)} · ${t.projectCaseStudyCta}`}
+            aria-label={`${project.name} · ${t.projectCaseStudyCta}`}
             class="case-link group inline-flex items-center justify-between gap-1 text-meta font-medium text-accent no-underline after:absolute after:inset-0 after:rounded-[var(--radius-lg)]"
           >
             <span>{t.projectCaseStudyCta}</span>
@@ -337,21 +326,18 @@ const spotlightCards = [
   .projects-section:has(input[name="projects-filter"][value="fullstack"]:checked) .project-secondary[data-cat="quality"] {
     display: none;
   }
-  .projects-section:has(input[name="projects-filter"][value="fullstack"]:checked) .projects-secondary-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
-  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-spotlight--primary {
+  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-spotlight--fullstack {
     display: none;
   }
   .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-spotlight--quality {
     display: block;
   }
   .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-secondary[data-cat="fullstack"],
-  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-secondary--api {
+  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .project-secondary[data-spotlight] {
     display: none;
   }
-  .projects-section:has(input[name="projects-filter"][value="quality"]:checked) .projects-secondary-grid {
+  .projects-section:has(.projects-all:not(:checked)) .projects-secondary-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 </style>

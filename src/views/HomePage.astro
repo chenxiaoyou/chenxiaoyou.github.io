@@ -413,15 +413,9 @@ const jsonLd = {
     document.addEventListener("toggle", scheduleSpy, true);
   }
 
-  // Segmented Control sliding thumb (supports both radio labels & aria-pressed buttons)
   document.querySelectorAll<HTMLElement>(".segmented-control").forEach((group) => {
-    const thumb = group.querySelector<HTMLElement>(".segmented-control__thumb");
-    if (!thumb) return;
     const syncThumb = () => {
-      const active =
-        group.querySelector<HTMLElement>(".segmented-control__item:has(input:checked)") ||
-        group.querySelector<HTMLElement>('.segmented-control__item[aria-pressed="true"]') ||
-        group.querySelector<HTMLElement>('.segmented-control__item[aria-selected="true"]');
+      const active = group.querySelector<HTMLElement>("input:checked")?.closest("label");
       if (!active || active.offsetWidth === 0) return;
       group.style.setProperty("--thumb-x", `${active.offsetLeft}px`);
       group.style.setProperty("--thumb-w", `${active.offsetWidth}px`);
@@ -430,11 +424,6 @@ const jsonLd = {
     syncThumb();
     group.closest("details")?.addEventListener("toggle", syncThumb);
     group.addEventListener("change", syncThumb);
-    group.addEventListener("click", () => window.requestAnimationFrame(syncThumb));
-    const mo = new MutationObserver(syncThumb);
-    group.querySelectorAll(".segmented-control__item").forEach((item) => {
-      mo.observe(item, { attributes: true, attributeFilter: ["aria-pressed", "aria-selected"] });
-    });
     window.addEventListener("resize", syncThumb, { passive: true });
   });
 

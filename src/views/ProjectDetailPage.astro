@@ -7,7 +7,7 @@ import ProjectExperiment from "@/components/ProjectExperiment.astro";
 import ProjectStack from "@/components/ProjectStack.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { fetchRepoStats } from "@/lib/github-stats";
-import { SITE_META, type ProjectItem } from "@/lib/site-data";
+import { SITE_META, localizeProject, type ProjectItem } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
 
@@ -29,16 +29,7 @@ const experiment = {
   "ai-eval-practice": "evaluation",
 } as const;
 const selectedExperiment = experiment[project.slug as keyof typeof experiment];
-const name = lang === "en" && project.nameEn ? project.nameEn : project.name;
-const role = lang === "zh" ? project.roleZh : project.roleEn;
-const status = lang === "zh" ? project.statusZh : project.statusEn;
-const summary = lang === "zh" ? project.summaryZh : project.summaryEn;
-const detail = lang === "zh" ? project.detailZh : project.detailEn;
-const problem = lang === "zh" ? project.problemZh : project.problemEn;
-const nodes = lang === "zh" ? project.nodesZh : project.nodesEn;
-const nodeNotes = lang === "zh" ? project.nodeNotesZh : project.nodeNotesEn;
-const tradeoffs = lang === "zh" ? project.tradeoffsZh : project.tradeoffsEn;
-const outcomes = lang === "zh" ? project.outcomesZh : project.outcomesEn;
+const { name, role, status, summary, detail, problem, nodes, nodeNotes, tradeoffs, outcomes } = localizeProject(project, lang);
 
 const stats = await fetchRepoStats(project.href);
 const ogImage = `/assets/og/project-${project.slug}-${lang}.png`;

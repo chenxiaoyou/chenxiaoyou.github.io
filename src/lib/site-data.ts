@@ -1,4 +1,4 @@
-import type { CoordinatesKey } from "@/lib/i18n";
+import type { CoordinatesKey, Lang } from "@/lib/i18n";
 
 export const SITE_META = {
   email: "chenxiaoyou19@gmail.com",
@@ -41,6 +41,22 @@ export type ProjectItem = {
   stack: readonly { label: string; icon?: string }[];
   href: string | null;
 };
+
+export function localizeProject(project: ProjectItem, lang: Lang) {
+  return {
+    ...project,
+    name: lang === "en" && project.nameEn ? project.nameEn : project.name,
+    role: lang === "zh" ? project.roleZh : project.roleEn,
+    status: lang === "zh" ? project.statusZh : project.statusEn,
+    summary: lang === "zh" ? project.summaryZh : project.summaryEn,
+    detail: lang === "zh" ? project.detailZh : project.detailEn,
+    problem: lang === "zh" ? project.problemZh : project.problemEn,
+    nodes: lang === "zh" ? project.nodesZh : project.nodesEn,
+    nodeNotes: lang === "zh" ? project.nodeNotesZh : project.nodeNotesEn,
+    tradeoffs: lang === "zh" ? project.tradeoffsZh : project.tradeoffsEn,
+    outcomes: lang === "zh" ? project.outcomesZh : project.outcomesEn,
+  };
+}
 
 export const PROJECTS: readonly ProjectItem[] = [
   {
