@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, parse, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,7 +12,7 @@ export function fingerprintCoordinateImages({ dir }) {
   const groups = new Map();
   for (const relative of readdirSync(root, { recursive: true }).sort()) {
     const file = relative.split(sep).join("/");
-    if (!/\.(?:avif|webp|jpg)$/.test(file)) continue;
+    if (file === "poster.jpg" || !/\.(?:avif|webp|jpg)$/.test(file)) continue;
     const { name } = parse(file);
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(file);
@@ -26,7 +26,10 @@ export function fingerprintCoordinateImages({ dir }) {
     for (const file of files) {
       const dest = join(output, folder, file);
       mkdirSync(dirname(dest), { recursive: true });
-      copyFileSync(join(root, file), dest);
+      // Keep published JPEG links (including the video sitemap) stable.
+      const source = join(root, file);
+      if (file.endsWith(".jpg") && (!file.includes("/") || file.startsWith("film/"))) copyFileSync(source, dest);
+      else renameSync(source, dest);
       versions.set(`/${base}/${file}`, `/${folder}/${file}`);
     }
   }
