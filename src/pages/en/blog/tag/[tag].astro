@@ -1,23 +1,10 @@
 ---
-import { getCollection } from "astro:content";
 import BlogTagPage from "@/views/BlogTagPage.astro";
-import { collectTagGroups } from "@/lib/tags";
+import { getBlogTagPaths } from "@/lib/blog";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog");
-  const groups = collectTagGroups(posts);
-  return groups.map((group) => ({
-    params: { tag: group.slug },
-    props: {
-      tag: group.tag,
-      slug: group.slug,
-      posts: group.posts,
-      allTags: groups,
-    },
-  }));
+  return getBlogTagPaths();
 }
-
-const { tag, slug, posts, allTags } = Astro.props;
 ---
 
-<BlogTagPage lang="en" tag={tag} slug={slug} posts={posts} allTags={allTags} />
+<BlogTagPage lang="en" {...Astro.props} />

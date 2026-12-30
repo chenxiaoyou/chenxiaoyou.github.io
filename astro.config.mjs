@@ -6,46 +6,25 @@ import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { fingerprintCoordinateImages } from "./scripts/coordinate-images.mjs";
-import { rehypeHeadingIds } from "@astrojs/markdown-remark";
+import { parseFrontmatter, rehypeHeadingIds } from "@astrojs/markdown-remark";
 import { transformerCodeAnnotations, transformerCodeMeta } from "./src/lib/shiki-transformers.mjs";
 import { rehypeArticleChrome, rehypeExplicitHeadings } from "./src/lib/rehype-article-chrome.mjs";
-
-const slugifyTag = (tag) =>
-  tag
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+import { collectTagGroups } from "./src/lib/tags.ts";
 
 const blogDir = fileURLToPath(new URL("./src/content/blog", import.meta.url));
-const blogLastMod = new Map();
-const tagCounts = new Map();
-const tagLastMod = new Map();
-let latestBlogLastMod = "";
-
-for (const file of readdirSync(blogDir)) {
-  if (!/\.(md|mdx)$/i.test(file)) continue;
-  const raw = readFileSync(join(blogDir, file), "utf8");
-  const updated = raw.match(/^updatedDate:\s*["']?([^"'\r\n]+)["']?/m)?.[1];
-  const pub = raw.match(/^pubDate:\s*["']?([^"'\r\n]+)["']?/m)?.[1];
-  const dateStr = updated || pub;
-  const iso = dateStr ? new Date(dateStr).toISOString() : "";
-  if (iso) {
-    blogLastMod.set(parse(file).name, iso);
-    if (iso > latestBlogLastMod) latestBlogLastMod = iso;
-  }
-  const tagsLine = raw.match(/^tags:\s*\[([^\]]*)\]/m)?.[1];
-  if (tagsLine) {
-    for (const part of tagsLine.split(",")) {
-      const cleaned = part.trim().replace(/^["']|["']$/g, "");
-      if (!cleaned) continue;
-      const slug = slugifyTag(cleaned);
-      if (!slug) continue;
-      tagCounts.set(slug, (tagCounts.get(slug) || 0) + 1);
-      if (iso && iso > (tagLastMod.get(slug) || "")) tagLastMod.set(slug, iso);
-    }
-  }
-}
+const posts = readdirSync(blogDir)
+  .filter((file) => /\.mdx?$/i.test(file))
+  .map((file) => ({
+    id: parse(file).name,
+    data: parseFrontmatter(readFileSync(join(blogDir, file), "utf8")).frontmatter,
+  }));
+const blogLastMod = new Map(posts.map(({ id, data }) => [
+  id, new Date(data.updatedDate ?? data.pubDate).toISOString(),
+]));
+const latestBlogLastMod = [...blogLastMod.values()].sort().at(-1);
+const tagLastMod = new Map(collectTagGroups(posts)
+  .filter((group) => group.posts.length > 1)
+  .map(({ slug, posts }) => [slug, posts.map((post) => blogLastMod.get(post.id)).sort().at(-1)]));
 
 export default defineConfig({
   site: "https://www.chenxiaoyou.com",
@@ -79,7 +58,7 @@ export default defineConfig({
         const tagMatch = page.match(/\/(?:en\/)?blog\/tag\/([^/]+)\/$/);
         if (tagMatch) {
           const slug = decodeURIComponent(tagMatch[1]);
-          return (tagCounts.get(slug) || 0) >= 2;
+          return tagLastMod.has(slug);
         }
         return true;
       },

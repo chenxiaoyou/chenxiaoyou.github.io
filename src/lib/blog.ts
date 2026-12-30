@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
+import { collectTagGroups } from "@/lib/tags";
 import { PROJECTS } from "@/lib/site-data";
 
 export function formatDate(date: Date) {
@@ -51,6 +52,32 @@ export async function getBlogPostPaths() {
         : [],
       prevPost: posts[index + 1] ?? null,
       nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+export async function getProjectPaths() {
+  const allPosts = await getCollection("blog");
+  return PROJECTS.map((project, index) => ({
+    params: { slug: project.slug },
+    props: {
+      project,
+      relatedPosts: project.relatedBlogSlugs
+        .map((id) => allPosts.find((p) => p.id === id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
+      prevProject: index > 0 ? PROJECTS[index - 1] : null,
+      nextProject: index < PROJECTS.length - 1 ? PROJECTS[index + 1] : null,
+    },
+  }));
+}
+
+export async function getBlogTagPaths() {
+  const groups = collectTagGroups(await getCollection("blog"));
+  return groups.map((group) => ({
+    params: { tag: group.slug },
+    props: {
+      ...group,
+      allTags: groups,
     },
   }));
 }

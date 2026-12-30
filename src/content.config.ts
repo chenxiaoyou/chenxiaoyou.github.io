@@ -18,7 +18,6 @@ const blog = defineCollection({
       zh: z.string(),
       en: z.string(),
     })).default([]),
-    featured: z.boolean().optional().default(false),
   }),
 });
 

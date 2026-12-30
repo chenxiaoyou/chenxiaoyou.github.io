@@ -1,9 +1,7 @@
 ---
-import BlogTitle from "@/components/BlogTitle.astro";
-import TechnicalText from "@/components/TechnicalText.astro";
+import BlogPostList from "@/components/BlogPostList.astro";
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
-import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
@@ -20,7 +18,6 @@ export interface Props {
 
 const { lang, tag, slug, posts, allTags } = Astro.props;
 const t = translations[lang];
-const enById = lang === "en" ? await getBlogTranslations() : undefined;
 
 const pageTitle = `#${tag} | ${t.pageTitleBlog}`;
 const pageDesc = `${t.blogTagDescPrefix} #${tag}`;
@@ -94,34 +91,7 @@ const jsonLd = {
       <p class="text-body max-w-2xl text-ink-muted">{pageDesc}</p>
     </header>
 
-    <div class="space-y-3">
-      {posts.map((post) => {
-        const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
-        const postDesc = lang === "zh" ? post.data.description : post.data.descriptionEn;
-        return (
-          <a
-            href={localizePath(`/blog/${post.id}/`, lang)}
-            class="precision-card precision-card--interactive block p-4 sm:px-5 no-underline group"
-          >
-            <div class="relative z-10 flex flex-col gap-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-meta max-[24rem]:flex-col max-[24rem]:items-start">
-                <span class="font-mono-code font-medium text-accent">{post.data.category}</span>
-                <span class="font-mono-code tabular text-ink-subtle">
-                  <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-                  <span aria-hidden="true"> · </span>
-                  <span>{articleMetrics(enById?.get(post.id)?.body ?? post.body).readTime}</span>{" "}
-                  <span>{t.blogReadTimeSuffix}</span>
-                </span>
-              </div>
-              <h2 class="section-heading group-hover:underline decoration-1 underline-offset-4">
-                <BlogTitle text={postTitle} />
-              </h2>
-              <p class="text-body max-w-3xl text-ink-muted text-balance"><TechnicalText text={postDesc} /></p>
-            </div>
-          </a>
-        );
-      })}
-    </div>
+    <BlogPostList {posts} {lang} />
 
     <div class="pt-3 border-t border-line space-y-2.5">
       <h2 class="font-mono-code text-meta text-ink-subtle">{t.blogAllTagsHeading}</h2>

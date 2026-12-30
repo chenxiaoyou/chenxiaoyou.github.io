@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, parse } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseFrontmatter } from "@astrojs/markdown-remark";
 import sharp from "sharp";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -83,23 +84,6 @@ function truncateToWidth(text, maxUnits) {
     w += cw;
   }
   return out.replace(/[\s,.;:，。；：]+$/, "");
-}
-
-function parseFrontmatter(content) {
-  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!match) return {};
-  const data = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const m = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
-    if (!m) continue;
-    const key = m[1];
-    let val = m[2].trim();
-    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    data[key] = val;
-  }
-  return data;
 }
 
 function renderCardSvg({ badge, category, title, description, meta }) {
@@ -408,8 +392,8 @@ const postFiles = readdirSync(blogDir)
 for (const file of postFiles) {
   const slug = parse(file).name;
   if (selectedPosts.size && !selectedPosts.has(slug)) continue;
-  const fm = parseFrontmatter(readFileSync(join(blogDir, file), "utf8"));
-  const dateStr = fm.pubDate ? fm.pubDate.slice(0, 10) : "";
+  const { frontmatter: fm } = parseFrontmatter(readFileSync(join(blogDir, file), "utf8"));
+  const dateStr = fm.pubDate ? new Date(fm.pubDate).toISOString().slice(0, 10) : "";
 
   await writeCard(`blog-${slug}-zh.png`, {
     badge: "chenxiaoyou.com/blog",
