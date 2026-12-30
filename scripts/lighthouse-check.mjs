@@ -1,6 +1,8 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { withPreview } from "./browser-preview.mjs";
 
-const PORT = 4322;
+const run = promisify(execFile);
 const ROUTES = [
   "/",
   "/en/blog/?category=Quality&q=quality+gate",
@@ -17,36 +19,8 @@ const ROUTES = [
 ];
 const THRESHOLD = 95;
 
-function hasLighthouse() {
-  try {
-    execFileSync("which", ["lighthouse"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-if (!hasLighthouse()) {
-  const msg = "Lighthouse CLI not found. Run npm ci to install the locked development dependencies.";
-  if (process.env.CI === "true") {
-    console.error(msg);
-    process.exit(1);
-  }
-  console.log(msg);
-  console.log("Skipping Lighthouse check cleanly.");
-  process.exit(0);
-}
-
-const server = spawn(process.execPath, ["node_modules/astro/astro.js", "preview", "--host", "127.0.0.1", "--port", String(PORT)], {
-  env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" },
-  stdio: "ignore",
-});
-
-await new Promise((r) => setTimeout(r, 1500));
-
-function audit(route) {
-  const url = `http://127.0.0.1:${PORT}${route}`;
-  const out = execFileSync(
+async function audit(url) {
+  const { stdout } = await run(
     "lighthouse",
     [
       url,
@@ -57,19 +31,20 @@ function audit(route) {
     ],
     { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
   );
-  const report = JSON.parse(out);
+  const report = JSON.parse(stdout);
   return Object.fromEntries(
     Object.entries(report.categories).map(([key, category]) => [key, Math.round((category.score ?? 0) * 100)])
   );
 }
 
-try {
+await withPreview(async (origin) => {
   const failed = [];
   for (const route of ROUTES) {
-    const scores = audit(route);
+    const url = origin + route;
+    const scores = await audit(url);
     const runs = [scores];
     // Performance varies with runner load. Confirm a low score using the median of three runs.
-    if (scores.performance < THRESHOLD) runs.push(audit(route), audit(route));
+    if (scores.performance < THRESHOLD) runs.push(await audit(url), await audit(url));
     for (const key of Object.keys(scores)) {
       const values = runs.map((run) => run[key]).sort((a, b) => a - b);
       const score = key === "performance" ? values[Math.floor(values.length / 2)] : values[0];
@@ -84,6 +59,4 @@ try {
     console.error(`Lighthouse budget failed: ${failed.join(", ")}`);
     process.exitCode = 1;
   }
-} finally {
-  server.kill("SIGTERM");
-}
+});

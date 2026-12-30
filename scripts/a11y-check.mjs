@@ -23,7 +23,7 @@ const scenarios = [
   { width: 390, height: 844, color: "dark", motion: "no-preference", routes: ["/", "/en/", "/blog/", "/projects/ai-eval-practice/", "/coordinates/", "/en/coordinates/film/", "/lab/", "/quality/"] },
 ];
 
-await withBrowserPreview(4323, async (browser, origin) => {
+await withBrowserPreview(async (browser, origin) => {
   let failures = 0;
   for (const { width, height, color, motion, routes } of scenarios) {
     const context = await browser.createBrowserContext();

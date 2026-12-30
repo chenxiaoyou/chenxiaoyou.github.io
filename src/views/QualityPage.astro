@@ -22,12 +22,14 @@ const description = zh
     <table id="quality-report" hidden class="w-full text-left text-meta">
       <thead><tr class="border-b border-line">
         <th scope="col" class="px-2 py-1.5">{zh ? "页面" : "Page"}</th>
-        <th scope="col" class="px-2 py-1.5">gzip</th>
-        <th scope="col" class="px-2 py-1.5">{zh ? "预算" : "Budget"}</th>
+        <th scope="col" class="px-2 py-1.5">{zh ? "入口 / 预算" : "Entry / budget"}</th>
+        <th scope="col" class="px-2 py-1.5">{zh ? "初始加载 / 预算" : "Initial / budget"}</th>
       </tr></thead>
       <tbody></tbody>
     </table>
-    <p class="text-meta text-ink-muted"><TechnicalText text={zh ? "按构建 HTML 引用的外部 JavaScript 分别 gzip 后合计. 交互后按需加载的资源单独由浏览器检查覆盖." : "Totals sum the gzip size of external JavaScript referenced by the built HTML. Browser checks cover deferred interactions separately."} /></p>
+    <p class="text-meta text-ink-muted">{zh
+      ? "入口统计 HTML 直接引用的外部脚本。初始加载取 Chrome 在 390 和 1440 像素宽度下、无交互至网络空闲时的较大值。同站脚本按路径去重，分别 gzip 后求和。缺少 Chrome 时显示 —。"
+      : "Entry counts external scripts in HTML. Initial load takes the larger total at 390px and 1440px in Chrome up to network idle without interaction. Same-origin scripts are deduplicated by path and gzipped individually. A dash indicates Chrome was unavailable."}</p>
     <nav class="flex flex-wrap gap-3 text-meta text-accent">
       <a href="/quality-report.json">{zh ? "查看原始数据" : "View raw data"}</a>
       <a href={`${SITE_META.repoUrl}/actions/workflows/ci.yml`}><TechnicalText text={zh ? "查看 Lighthouse 与无障碍检查" : "View Lighthouse and accessibility runs"} /></a>
@@ -36,7 +38,7 @@ const description = zh
 </BaseLayout>
 
 <script>
-  type QualityReport = { pageCount: number; pages: { path: string; gzipBytes: number; budgetBytes: number }[] };
+  type QualityReport = { pageCount: number; pages: { path: string; entryBytes: number; entryBudgetBytes: number; gzipBytes?: number; budgetBytes: number }[] };
   const reportTable = document.querySelector<HTMLTableElement>("#quality-report");
   const status = document.getElementById("quality-report-status");
   if (reportTable && status) {
@@ -45,6 +47,7 @@ const description = zh
       return response.json() as Promise<QualityReport>;
     }).then(({ pageCount, pages }) => {
       const body = reportTable.tBodies[0];
+      const size = (bytes?: number) => bytes === undefined ? "—" : (bytes / 1024).toFixed(2);
       for (const page of pages) {
         const row = body.insertRow();
         const name = row.insertCell();
@@ -53,8 +56,8 @@ const description = zh
         link.textContent = page.path;
         link.className = "text-accent break-all";
         name.append(link);
-        row.insertCell().textContent = `${(page.gzipBytes / 1024).toFixed(2)} KiB`;
-        row.insertCell().textContent = `${page.budgetBytes / 1024} KiB`;
+        row.insertCell().textContent = `${size(page.entryBytes)} / ${page.entryBudgetBytes / 1024} KiB`;
+        row.insertCell().textContent = `${size(page.gzipBytes)} / ${page.budgetBytes / 1024} KiB`;
         row.className = "border-b border-line [&>td]:px-2 [&>td]:py-1.5";
       }
       status.textContent = `${status.dataset.count} · ${pageCount}`;

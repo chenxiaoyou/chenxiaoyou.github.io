@@ -6,7 +6,7 @@ assert.equal(checkRelease(releaseFixtures.schema), "schema");
 assert.equal(checkRelease(releaseFixtures.latency), "latency");
 assert.equal(checkRelease(releaseFixtures.healthy), "pass");
 
-await withBrowserPreview(4324, async (browser, origin) => {
+await withBrowserPreview(async (browser, origin) => {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844 });
   const setMotion = (value) => page.emulateMediaFeatures([
@@ -585,7 +585,15 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await load("/quality/");
   await switchLanguage("/en/quality/");
   await page.waitForSelector("#quality-report:not([hidden])");
-  assert.equal(await page.$$eval("#quality-report tbody tr", (rows) => rows.length), 4);
+  const rows = await page.$$eval("#quality-report tbody tr", (rows) => rows.map((row) => [
+    row.querySelector("a")?.getAttribute("href"), ...Array.from(row.cells, (cell) => cell.textContent),
+  ]));
+  assert.ok(rows.length > 0);
+  for (const [href, path, entry, initial] of rows) {
+    assert.equal(href, path);
+    assert.match(entry, /^\d+\.\d{2} \/ \d+ KiB$/);
+    assert.match(initial, /^(?:\d+\.\d{2}|—) \/ \d+ KiB$/);
+  }
 
   await load("/en/coordinates/film/?t=24");
   assert.equal(await page.$eval('[data-film-chapter][aria-current="location"]', (link) => link.dataset.filmTime), "24");
