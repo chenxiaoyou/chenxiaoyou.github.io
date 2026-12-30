@@ -28,8 +28,16 @@ const pages = routes.map(([path, entryKiB, initialKiB]) => {
   return { path, entries: [...entries], entryBytes: measure(entries), entryBudgetBytes: entryKiB * 1024, budgetBytes: initialKiB * 1024 };
 });
 
-// Static-only hosts can build without Chrome. Never skip the browser budget in CI.
-if (process.env.GITHUB_ACTIONS || process.env.CHROME_PATH || Launcher.getInstallations().length) {
+let measureInBrowser = process.env.GITHUB_ACTIONS || process.env.CHROME_PATH;
+if (!measureInBrowser) {
+  try {
+    measureInBrowser = Launcher.getInstallations().length > 0;
+  } catch (error) {
+    // On Linux the launcher throws when no browser is installed.
+    if (error.code !== "ERR_LAUNCHER_PATH_NOT_SET") throw error;
+  }
+}
+if (measureInBrowser) {
   await withBrowserPreview(async (browser, origin) => {
     for (const route of pages) {
       for (const width of [390, 1440]) {
