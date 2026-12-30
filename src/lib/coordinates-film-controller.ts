@@ -14,13 +14,21 @@ export function initCoordinatesFilm(
   const icons = play?.querySelectorAll("svg");
   const chapters = Array.from(root.querySelectorAll<HTMLButtonElement>(".coord-film__chapters button"));
 
+  let seeking = false;
+  seek?.addEventListener("input", () => {
+    seeking = true;
+    seek.style.setProperty("--film-progress", `${seek.valueAsNumber / Number(seek.max) * 100}%`);
+  });
+  seek?.addEventListener("change", () => { seeking = false; });
+  seek?.addEventListener("pointercancel", () => { seeking = false; });
+
   const syncFilm = () => {
     const playing = !filmVideo.paused;
     const seconds = filmVideo.currentTime;
     const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
     const remainder = String(Math.floor(seconds % 60)).padStart(2, "0");
     if (time) time.textContent = `${minutes}:${remainder}`;
-    if (seek) {
+    if (seek && !seeking) {
       seek.value = String(seconds);
       seek.style.setProperty("--film-progress", `${seconds / 60 * 100}%`);
       seek.setAttribute("aria-valuetext", `${minutes}:${remainder} / 01:00`);

@@ -1,24 +1,23 @@
-import { coordinatePath, type CoordPayload, type CoordinateRoute } from "@/lib/coordinates-routes";
+import { coordinatePath, type CoordPayload, type coordinateSelection } from "@/lib/coordinates-routes";
 import { COORDINATES_FILM } from "@/lib/coordinates-film";
 import { localizePath } from "@/lib/routes";
 
-export function getCoordinatesMeta(payload: CoordPayload, route: CoordinateRoute) {
+export function getCoordinatesMeta(payload: CoordPayload, selection: ReturnType<typeof coordinateSelection>) {
   const { meta, labels, cities } = payload;
-  const city = cities.find((item) => item.id === route.city);
-  const landmark = city?.landmarks.find((item) => item.slug === route.landmark);
-  const art = landmark ?? city?.landmarks[0];
+  const { route } = selection;
+  const city = route.city ? selection.city : undefined;
+  const landmark = route.landmark ? selection.landmark : undefined;
+  const art = city && selection.landmark;
   const canonicalBasePath = coordinatePath(route);
   const absolute = (path: string) => new URL(path, meta.siteUrl).toString();
   const url = absolute(coordinatePath(route, meta.lang));
   const galleryUrl = absolute(coordinatePath({}, meta.lang));
   const filmUrl = absolute(localizePath(COORDINATES_FILM.path, meta.lang));
   const cityUrl = city ? absolute(coordinatePath({ city: city.id }, meta.lang)) : undefined;
-  const title = landmark ? `${landmark.name} | ${city!.shortLabel} · ${meta.siteName}`
+  const title = landmark ? `${landmark.name} | ${selection.city.shortLabel} · ${meta.siteName}`
     : city ? `${city.title} | ${meta.title}` : meta.title;
   const description = landmark?.caption ?? city?.note ?? meta.description;
-  const view = landmark ? "landmark" : city ? "city" : "gallery";
-  const lead = view === "city" ? description : meta.lead;
-  const context = landmark ? `${city!.shortLabel} / ${landmark.name}` : city?.title ?? "";
+  const context = landmark ? `${selection.city.shortLabel} / ${landmark.name}` : city?.title ?? "";
   const ogImage = art?.image ?? meta.ogImage;
   const ogImageAlt = art?.alt ?? meta.ogImageAlt;
   const ogImageWidth = art ? 1440 : 1200;
@@ -60,12 +59,13 @@ export function getCoordinatesMeta(payload: CoordPayload, route: CoordinateRoute
     uploadDate: COORDINATES_FILM.uploadDate, duration: "PT1M", contentUrl: absolute(COORDINATES_FILM.src),
     inLanguage: ["zh-CN", "en"],
   });
-  return { canonicalBasePath, title, description, context, view, lead, ogImage, ogImageAlt, ogImageWidth, ogImageHeight, jsonLd: { "@context": "https://schema.org", "@graph": graph } };
+  return { canonicalBasePath, title, description, context, ogImage, ogImageAlt, ogImageWidth, ogImageHeight, jsonLd: { "@context": "https://schema.org", "@graph": graph } };
 }
 
 // Static HTML already includes this metadata. Only client-side route changes need to update it.
-export function updateCoordinatesMeta(payload: CoordPayload, route: CoordinateRoute) {
-  const meta = getCoordinatesMeta(payload, route);
+export function updateCoordinatesMeta(payload: CoordPayload, selection: ReturnType<typeof coordinateSelection>) {
+  const { route } = selection;
+  const meta = getCoordinatesMeta(payload, selection);
   const absolute = (path: string) => new URL(path, payload.meta.siteUrl).toString();
   const canonical = absolute(coordinatePath(route, payload.meta.lang));
   const zh = absolute(coordinatePath(route, "zh"));
@@ -73,9 +73,10 @@ export function updateCoordinatesMeta(payload: CoordPayload, route: CoordinateRo
   const image = absolute(meta.ogImage);
   document.title = meta.title;
   const root = document.getElementById("coordinates");
-  if (root) root.dataset.coordinateView = meta.view;
-  const lead = document.getElementById("coord-lead");
-  if (lead) lead.textContent = meta.lead;
+  root?.querySelectorAll<HTMLElement>("[data-heading-context]").forEach((heading) => {
+    heading.textContent = meta.context;
+    heading.hidden = !meta.context;
+  });
   for (const [selector, href] of [
     ['link[rel="canonical"]', canonical], ['link[hreflang="zh-CN"][rel="alternate"]', zh],
     ['link[hreflang="en"][rel="alternate"]', en], ['link[hreflang="x-default"][rel="alternate"]', zh],

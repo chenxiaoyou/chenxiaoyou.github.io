@@ -1,3 +1,5 @@
+import type { LandmarkPayload } from "./coordinates-routes";
+
 export const mobileUrl = (src: string) => src.replace(/[^/]+$/, "mobile/$&");
 export const toWebp = (src: string) => src.replace(/\.jpe?g$/i, ".webp");
 export const toAvif = (src: string) => src.replace(/\.jpe?g$/i, ".avif");
@@ -20,5 +22,21 @@ export function setResponsivePicture(picture: HTMLPictureElement, src: string, a
     img.srcset = decoded ?? `${mob} 720w, ${src} 1440w`;
     img.src = src;
     img.alt = alt;
+  }
+}
+
+export async function decodePainting(
+  picture: HTMLPictureElement, image: HTMLImageElement, target: LandmarkPayload, decoded?: string,
+) {
+  if (decoded || !image.naturalWidth || image.getAttribute("src") !== target.image) {
+    setResponsivePicture(picture, target.image, target.alt, decoded);
+  }
+  try {
+    await image.decode();
+  } catch {
+    // A newer selection may already be reusing this standby picture.
+    if (image.getAttribute("src") !== target.image) return;
+    setResponsivePicture(picture, target.image, target.alt, target.image);
+    await image.decode().catch(() => {});
   }
 }

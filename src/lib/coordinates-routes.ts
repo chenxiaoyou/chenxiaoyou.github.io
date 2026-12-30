@@ -37,7 +37,6 @@ export type CoordPayload = {
     siteName: string;
     title: string;
     description: string;
-    lead: string;
     ogImage: string;
     ogImageAlt: string;
     filmDescription: string;
@@ -87,7 +86,8 @@ export function coordinateRouteFromUrl(cities: readonly CityPayload[], url: URL)
 export function coordinateSelection(cities: readonly CityPayload[], route: CoordinateRoute) {
   const city = cities.find((item) => item.id === route.city) ?? cities[0];
   const landmark = city.landmarks.find((item) => item.slug === route.landmark) ?? city.landmarks[0];
-  return { city, landmark };
+  const view = route.landmark ? "landmark" : route.city ? "city" : "gallery";
+  return { route, city, landmark, cityIndex: cities.indexOf(city), view };
 }
 
 export const LM_MS = 1750;

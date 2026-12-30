@@ -243,6 +243,7 @@ await withBrowserPreview(4324, async (browser, origin) => {
 
   await page.setViewport({ width: 1366, height: 768 });
   await load("/coordinates/nanjing/");
+  await page.waitForSelector(".coord-map-sequence", { hidden: true });
   assert.ok(await page.$eval(".paper-scene:not([hidden])", (img) => img.currentSrc.endsWith("/1024/book-nanjing.avif")));
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
   await page.waitForSelector(".coord-map-svg.motion-paused");
@@ -251,7 +252,8 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.waitForFunction(() => !document.querySelector(".coord-map-svg").animationsPaused());
   await page.$eval("#coord-play-btn", (btn) => btn.click());
   await page.waitForFunction(() => document.getElementById("coord-paper-plane").hasAttribute("transform"));
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  // Landmark routes start at the gallery. Scroll past it to take the map offscreen.
+  await page.$eval("#film", (film) => film.scrollIntoView({ block: "start", behavior: "instant" }));
   await page.waitForFunction(() => document.querySelector(".coord-map-svg").animationsPaused());
   const tourFrame = () => page.evaluate(() => [
     document.getElementById("coord-progress-track").style.getPropertyValue("--progress"),
@@ -265,6 +267,8 @@ await withBrowserPreview(4324, async (browser, origin) => {
   await page.$eval(".coord-map-svg", (map) => map.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForFunction((before) => document.getElementById("coord-map-viewport").style.transform !== before, {}, camera[0]);
   await page.$eval("#coord-play-btn", (btn) => btn.click());
+  await page.goBack();
+  await page.waitForSelector(".season-book", { visible: true });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await setMotion("reduce");
   await page.evaluate(() => document.fonts.ready);
@@ -288,9 +292,11 @@ await withBrowserPreview(4324, async (browser, origin) => {
     return gallery.width === 1008 && aligned &&
       Math.abs(feature.top - map.top) < 1 && Math.abs(rect(".coord-landmarks").bottom - map.bottom) < 1;
   }), "The book and its paper background should follow the original 1008px gallery on a tall desktop");
-  await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
-    (image) => image.complete && image.naturalWidth
-  ));
+  // Exercise rapid turns with warm pages even when Chrome throttles speculative loads.
+  await page.$$eval(".paper-scene", (images) => Promise.all(images.map((image) => {
+    image.loading = "eager";
+    return image.decode();
+  })));
   await page.evaluate(() => {
     const pages = document.querySelectorAll(".book-route a");
     pages[2].click();
@@ -371,6 +377,14 @@ await withBrowserPreview(4324, async (browser, origin) => {
       document.getElementById("coord-film-cover").hidden && getComputedStyle(video).opacity === "1";
   });
   assert.ok(await page.$eval("#coord-film-video", (video) => video.currentSrc.endsWith("-540p.mp4")));
+  // A playback tick between input and change must not overwrite the user's seek.
+  await page.$eval("#coord-film-seek", (slider) => {
+    slider.value = "48";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    document.getElementById("coord-film-video").dispatchEvent(new Event("timeupdate"));
+    slider.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.waitForFunction(() => document.getElementById("coord-film-video").currentTime >= 48);
   await page.click("#coord-film-close");
   assert.ok(await page.$eval("#coord-film-video", (video) => video.hidden && video.paused));
   page.off("request", recordFilm);
@@ -427,6 +441,45 @@ await withBrowserPreview(4324, async (browser, origin) => {
     return document.activeElement === button && rect.top >= document.querySelector("#site-nav").getBoundingClientRect().bottom &&
       rect.bottom <= innerHeight;
   }), "A landmark link in the index should reveal and focus its painting");
+
+  await page.waitForSelector(".season-book", { hidden: true });
+  await page.waitForSelector(".coordinates-page__head", { visible: true });
+  await page.waitForSelector(".coord-map-sequence", { visible: true });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForSelector(".season-book", { hidden: true });
+  await page.$eval("#coord-tab-beijing", (tab) => tab.click());
+  await page.waitForSelector('.paper-scene[src*="book-beijing"]:not([hidden])', { visible: true });
+  await page.waitForSelector(".coordinates-page__head", { hidden: true });
+  await page.waitForSelector(".coord-map-sequence", { hidden: true });
+  await page.goBack();
+  await page.waitForSelector(".coordinates-page__head", { visible: true });
+
+  // Block the selected AVIF variants while keeping the WebP/JPEG fallbacks available.
+  await page.setCacheEnabled(false);
+  await page.setRequestInterception(true);
+  const rejected = new Set();
+  const failArtwork = (request) => {
+    const file = new URL(request.url()).pathname.split("/").pop();
+    if (file === "book-nanjing.avif" || file === "nj-maple.avif") {
+      rejected.add(file);
+      void request.abort();
+    } else void request.continue();
+  };
+  page.on("request", failArtwork);
+  await load("/coordinates/");
+  await page.$$eval(".book-route a", (links) => links[1].click());
+  await page.waitForFunction(() => {
+    const book = document.querySelector(".paper-scene:not([hidden])");
+    const art = document.querySelector("#coord-feature-btn img:not([aria-hidden])");
+    return book?.naturalWidth && book.currentSrc.endsWith("/book-nanjing.webp") &&
+      art?.naturalWidth && art.currentSrc.endsWith("/nj-maple.jpg");
+  });
+  assert.equal(rejected.size, 2);
+  assert.equal(new URL(page.url()).pathname, "/coordinates/nanjing/");
+  assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /明城墙/);
+  page.off("request", failArtwork);
+  await page.setRequestInterception(false);
+  await page.setCacheEnabled(true);
 
   await load(experience);
   assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /AVIC Plaza/);
@@ -541,6 +594,18 @@ await withBrowserPreview(4324, async (browser, origin) => {
   });
   await page.click("#film-watch-share");
   assert.equal(await page.evaluate(() => new URL(window.copiedText).searchParams.get("t")), "24");
+  await page.click("#film-watch-start");
+  await page.waitForSelector("#film-watch-start", { hidden: true });
+  await page.$eval("#film-watch-video", (video) => {
+    video.pause();
+    video.currentTime = 0;
+  });
+  await page.waitForFunction(() => !document.querySelector("#site-nav [data-lang-toggle]").search);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: "load" }),
+    page.$eval("#site-nav [data-lang-toggle]", (link) => link.click()),
+  ]);
+  assert.equal(page.url(), origin + "/coordinates/film/");
   await assertNoHorizontalOverflow();
 
   console.log("Browser flows passed: interactive gate, Agent layers, book, release, landmark, zoom, postcard export, blog filters, article navigation, clipboard recovery, evaluation, build report and film sharing.");

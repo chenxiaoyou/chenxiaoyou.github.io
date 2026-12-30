@@ -188,6 +188,7 @@ const jsonLd = {
       };
       seekFromUrl();
       window.addEventListener("popstate", seekFromUrl);
+      window.addEventListener("hashchange", syncPlayback);
       for (const event of ["loadedmetadata", "timeupdate", "seeked", "pause"]) video.addEventListener(event, syncPlayback);
 
       const revealControls = () => {

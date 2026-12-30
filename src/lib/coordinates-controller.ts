@@ -63,7 +63,6 @@ export function initCoordinatesPage() {
   let atmosphere: SeasonAtmosphereHandle | null = null;
   let loadingAtmosphere = false;
 
-  const headingContext = document.getElementById("coord-heading-context");
   const indexLinks = root.querySelectorAll<HTMLAnchorElement>(".coord-index a");
   const languageLinks = document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]");
   const copyLink = root.querySelector<HTMLButtonElement>("#coord-copy-link");
@@ -98,7 +97,8 @@ export function initCoordinatesPage() {
   const legGroups = Array.from(root.querySelectorAll<SVGGElement>(".map-leg"));
   const mapPins = Array.from(root.querySelectorAll<HTMLAnchorElement>(".map-pin"));
   const seqTabs = Array.from(root.querySelectorAll<HTMLAnchorElement>(".coord-map-sequence .coord-map-sequence__btn"));
-  const book = root.querySelector<HTMLElement>(".season-book");
+  const book = root.querySelector<HTMLElement>(".season-book")!;
+  const header = root.querySelector<HTMLElement>(".coordinates-page__head")!;
   const pages = Array.from(root.querySelectorAll<HTMLAnchorElement>(".book-route a"));
   const illustrations = root.querySelectorAll<HTMLImageElement>(".paper-scene");
   const filmVideo = root.querySelector<HTMLVideoElement>("#coord-film-video");
@@ -106,14 +106,10 @@ export function initCoordinatesPage() {
   const featureBtn = document.getElementById("coord-feature-btn");
   const posterBtn = document.getElementById("coord-poster-btn");
 
-  let currentRoute = payload.initial;
-  const initial = coordinateSelection(cities, currentRoute);
-  let activeCityIdx = cities.indexOf(initial.city);
-  let activeLandmark = initial.landmark;
+  let selection = coordinateSelection(cities, payload.initial);
   let tourHasHistory = false;
   let activePic: HTMLPictureElement | null = currentPic;
   let standbyPic: HTMLPictureElement | null = prevPic;
-  let displayedLandmarkId = activeLandmark.id;
   let featureSeq = 0;
   let isPlaying = false;
   let tourLegToIndex: number | null = null;
@@ -137,7 +133,7 @@ export function initCoordinatesPage() {
     if (paused || !canvas || atmosphere || loadingAtmosphere) return;
     loadingAtmosphere = true;
     void import("@/lib/season-atmosphere").then(({ createSeasonAtmosphere }) => {
-      if (!atmospherePaused()) atmosphere = createSeasonAtmosphere(canvas, cities[activeCityIdx].id);
+      if (!atmospherePaused()) atmosphere = createSeasonAtmosphere(canvas, selection.city.id);
     }).catch(() => {}).finally(() => { loadingAtmosphere = false; });
   };
   compact.addEventListener("change", syncAtmosphere);
@@ -145,11 +141,10 @@ export function initCoordinatesPage() {
   if (document.readyState === "complete") syncAtmosphere();
   else window.addEventListener("load", syncAtmosphere, { once: true });
 
-  const getCity = () => cities[activeCityIdx] ?? cities[0];
   const getFlatIdx = () =>
     Math.max(
       0,
-      flatLandmarks.findIndex((item) => item.landmark.id === activeLandmark.id)
+      flatLandmarks.findIndex((item) => item.landmark.id === selection.landmark.id)
     );
 
   const applyCamera = (scale: number, tx: number, ty: number) => {
@@ -203,7 +198,7 @@ export function initCoordinatesPage() {
   };
 
   const syncMapState = () => {
-    const city = getCity();
+    const city = selection.city;
     if (tourLegToIndex === null) {
       applyCrosshair(city.mapX, city.mapY);
     }
@@ -217,11 +212,11 @@ export function initCoordinatesPage() {
             : leg.toIndex < tourLegToIndex
               ? "traveled"
               : "upcoming"
-          : activeCityIdx === 0 && !isPlaying
+          : selection.cityIndex === 0 && !isPlaying
             ? "overview"
-            : leg.toIndex === activeCityIdx
+            : leg.toIndex === selection.cityIndex
               ? "active"
-              : leg.toIndex < activeCityIdx
+              : leg.toIndex < selection.cityIndex
                 ? "traveled"
                 : "upcoming";
       group.setAttribute("class", `map-leg map-leg--${state}`);
@@ -232,13 +227,13 @@ export function initCoordinatesPage() {
       pin.setAttribute("aria-current", active ? "location" : "false");
     });
     seqTabs.forEach((tab, idx) => {
-      const active = idx === activeCityIdx;
+      const active = idx === selection.cityIndex;
       tab.classList.toggle("is-active", active);
       tab.setAttribute("aria-current", active ? "location" : "false");
     });
   };
 
-  const selectedTime = () => cityStarts[activeCityIdx] + getCity().landmarks.indexOf(activeLandmark) * LM_MS;
+  const selectedTime = () => cityStarts[selection.cityIndex] + selection.city.landmarks.indexOf(selection.landmark) * LM_MS;
 
   const prepareNext = () => {
     const next = flatLandmarks[getFlatIdx() + 1]?.landmark;
@@ -249,7 +244,7 @@ export function initCoordinatesPage() {
     const index = getFlatIdx();
     if (counter) counter.textContent = `${String(index + 1).padStart(2, "0")} / ${flatLandmarks.length}`;
     rows.forEach((row, idx) => {
-      row.hidden = flatLandmarks[idx].city !== getCity();
+      row.hidden = flatLandmarks[idx].city !== selection.city;
       row.classList.toggle("is-selected", idx === index);
       row.querySelector("a")?.setAttribute("aria-current", idx === index ? "location" : "false");
     });
@@ -263,15 +258,15 @@ export function initCoordinatesPage() {
     else applyProgress(selectedTime() / T_TOTAL);
   };
 
-  const adjacent = (by: number) => (activeCityIdx + by + cities.length) % cities.length;
+  const adjacent = (by: number) => (selection.cityIndex + by + cities.length) % cities.length;
   let preloader: ReturnType<typeof import("@/lib/coordinates-preload").prepareBook> | undefined;
   const preload = import("@/lib/coordinates-preload");
   void preload.then(({ prepareBook, observeMap }) => {
     if (map) syncMapMotion = observeMap(map, filmVideo, () => motionMq.matches || lightboxOpen || pausedAt !== null);
-    if (book && prevPic) preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, prevPic);
+    if (prevPic) preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, prevPic);
   }).catch(() => {});
 
-  if (book) {
+  {
     const turn = (by: number) => pages[adjacent(by)].click();
     const scene = book.querySelector<HTMLElement>(".book-scene")!;
     let start: number | undefined;
@@ -305,25 +300,34 @@ export function initCoordinatesPage() {
     }
   }
 
-  const syncCityHeader = () => {
-    const city = getCity();
+  const syncCityHeader = (previousCityIndex: number) => {
+    const { city, cityIndex, view } = selection;
     let turn: Promise<void> | undefined;
-    if (book && root.dataset.season !== city.id) {
-      book.dataset.direction = activeCityIdx > cities.findIndex(c => c.id === root.dataset.season) ? "next" : "prev";
+    const detail = view === "landmark";
+    root.dataset.coordinateView = view;
+    header.hidden = !detail;
+    book.hidden = detail;
+    root.setAttribute("aria-labelledby", detail ? "coord-detail-h" : "coord-h");
+    const image = illustrations[cityIndex];
+    if (!detail && (image.hidden || !image.naturalWidth || previousCityIndex !== cityIndex)) {
+      book.dataset.direction = cityIndex > previousCityIndex ? "next" : "prev";
       book.querySelector("h2")!.textContent = city.title;
-      book.querySelector(".book-folio span")!.textContent = String(activeCityIdx + 1).padStart(2, "0");
+      book.querySelector(".book-folio span")!.textContent = String(cityIndex + 1).padStart(2, "0");
       book.querySelector("p")!.textContent = city.inscription;
-      const image = illustrations[activeCityIdx];
       if (!preloader) image.loading = "eager";
-      // Keep the previous page painted through slow or overlapping turns.
-      turn = (preloader?.select(image) ?? image.decode()).then(() => {
-        if (getCity() !== city) return;
+      // Only the current turn can reveal a page or switch to its WebP fallback.
+      turn = (preloader?.select(image) ?? image.decode()).catch(() => {
+        if (selection.city !== city || book.hidden) return;
+        image.parentElement?.querySelectorAll("source").forEach((source) => source.removeAttribute("srcset"));
+        image.removeAttribute("srcset");
+      }).then(() => {
+        if (selection.city !== city || book.hidden) return;
         illustrations.forEach((page) => { page.hidden = page !== image; });
-        preloader?.preparePages();
         book.querySelector<HTMLButtonElement>(".book-boats")!.hidden = city.id !== "suzhou";
-      }).catch(() => {});
+        preloader?.preparePages();
+      });
       pages.forEach((page, i) => {
-        page.setAttribute("aria-current", i === activeCityIdx ? "location" : "false");
+        page.setAttribute("aria-current", i === cityIndex ? "location" : "false");
       });
     }
     root.dataset.season = city.id;
@@ -347,16 +351,18 @@ export function initCoordinatesPage() {
       await turn;
       if (seq !== featureSeq) return;
     }
-    const target = activeLandmark;
+    const target = selection.landmark;
     renderLandmarkList();
-    if (!activePic || !standbyPic) {
-      if (lmName) lmName.textContent = target.name;
-      if (lmDesc) lmDesc.textContent = target.caption;
+    if (lmName) lmName.textContent = target.name;
+    if (lmDesc) lmDesc.textContent = target.caption;
+    if (!activePic || !standbyPic) return;
+    const current = activePic.querySelector("img");
+    if (current?.getAttribute("src") === target.image && current.naturalWidth) {
+      standbyPic.hidden = true;
       return;
     }
-    if (displayedLandmarkId === target.id) return;
 
-    const { setResponsivePicture } = await import("@/lib/coordinates-picture");
+    const { decodePainting } = await import("@/lib/coordinates-picture");
     if (seq !== featureSeq) return;
     if (!decoded && preloader) standbyPic = preloader.takePainting(target.image, standbyPic);
     const incomingPic = standbyPic;
@@ -369,37 +375,33 @@ export function initCoordinatesPage() {
     incomingImg.loading = "eager";
     incomingImg.fetchPriority = "high";
     incomingImg.className = "landmark-feature__img landmark-feature__img--preparing";
-    if (decoded || incomingImg.getAttribute("src") !== target.image) {
-      setResponsivePicture(incomingPic, target.image, target.alt, decoded);
-    }
-
-    incomingImg.decode().catch(() => {}).then(() => {
-      if (seq !== featureSeq || !incomingImg.naturalWidth) return;
-      outgoingImg.className = "landmark-feature__img landmark-feature__img--under";
-      outgoingImg.setAttribute("aria-hidden", "true");
-      void incomingImg.offsetWidth;
-      incomingImg.removeAttribute("aria-hidden");
-      incomingImg.className = "landmark-feature__img landmark-feature__img--current";
-      activePic = incomingPic;
-      standbyPic = outgoingPic;
-      displayedLandmarkId = target.id;
-      preloader?.painted(incomingImg, start);
-      if (lmName) lmName.textContent = target.name;
-      if (lmDesc) lmDesc.textContent = target.caption;
-    });
+    await decodePainting(incomingPic, incomingImg, target, decoded);
+    if (seq !== featureSeq) return;
+    outgoingPic.hidden = !incomingImg.naturalWidth;
+    outgoingImg.className = "landmark-feature__img landmark-feature__img--under";
+    outgoingImg.setAttribute("aria-hidden", "true");
+    void incomingImg.offsetWidth;
+    incomingImg.removeAttribute("aria-hidden");
+    incomingImg.className = "landmark-feature__img landmark-feature__img--current";
+    activePic = incomingPic;
+    standbyPic = outgoingPic;
+    preloader?.painted(incomingImg, start);
   };
 
   const syncLanguageLinks = () => {
     languageLinks.forEach((link) => {
       const lang = link.dataset.targetLang === "en" ? "en" : "zh";
-      link.href = coordinatePath(currentRoute, lang) + location.search + location.hash;
+      link.href = coordinatePath(selection.route, lang) + location.search + location.hash;
     });
   };
 
-  const syncLocation = (route: CoordinateRoute, mode: "push" | "replace" | "none", hash = "") => {
-    const previousPath = coordinatePath(currentRoute, payload.meta.lang);
+  const applyRoute = (route: CoordinateRoute, mode: "push" | "replace" | "none", hash = "") => {
+    const previous = selection;
+    selection = coordinateSelection(cities, route);
+    const turn = syncCityHeader(previous.cityIndex);
+    void syncLandmarkFeature(hash ? undefined : turn);
+    syncMapState();
     const path = coordinatePath(route, payload.meta.lang);
-    currentRoute = route;
     if (mode !== "none") {
       const url = new URL(location.href);
       url.pathname = path;
@@ -408,39 +410,22 @@ export function initCoordinatesPage() {
       url.hash = hash;
       if (url.href !== location.href) history[mode === "push" ? "pushState" : "replaceState"](null, "", url);
     }
-    if (path !== previousPath) {
-      if (headingContext) {
-        headingContext.textContent = route.landmark ? `${getCity().shortLabel} / ${activeLandmark.name}` : route.city ? getCity().title : "";
-        headingContext.hidden = !route.city;
-      }
+    if (path !== coordinatePath(previous.route, payload.meta.lang)) {
       indexLinks.forEach((link) => link.setAttribute("aria-current", link.pathname === path ? "page" : "false"));
       if (copyLabel && copyLink) copyLabel.textContent = copyLink.dataset.label ?? "";
       // Direct visits have complete static metadata; load its updater only after navigation.
       void import("@/lib/coordinates-meta").then(({ updateCoordinatesMeta }) => {
-        if (location.pathname === path) updateCoordinatesMeta(payload, route);
+        if (location.pathname === path) updateCoordinatesMeta(payload, selection);
       }).catch(() => {});
     }
     syncLanguageLinks();
+    if (lightboxOpen) lightbox?.sync();
   };
 
   const selectRoute = (route: CoordinateRoute, mode: "push" | "replace" | "none" = "push", hash = "") => {
     stopTour();
-    if (filmVideo && !filmVideo.paused) filmVideo.pause();
-    const { city, landmark } = coordinateSelection(cities, route);
-    activeCityIdx = cities.indexOf(city);
-    activeLandmark = landmark;
-    const turn = syncCityHeader();
-    syncLandmarkFeature(route.landmark || hash ? undefined : turn);
-    syncMapState();
-    syncLocation(route, mode, hash);
-    if (lightboxOpen) lightbox?.sync();
-  };
-
-  const syncTourLocation = () => {
-    const route = { city: getCity().id, landmark: activeLandmark.slug };
-    if (coordinatePath(route, payload.meta.lang) === location.pathname && !location.hash) return;
-    syncLocation(route, tourHasHistory ? "replace" : "push");
-    tourHasHistory = true;
+    filmVideo?.pause();
+    applyRoute(route, mode, hash);
   };
 
   const stopTour = (atEnd = false) => {
@@ -466,7 +451,7 @@ export function initCoordinatesPage() {
   };
 
   const startTour = () => {
-    if (filmVideo && !filmVideo.paused) filmVideo.pause();
+    filmVideo?.pause();
     const [yz, nj, bj, sz] = cities;
     const [leg1, leg2, leg3] = ROUTE_LEGS;
     const leg1Start = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 0);
@@ -495,21 +480,14 @@ export function initCoordinatesPage() {
       const city = cities[cityIdx];
       const clamped = Math.max(0, Math.min(city.landmarks.length - 1, rawIdx));
       const nextLm = city.landmarks[clamped];
-      if (activeCityIdx !== cityIdx) {
-        activeCityIdx = cityIdx;
-        syncCityHeader();
-        syncMapState();
-      }
-      if (activeLandmark.id !== nextLm.id) {
-        activeLandmark = nextLm;
-        syncLandmarkFeature();
-        syncTourLocation();
-      }
+      if (selection.landmark === nextLm && selection.route.landmark && !location.hash) return;
+      applyRoute({ city: city.id, landmark: nextLm.slug }, tourHasHistory ? "replace" : "push");
+      tourHasHistory = true;
     };
 
-    if (elapsed === 0 && getFlatIdx() !== 0) showTourLandmark(0, 0);
-    else prepareNext();
-    syncTourLocation();
+    if (elapsed === 0) showTourLandmark(0, 0);
+    else if (!selection.route.landmark) showTourLandmark(selection.cityIndex, 0);
+    prepareNext();
 
     const ZOOM_ARRIVE = 1.42;
     const ZOOM_DEPART = 1.46;
@@ -619,11 +597,11 @@ export function initCoordinatesPage() {
 
   const openLightbox = async (poster: boolean, opener: HTMLElement) => {
     pauseTour();
-    if (filmVideo && !filmVideo.paused) filmVideo.pause();
+    filmVideo?.pause();
     if (!lightbox) {
       const { initCoordinatesLightbox } = await import("@/lib/coordinates-lightbox");
       lightbox ??= initCoordinatesLightbox(payload.labels, () => ({
-        city: getCity(), landmark: activeLandmark, index: getFlatIdx(), total: flatLandmarks.length,
+        city: selection.city, landmark: selection.landmark, index: getFlatIdx(), total: flatLandmarks.length,
       }), step, (open, decoded) => {
         lightboxOpen = open;
         if (!open) void syncLandmarkFeature(undefined, decoded);
@@ -644,7 +622,7 @@ export function initCoordinatesPage() {
     syncMapMotion?.();
     if (document.hidden) {
       pauseTour();
-      if (filmVideo && !filmVideo.paused) filmVideo.pause();
+      filmVideo?.pause();
     }
   });
   mapToggle?.addEventListener("click", () => {
@@ -661,13 +639,13 @@ export function initCoordinatesPage() {
     event.preventDefault();
     const url = new URL(link.href);
     selectRoute(coordinateRouteFromUrl(cities, url), "push", url.hash);
-    const toArt = link.hasAttribute("data-coordinate-scroll") && currentRoute.landmark;
+    const toArt = link.hasAttribute("data-coordinate-scroll") && selection.route.landmark;
     if (root.classList.contains("map-open") && (toArt || link.classList.contains("map-pin"))) {
       mapToggle?.click();
       mapToggle?.focus({ preventScroll: true });
     }
     if (link.hasAttribute("data-coordinate-scroll")) {
-      const target = toArt ? featureBtn : pages[activeCityIdx] ?? seqTabs[activeCityIdx];
+      const target = toArt ? featureBtn : pages[selection.cityIndex];
       (toArt ? document.getElementById("gallery") : root)?.scrollIntoView({ behavior: motionMq.matches ? "auto" : "smooth" });
       target?.focus({ preventScroll: true });
     }
@@ -694,7 +672,7 @@ export function initCoordinatesPage() {
   if (copyLink && copyLabel && navigator.clipboard?.writeText) {
     copyLink.disabled = false;
     copyLink.addEventListener("click", async () => {
-      const path = coordinatePath({ city: getCity().id, landmark: activeLandmark.slug }, payload.meta.lang);
+      const path = coordinatePath({ city: selection.city.id, landmark: selection.landmark.slug }, payload.meta.lang);
       try {
         await navigator.clipboard.writeText(new URL(path, location.origin).href);
         copyLabel.textContent = copyLink.dataset.copied ?? "";
@@ -739,7 +717,7 @@ export function initCoordinatesPage() {
   window.addEventListener("hashchange", syncLanguageLinks);
   window.addEventListener("popstate", () => {
     const route = coordinateRouteFromUrl(cities, new URL(location.href));
-    if (coordinatePath(route, payload.meta.lang) !== coordinatePath(currentRoute, payload.meta.lang)) selectRoute(route, "none");
+    if (coordinatePath(route, payload.meta.lang) !== coordinatePath(selection.route, payload.meta.lang)) selectRoute(route, "none");
     else syncLanguageLinks();
   });
 

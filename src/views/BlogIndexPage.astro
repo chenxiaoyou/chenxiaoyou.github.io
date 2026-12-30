@@ -1,10 +1,8 @@
 ---
-import BlogTitle from "@/components/BlogTitle.astro";
-import TechnicalText from "@/components/TechnicalText.astro";
+import BlogPostList from "@/components/BlogPostList.astro";
 import Search from "feather-icons/dist/icons/search.svg";
 import "@/styles/blog.css";
 import { getCollection } from "astro:content";
-import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
@@ -17,7 +15,6 @@ export interface Props {
 
 const { lang } = Astro.props;
 const t = translations[lang];
-const enById = lang === "en" ? await getBlogTranslations() : undefined;
 
 const posts = (await getCollection("blog")).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
@@ -161,52 +158,7 @@ const jsonLd = {
       </div>
     </header>
 
-    <!-- Post Index -->
-    <div class="space-y-3" id="blog-list">
-      {posts.map((post) => {
-        const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
-        const postDesc = lang === "zh" ? post.data.description : post.data.descriptionEn;
-        const searchIndex = [
-          post.data.title, post.data.titleEn,
-          post.data.description, post.data.descriptionEn,
-          post.data.category, ...post.data.tags,
-        ].join(" ").toLowerCase();
-        return (
-          <a
-            href={localizePath(`/blog/${post.id}/`, lang)}
-            data-post-category={post.data.category}
-            data-post-tags={post.data.tags.join("|")}
-            data-post-search={searchIndex}
-            class="precision-card precision-card--interactive block p-4 sm:px-5 no-underline group"
-          >
-            <div class="relative z-10 flex flex-col gap-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-meta max-[24rem]:flex-col max-[24rem]:items-start">
-                <span class="font-mono-code font-medium text-accent">
-                  {post.data.category}
-                </span>
-                <span class="font-mono-code tabular text-ink-subtle">
-                  <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-                  <span aria-hidden="true"> · </span>
-                  <span>{articleMetrics(enById?.get(post.id)?.body ?? post.body).readTime}</span>{" "}
-                  <span>{t.blogReadTimeSuffix}</span>
-                </span>
-              </div>
-
-              <h2
-                class="section-heading group-hover:underline decoration-1 underline-offset-4"
-                style={`view-transition-name: post-${post.id}`}
-              >
-                <BlogTitle text={postTitle} />
-              </h2>
-
-              <p class="text-body max-w-3xl text-ink-muted text-balance">
-                <TechnicalText text={postDesc} />
-              </p>
-            </div>
-          </a>
-        );
-      })}
-    </div>
+    <BlogPostList {posts} {lang} filterable />
 
     <div id="blog-empty" class="hidden space-y-2 py-6 text-center text-body text-ink-muted">
       <p>{t.blogEmpty}</p>
@@ -284,15 +236,10 @@ const jsonLd = {
         if (url.href !== window.location.href) {
           window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
         }
+        document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]").forEach((link) => {
+          link.search = location.search;
+        });
       }
-
-      // Keep shareable, open-in-new-tab and ordinary language links in sync.
-      document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]").forEach((link) => {
-        const target = new URL(link.href);
-        target.search = window.location.search;
-        target.hash = window.location.hash;
-        link.href = `${target.pathname}${target.search}${target.hash}`;
-      });
     };
 
     const selectCategory = (selected: string, syncUrl = true) => {
@@ -353,6 +300,5 @@ const jsonLd = {
     restoreFilters();
     delete document.documentElement.dataset.blogPending;
     window.addEventListener("popstate", restoreFilters);
-    window.addEventListener("hashchange", () => applyFilters(false));
   </script>
 </BaseLayout>

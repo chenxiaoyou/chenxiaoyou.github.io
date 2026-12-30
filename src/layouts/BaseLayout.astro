@@ -335,21 +335,26 @@ const t = translations[lang];
         });
       });
 
-      // Language route switcher: persist preference and preserve query/hash
-      document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]").forEach((link) => {
+      const languageLinks = document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]");
+      // Translated sections, dynamic city routes and playback time have page-specific URLs.
+      if (!document.querySelector("[data-alternate-sections], #coordinates, #film-watch-video")) {
+        const syncLanguageLinks = () => {
+          languageLinks.forEach((link) => {
+            link.search = location.search;
+            link.hash = location.hash;
+          });
+        };
+        syncLanguageLinks();
+        window.addEventListener("hashchange", syncLanguageLinks);
+        window.addEventListener("popstate", syncLanguageLinks);
+      }
+      languageLinks.forEach((link) => {
         link.addEventListener("click", () => {
           const targetLang = link.dataset.targetLang;
           if (targetLang === "zh" || targetLang === "en") {
             try {
               localStorage.setItem("site-language", targetLang);
             } catch {}
-          }
-          const extra = `${window.location.search}${window.location.hash}`;
-          if (extra) {
-            const baseHref = link.getAttribute("href") || "/";
-            if (!baseHref.includes("?") && !baseHref.includes("#")) {
-              link.setAttribute("href", `${baseHref}${extra}`);
-            }
           }
         });
       });

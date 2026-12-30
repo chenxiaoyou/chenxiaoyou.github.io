@@ -17,7 +17,7 @@ import LinkIcon from "feather-icons/dist/icons/link-2.svg";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { COORDINATES, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
-import { coordinatePath, coordinateTourTiming, LM_MS, type CoordPayload } from "@/lib/coordinates-routes";
+import { coordinatePath, coordinateSelection, coordinateTourTiming, LM_MS, type CoordPayload } from "@/lib/coordinates-routes";
 import { getCoordinatesMeta } from "@/lib/coordinates-meta";
 import { COORDINATES_FILM } from "@/lib/coordinates-film";
 import { localizePath } from "@/lib/routes";
@@ -93,34 +93,21 @@ function sampleQuad(p0: Point, p1: Point, p2: Point, tVal: number) {
 
 const thumbUrl = (src: string) => src.replace("/assets/coordinates/", "/assets/coordinates/thumbs/");
 
-const { lang, city: selectedCity, landmark: selectedLandmark } = Astro.props;
+const { lang, ...initial } = Astro.props;
 const t = translations[lang];
 const ogImage = `/assets/og/coordinates-${lang}.jpg`;
 const { dir: filmDir, src: filmSrc, thumbnail: filmStill, chapters, cues: filmCues } = COORDINATES_FILM;
 
-const initialCity = COORDINATES.find((city) => city.id === selectedCity) ?? COORDINATES[0];
-const initialCityIndex = COORDINATES.indexOf(initialCity);
-const initialLandmark = initialCity.landmarks.find((landmark) => landmark.slug === selectedLandmark) ?? initialCity.landmarks[0];
-const flatLandmarks = COORDINATES.flatMap((city) => city.landmarks.map((landmark) => ({ city, landmark })));
-const initialIndex = flatLandmarks.findIndex(({ landmark }) => landmark.id === initialLandmark.id);
-const totalLandmarks = flatLandmarks.length;
-const initialCounter = `${String(initialIndex + 1).padStart(2, "0")} / ${totalLandmarks}`;
-const timing = coordinateTourTiming(COORDINATES);
-const initialProgress = (timing.starts[initialCityIndex] + initialCity.landmarks.indexOf(initialLandmark) * LM_MS) / timing.total * 100;
-const landmarkHref = (index: number) => {
-  const { city, landmark } = flatLandmarks[(index + totalLandmarks) % totalLandmarks];
-  return coordinatePath({ city: city.id, landmark: landmark.slug }, lang);
-};
 const routeText = COORDINATES.map((c) => (lang === "zh" ? c.shortLabelZh : c.shortLabelEn)).join(" → ");
 
 const phoneMedia = "(max-width: 440px) and (max-resolution: 2dppx)";
 const galleryPhone = "(max-width: 440px)";
 const featureSizes = "(max-width: 640px) 100vw, (max-width: 960px) 93vw, 549px";
 const coordPayload: CoordPayload = {
-  initial: { city: selectedCity, landmark: selectedLandmark },
+  initial,
   meta: {
     lang, siteUrl: SITE_META.siteUrl, siteName: t.siteName,
-    title: t.pageTitleCoordinates, description: t.coordDesc, lead: t.coordLead,
+    title: t.pageTitleCoordinates, description: t.coordDesc,
     ogImage, ogImageAlt: t.coordPosterAlt, filmDescription: t.coordFilmDescription,
   },
   cities: COORDINATES.map((city, index) => ({
@@ -158,13 +145,27 @@ const coordPayload: CoordPayload = {
   },
 };
 
-const pageMeta = getCoordinatesMeta(coordPayload, coordPayload.initial);
-const bookCity = coordPayload.cities[initialCityIndex];
+const { cities } = coordPayload;
+const selection = coordinateSelection(cities, initial);
+const { city: initialCity, landmark: initialLandmark, cityIndex: initialCityIndex } = selection;
+const detail = selection.view === "landmark";
+const pageMeta = getCoordinatesMeta(coordPayload, selection);
+const flatLandmarks = cities.flatMap((city) => city.landmarks.map((landmark) => ({ city, landmark })));
+const initialIndex = flatLandmarks.findIndex(({ landmark }) => landmark === initialLandmark);
+const totalLandmarks = flatLandmarks.length;
+const initialCounter = `${String(initialIndex + 1).padStart(2, "0")} / ${totalLandmarks}`;
+const timing = coordinateTourTiming(cities);
+const initialProgress = (timing.starts[initialCityIndex] + initialCity.landmarks.indexOf(initialLandmark) * LM_MS) / timing.total * 100;
+const landmarkHref = (index: number) => {
+  const { city, landmark } = flatLandmarks[(index + totalLandmarks) % totalLandmarks];
+  return coordinatePath({ city: city.id, landmark: landmark.slug }, lang);
+};
+
 const bookSizes = "(max-width: 640px) 100vw, (max-width: 1080px) 93vw, 1008px";
 const bookMedia = "(max-width: 640px)";
 const bookSources = (id: string, phone = false) => (phone ? [480, 800, 880, 1024, 1200, 1280] : [800, 880, 1024, 1200, 1280, 1600])
   .map((width) => `/assets/coordinates/${width}/book-${id}.avif ${width}w`).join(", ");
-const currentPath = coordinatePath(coordPayload.initial, lang);
+const currentPath = coordinatePath(initial, lang);
 
 ---
 
@@ -182,7 +183,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
   navMode="coordinates"
 >
   <Fragment slot="preload">
-    {selectedLandmark ? (
+    {detail ? (
       <>
         <link rel="preload" as="image" type="image/avif" media={galleryPhone}
           imagesrcset={galleryAvif(initialLandmark.image, true)} fetchpriority="high" />
@@ -193,7 +194,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
     ) : (
       [true, false].map((phone) => (
         <link rel="preload" as="image" type="image/avif" media={phone ? bookMedia : `not all and ${bookMedia}`}
-          imagesrcset={bookSources(bookCity.id, phone)} imagesizes={bookSizes} fetchpriority="high" />
+          imagesrcset={bookSources(initialCity.id, phone)} imagesizes={bookSizes} fetchpriority="high" />
       ))
     )}
   </Fragment>
@@ -207,85 +208,83 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
     id="coordinates"
     data-season={initialCity.id}
     data-rum-host={import.meta.env.PROD && import.meta.env.PUBLIC_COORDINATES_RUM === "1" ? new URL(SITE_META.siteUrl).hostname : undefined}
-    data-coordinate-view={pageMeta.view}
-    aria-labelledby="coord-h"
+    data-coordinate-view={selection.view}
+    aria-labelledby={detail ? "coord-detail-h" : "coord-h"}
   >
     <canvas class="season-canvas" aria-hidden="true"></canvas>
 
     <div class="container coordinates-page__inner">
-      {!selectedLandmark && (
-        <section class="season-book" aria-label={lang === "zh" ? "四季立体书" : "Four-season pop-up book"}>
-          <div class="book-copy">
-            <h1 id="coord-h"><a href={coordinatePath({}, lang)} data-coordinate-route data-astro-prefetch="false">{t.coordHeading}</a>
-              <span class="book-folio" aria-hidden="true"><span>{String(initialCityIndex + 1).padStart(2, "0")}</span> / {String(coordPayload.cities.length).padStart(2, "0")}</span>
-              <span class="sr-only"><span id="coord-heading-context" hidden={!pageMeta.context}>{pageMeta.context}</span></span>
-            </h1>
-            <div aria-live="polite">
-              <h2>{bookCity.title}</h2>
-              <p>{bookCity.inscription}</p>
-            </div>
-            <div class="book-actions">
-              <a href="#film" class="book-play" aria-controls="coord-film-video">
-                <PlayIcon width="28" height="28" aria-hidden="true" />
-                <span>{lang === "zh" ? "播放短片" : "Play film"}<span class="book-film-title">{lang === "zh" ? "《我们过得很好》" : " “We Are Doing Well”"}</span></span>
-              </a>
-              <a class="book-gallery" href="#gallery">
-                {lang === "zh" ? "十二幅原画" : "12 paintings"}
-                <ArrowDown width="16" height="16" aria-hidden="true" />
-              </a>
-            </div>
+      <section hidden={detail} class="season-book" aria-label={lang === "zh" ? "四季立体书" : "Four-season pop-up book"}>
+        <div class="book-copy">
+          <h1 id="coord-h"><a href={coordinatePath({}, lang)} data-coordinate-route data-astro-prefetch="false">{t.coordHeading}</a>
+            <span class="book-folio" aria-hidden="true"><span>{String(initialCityIndex + 1).padStart(2, "0")}</span> / {String(cities.length).padStart(2, "0")}</span>
+            <span class="sr-only"><span data-heading-context hidden={!pageMeta.context}>{pageMeta.context}</span></span>
+          </h1>
+          <div aria-live="polite">
+            <h2>{initialCity.title}</h2>
+            <p>{initialCity.inscription}</p>
           </div>
-          <div class="book-scene">
-            {coordPayload.cities.map((city, i) => {
-              const file = `book-${city.id}.webp${city.id === "nanjing" ? "?v=2" : ""}`;
-              return (
-                <picture>
-                  <source media={bookMedia} type="image/avif" srcset={bookSources(city.id, true)} sizes={bookSizes} />
-                  <source type="image/avif" srcset={bookSources(city.id)} sizes={bookSizes} />
-                  <img width="1600" height="800" class="paper-scene" data-preview={`/assets/coordinates/224/book-${city.id}.avif`} src={`/assets/coordinates/${file}`}
-                    srcset={`/assets/coordinates/mobile/${file} 880w, /assets/coordinates/${file} 1600w`}
-                    sizes={bookSizes}
-                    fetchpriority={i === initialCityIndex ? "high" : "low"}
-                    hidden={i !== initialCityIndex} loading={i === initialCityIndex ? "eager" : "lazy"}
-                    draggable="false" alt={city.id === "nanjing" ? city.landmarks[0].alt : city.title} />
-                </picture>
-              );
-            })}
-            <img src="/assets/coordinates/book-plane.webp" width="120" height="80" class="book-plane" alt="" draggable="false" />
-            <button type="button" class="book-boats" hidden={bookCity.id !== "suzhou"} aria-label={lang === "zh" ? "点击纸船播放短片" : "Play film from the boats"} aria-controls="coord-film-video">
-              <PlayIcon width="18" height="18" fill="currentColor" aria-hidden="true" />
-            </button>
+          <div class="book-actions">
+            <a href="#film" class="book-play" aria-controls="coord-film-video">
+              <PlayIcon width="28" height="28" aria-hidden="true" />
+              <span>{lang === "zh" ? "播放短片" : "Play film"}<span class="book-film-title">{lang === "zh" ? "《我们过得很好》" : " “We Are Doing Well”"}</span></span>
+            </a>
+            <a class="book-gallery" href="#gallery">
+              {lang === "zh" ? "十二幅原画" : "12 paintings"}
+              <ArrowDown width="16" height="16" aria-hidden="true" />
+            </a>
           </div>
-          <nav class="book-route" aria-label={lang === "zh" ? "翻阅四季" : "Turn the pages"}>
-            <button type="button" data-turn="-1" aria-label={lang === "zh" ? "上一城" : "Previous city"}><ChevronLeft aria-hidden="true" width="22" height="22" /></button>
-            {coordPayload.cities.map((city, i) => (
-              <a class="coord-map-sequence__btn" href={coordinatePath({ city: city.id }, lang)} data-coordinate-route data-astro-prefetch="false"
-                aria-current={i === initialCityIndex ? "location" : undefined}>
-                {city.shortLabel}<span>{city.season}</span>
-              </a>
-            ))}
-            <button type="button" data-turn="1" aria-label={lang === "zh" ? "下一城" : "Next city"}><ChevronRight aria-hidden="true" width="22" height="22" /></button>
-          </nav>
-          <p class="book-hint">{lang === "zh" ? "左右拖动翻页" : "Swipe to turn the page"}</p>
-        </section>
-      )}
+        </div>
+        <div class="book-scene">
+          {cities.map((city, i) => {
+            const file = `book-${city.id}.webp`;
+            return (
+              <picture>
+                <source media={bookMedia} type="image/avif" srcset={bookSources(city.id, true)} sizes={bookSizes} />
+                <source type="image/avif" srcset={bookSources(city.id)} sizes={bookSizes} />
+                <img width="1600" height="800" class="paper-scene" data-preview={`/assets/coordinates/224/book-${city.id}.avif`} src={`/assets/coordinates/${file}`}
+                  srcset={`/assets/coordinates/mobile/${file} 880w, /assets/coordinates/${file} 1600w`}
+                  sizes={bookSizes}
+                  fetchpriority={!detail && i === initialCityIndex ? "high" : "low"}
+                  hidden={i !== initialCityIndex} loading={!detail && i === initialCityIndex ? "eager" : "lazy"}
+                  draggable="false" alt={city.id === "nanjing" ? city.landmarks[0].alt : city.title} />
+              </picture>
+            );
+          })}
+          <img src="/assets/coordinates/book-plane.webp" width="120" height="80" class="book-plane" alt="" draggable="false" />
+          <button type="button" class="book-boats" hidden={initialCity.id !== "suzhou"} aria-label={lang === "zh" ? "点击纸船播放短片" : "Play film from the boats"} aria-controls="coord-film-video">
+            <PlayIcon width="18" height="18" fill="currentColor" aria-hidden="true" />
+          </button>
+        </div>
+        <nav class="book-route" aria-label={lang === "zh" ? "翻阅四季" : "Turn the pages"}>
+          <button type="button" data-turn="-1" aria-label={lang === "zh" ? "上一城" : "Previous city"}><ChevronLeft aria-hidden="true" width="22" height="22" /></button>
+          {cities.map((city, i) => (
+            <a class="coord-map-sequence__btn" href={coordinatePath({ city: city.id }, lang)} data-coordinate-route data-astro-prefetch="false"
+              aria-current={i === initialCityIndex ? "location" : undefined}>
+              {city.shortLabel}<span>{city.season}</span>
+            </a>
+          ))}
+          <button type="button" data-turn="1" aria-label={lang === "zh" ? "下一城" : "Next city"}><ChevronRight aria-hidden="true" width="22" height="22" /></button>
+        </nav>
+        <p class="book-hint">{lang === "zh" ? "左右拖动翻页" : "Swipe to turn the page"}</p>
+      </section>
 
-      {selectedLandmark && <header class="coordinates-page__head">
-        <h1 id="coord-h" class="masthead__name">
+      <header class="coordinates-page__head" hidden={!detail}>
+        <h1 id="coord-detail-h" class="masthead__name">
           <a href={coordinatePath({}, lang)} data-astro-prefetch="false">{t.coordHeading}</a>
-          <span class="coord-heading-context" id="coord-heading-context" hidden={!pageMeta.context}>{pageMeta.context}</span>
+          <span class="coord-heading-context" data-heading-context hidden={!pageMeta.context}>{pageMeta.context}</span>
         </h1>
-        <p class="section__lead" id="coord-lead">{pageMeta.lead}</p>
+        <p class="section__lead">{t.coordLead}</p>
         <a class="coord-film-jump" href="#film">
           <PlayIcon width="16" height="16" aria-hidden="true" /> {t.coordFilmJump} <span class="tabular">1:00</span>
         </a>
-      </header>}
+      </header>
 
       <div class="coord-workbench" id="gallery">
         <div class="coord-route">
           <span class="coord-route__title">{lang === "zh" ? "四城原画" : "City gallery"}</span>
           <nav class="coord-map-sequence" aria-label={routeText}>
-            {coordPayload.cities.map((city, idx) => (
+            {cities.map((city, idx) => (
               <a
                 id={`coord-tab-${city.id}`}
                 href={coordinatePath({ city: city.id }, lang)}
@@ -313,19 +312,19 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
           <div class="coord-city-head">
             <div class="coord-city-head__main">
               <h2 class="section__title">
-                <span id="coord-city-title">{coordPayload.cities[initialCityIndex].shortLabel}</span>
-                <span id="coord-season">{coordPayload.cities[initialCityIndex].season}</span>
+                <span id="coord-city-title">{initialCity.shortLabel}</span>
+                <span id="coord-season">{initialCity.season}</span>
               </h2>
-              <p class="coord-city-head__period tabular" id="coord-city-period">{t[initialCity.periodKey]}</p>
+              <p class="coord-city-head__period tabular" id="coord-city-period">{initialCity.period}</p>
             </div>
             <span class="coord-city-head__gps tabular" id="coord-city-gps">{initialCity.coordsLabel}</span>
           </div>
 
           <blockquote class="atlas__inscription">
-            <p id="coord-city-inscription">{t[initialCity.inscriptionKey]}</p>
+            <p id="coord-city-inscription">{initialCity.inscription}</p>
           </blockquote>
 
-          <p class="atlas__note" id="coord-city-note">{t[initialCity.noteKey]}</p>
+          <p class="atlas__note" id="coord-city-note">{initialCity.note}</p>
 
           <figure class="landmark-feature">
             <button
@@ -368,11 +367,11 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                   src={initialLandmark.image}
                   srcset={`${mobileUrl(initialLandmark.image)} 720w, ${initialLandmark.image} 1440w`}
                   sizes={featureSizes}
-                  alt={t[initialLandmark.altKey]}
+                  alt={initialLandmark.alt}
                   width="1440"
                   height="810"
-                  loading={selectedLandmark ? "eager" : "lazy"}
-                  fetchpriority={selectedLandmark ? "high" : "low"}
+                  loading={detail ? "eager" : "lazy"}
+                  fetchpriority={detail ? "high" : "low"}
                 />
               </picture>
               <span class="landmark-feature__expand" aria-hidden="true">
@@ -390,7 +389,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
             </button>
             <figcaption class="landmark-feature__caption">
               <div class="landmark-feature__heading">
-                <h3 class="landmark-feature__name" id="coord-lm-name">{t[initialLandmark.nameKey]}</h3>
+                <h3 class="landmark-feature__name" id="coord-lm-name">{initialLandmark.name}</h3>
                 <button type="button" id="coord-copy-link" class="coord-copy-link" disabled
                   aria-label={t.coordCopyLink}
                   data-label={t.coordCopyLink} data-copied={t.coordLinkCopied} data-failed={t.coordCopyFailed}>
@@ -398,9 +397,9 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                   <span aria-live="polite">{t.coordCopyLink}</span>
                 </button>
               </div>
-              <p class="landmark-feature__desc" id="coord-lm-desc">{t[initialLandmark.captionKey]}</p>
+              <p class="landmark-feature__desc" id="coord-lm-desc">{initialLandmark.caption}</p>
               <a id="coord-art-chapter" class="inline-block text-meta text-accent mt-1" data-astro-prefetch="false"
-                href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${COORDINATES_FILM.chapters[initialCityIndex].time}`}>
+                href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${initialCity.filmTime}`}>
                 {lang === "zh" ? "观看本城章节" : "Watch this city's chapter"} <ArrowRight width="14" height="14" aria-hidden="true" />
               </a>
             </figcaption>
@@ -439,10 +438,10 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
 
           <ul class="landmark-list" id="coord-landmark-list" aria-label={t.coordLandmarksAria}>
             {flatLandmarks.map(({ city, landmark: lm }) => {
-              const isSelected = lm.id === initialLandmark.id;
+              const isSelected = lm === initialLandmark;
               const tSrc = thumbUrl(lm.image);
               return (
-                <li hidden={!initialCity.landmarks.includes(lm)} class:list={["landmark-row", isSelected && "is-selected"]}>
+                <li hidden={city !== initialCity} class:list={["landmark-row", isSelected && "is-selected"]}>
                   <a
                     href={coordinatePath({ city: city.id, landmark: lm.slug }, lang)}
                     data-coordinate-route data-astro-prefetch="false"
@@ -465,15 +464,15 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                       </picture>
                     </span>
                     <span class="landmark-row__text">
-                      <span class="landmark-row__name">{t[lm.nameKey]}</span>
-                      <span class="landmark-row__cap">{t[lm.captionKey]}</span>
+                      <span class="landmark-row__name">{lm.name}</span>
+                      <span class="landmark-row__cap">{lm.caption}</span>
                     </span>
                   </a>
                 </li>
               );
             })}
           </ul>
-          {!selectedLandmark && <script is:inline>
+          <script is:inline>
             // Native lazy loading reaches well past the book. Keep the thumbnail slots
             // sized, but expose the images only when the list approaches the viewport.
             {
@@ -486,7 +485,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               thumbnails.observe(list);
               list.classList.add("defer-thumbs");
             }
-          </script>}
+          </script>
         </div>
 
         <!-- Right column: Interactive geographic map -->
@@ -609,7 +608,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
                   >
                     <span class="map-pin__ring" aria-hidden="true"></span>
                     <span class="map-pin__dot" aria-hidden="true"></span>
-                    <span class="map-pin__label">{t[city.tabKey]}</span>
+                    <span class="map-pin__label">{t[city.titleKey]}</span>
                   </a>
                 ))}
               </div>
@@ -630,7 +629,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
       <nav class="coord-index" aria-labelledby="coord-index-h">
         <h2 id="coord-index-h" class="section__title">{t.coordIndexHeading}</h2>
         <ul class="coord-index__cities">
-          {coordPayload.cities.map((city, index) => {
+          {cities.map((city, index) => {
             const path = coordinatePath({ city: city.id }, lang);
             return (
               <li class="coord-index__city">
@@ -711,7 +710,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               <span>01:00</span>
             </div>
             <ol class="coord-film__chapters" aria-label={t.coordFilmChapters}>
-              {coordPayload.cities.map((city, idx) => (
+              {cities.map((city, idx) => (
                 <li style={`--chapter-position:${chapters[idx].time / COORDINATES_FILM.duration * 100}%`}>
                   <button type="button" data-film-time={chapters[idx].time}>
                     <span>{city.shortLabel}</span><span class="coord-film__chapter-time tabular">{chapters[idx].label}</span>
@@ -747,13 +746,13 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
       class="lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label={t[initialLandmark.nameKey]}
+      aria-label={initialLandmark.name}
       hidden
     >
       <div class="lightbox__inner">
         <header class="lightbox__bar">
           <div class="lightbox__meta">
-            <span class="lightbox__city" id="coord-lb-city">{t[initialCity.titleKey]}</span>
+            <span class="lightbox__city" id="coord-lb-city">{initialCity.title}</span>
             <span class="lightbox__gps tabular" id="coord-lb-gps">{initialCity.coordsLabel}</span>
           </div>
           <div class="lightbox__actions">
@@ -804,7 +803,7 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
               <source type="image/webp" />
               <img
                 class="lightbox__img"
-                alt={t[initialLandmark.altKey]}
+                alt={initialLandmark.alt}
                 width="1440"
                 height="810"
                 decoding="async"
@@ -834,10 +833,10 @@ const currentPath = coordinatePath(coordPayload.initial, lang);
 
         <footer class="lightbox__foot">
           <div class="lightbox__caption">
-            <h3 class="lightbox__title" id="coord-lb-title">{t[initialLandmark.nameKey]}</h3>
-            <p class="lightbox__desc" id="coord-lb-desc">{t[initialLandmark.captionKey]}</p>
+            <h3 class="lightbox__title" id="coord-lb-title">{initialLandmark.name}</h3>
+            <p class="lightbox__desc" id="coord-lb-desc">{initialLandmark.caption}</p>
           </div>
-          <p class="lightbox__quote" id="coord-lb-quote">{t[initialCity.inscriptionKey]}</p>
+          <p class="lightbox__quote" id="coord-lb-quote">{initialCity.inscription}</p>
           <div class="lightbox__tools" id="coord-lb-tools">
             <button type="button" id="coord-lb-zoom" aria-pressed="false">{lang === "zh" ? "放大原画" : "Zoom artwork"}</button>
             <button type="button" id="coord-lb-postcard" data-done={lang === "zh" ? "明信片已生成" : "Postcard ready"} data-failed={lang === "zh" ? "明信片生成失败" : "Could not export postcard"}>

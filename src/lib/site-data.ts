@@ -492,7 +492,6 @@ export type CityLandmark = {
 
 export type CityCoordinate = {
   id: "yangzhou" | "nanjing" | "beijing" | "suzhou";
-  tabKey: CoordinatesKey;
   titleKey: CoordinatesKey;
   periodKey: CoordinatesKey;
   coordsLabel: string;
@@ -511,7 +510,6 @@ export type CityCoordinate = {
 export const COORDINATES: readonly CityCoordinate[] = [
   {
     id: "yangzhou",
-    tabKey: "cityYzTab",
     titleKey: "cityYzTitle",
     periodKey: "cityYzPeriod",
     coordsLabel: "119.43°E · 32.40°N",
@@ -553,7 +551,6 @@ export const COORDINATES: readonly CityCoordinate[] = [
   },
   {
     id: "nanjing",
-    tabKey: "cityNjTab",
     titleKey: "cityNjTitle",
     periodKey: "cityNjPeriod",
     coordsLabel: "118.78°E · 32.05°N",
@@ -595,7 +592,6 @@ export const COORDINATES: readonly CityCoordinate[] = [
   },
   {
     id: "beijing",
-    tabKey: "cityBjTab",
     titleKey: "cityBjTitle",
     periodKey: "cityBjPeriod",
     coordsLabel: "116.39°E · 39.93°N",
@@ -637,7 +633,6 @@ export const COORDINATES: readonly CityCoordinate[] = [
   },
   {
     id: "suzhou",
-    tabKey: "citySzTab",
     titleKey: "citySzTitle",
     periodKey: "citySzPeriod",
     coordsLabel: "120.62°E · 31.30°N",
