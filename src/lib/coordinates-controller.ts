@@ -1,31 +1,6 @@
 import type { SeasonAtmosphereHandle } from "@/lib/season-atmosphere";
-import { coordinatePath, coordinateSelection, coordinateRouteFromUrl, coordinateTourTiming, LM_MS,
+import { coordinatePath, coordinateSelection, coordinateRouteFromUrl, coordinateTour, coordinateRouteLegs, sampleQuad, LM_MS,
   type CoordPayload, type CoordinateRoute } from "@/lib/coordinates-routes";
-
-type Point = readonly [number, number];
-
-type RouteLeg = {
-  toIndex: number;
-  p0: Point;
-  p1: Point;
-  p2: Point;
-};
-
-const ROUTE_LEGS: readonly RouteLeg[] = [
-  { toIndex: 1, p0: [516.87, 687.24], p1: [506, 734], p2: [471.52, 710.13] },
-  { toIndex: 2, p0: [471.52, 710.13], p1: [334, 446], p2: [305.14, 167.47] },
-  { toIndex: 3, p0: [305.14, 167.47], p1: [648, 420], p2: [599.52, 759.13] },
-];
-
-function sampleQuad(p0: Point, p1: Point, p2: Point, t: number) {
-  const mt = 1 - t;
-  const x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
-  const y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
-  const dx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
-  const dy = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)), angle: Number(angle.toFixed(2)) };
-}
 
 function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -55,7 +30,8 @@ export function initCoordinatesPage() {
 
   const payload = JSON.parse(dataEl.textContent) as CoordPayload;
   const cities = payload.cities;
-  const flatLandmarks = cities.flatMap((city) => city.landmarks.map((landmark) => ({ city, landmark })));
+  const tour = coordinateTour(cities, payload.meta.lang);
+  const { flatLandmarks, starts: cityStarts, ends: cityEnds, total: T_TOTAL } = tour;
 
   const compact = window.matchMedia("(max-width: 960px)");
   const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -86,8 +62,6 @@ export function initCoordinatesPage() {
   const map = root.querySelector<SVGSVGElement>(".coord-map-svg");
 
   const playBtn = document.getElementById("coord-play-btn") as HTMLButtonElement | null;
-  const playIcon = document.getElementById("coord-play-icon");
-  const pauseIcon = document.getElementById("coord-pause-icon");
   const playLabel = document.getElementById("coord-play-label");
   const progressTrack = document.getElementById("coord-progress-track");
   const viewport = document.getElementById("coord-map-viewport");
@@ -106,26 +80,22 @@ export function initCoordinatesPage() {
   const featureBtn = document.getElementById("coord-feature-btn");
   const posterBtn = document.getElementById("coord-poster-btn");
 
-  let selection = coordinateSelection(cities, payload.initial);
+  let selection = coordinateSelection(tour, payload.initial);
   let tourHasHistory = false;
   let activePic: HTMLPictureElement | null = currentPic;
   let standbyPic: HTMLPictureElement | null = prevPic;
   let featureSeq = 0;
-  let isPlaying = false;
+  let tourState: "idle" | "playing" | "paused" | "ended" = "idle";
   let tourLegToIndex: number | null = null;
-  let pausedAt: number | null = null;
   let elapsed = 0;
-  let completed = false;
-  const { starts: cityStarts, ends: cityEnds, total: T_TOTAL } = coordinateTourTiming(cities);
-  const [T_YZ_HOLD, T_NJ_HOLD, T_BJ_HOLD, T_SZ_HOLD] = cityEnds;
-  const [, T_LEG1_END, T_LEG2_END, T_LEG3_END] = cityStarts;
+  const ROUTE_LEGS = coordinateRouteLegs(cities);
   let tourRafId: number | null = null;
-  let lightboxOpen = false;
+  const dialog = root.querySelector<HTMLDialogElement>("#coord-lightbox")!;
   let lightbox: ReturnType<typeof import("@/lib/coordinates-lightbox").initCoordinatesLightbox> | undefined;
 
   let syncMapMotion: (() => void) | undefined;
-  const atmospherePaused = () => motionMq.matches || lightboxOpen || pausedAt !== null ||
-    (filmVideo?.hidden === false && !isPlaying) || (compact.matches && !isPlaying);
+  const atmospherePaused = () => document.hidden || motionMq.matches || dialog.open || tourState === "paused" ||
+    (tourState !== "playing" && (filmVideo?.hidden === false || compact.matches));
   const syncAtmosphere = () => {
     syncMapMotion?.();
     const paused = atmospherePaused();
@@ -140,12 +110,6 @@ export function initCoordinatesPage() {
   motionMq.addEventListener("change", syncAtmosphere);
   if (document.readyState === "complete") syncAtmosphere();
   else window.addEventListener("load", syncAtmosphere, { once: true });
-
-  const getFlatIdx = () =>
-    Math.max(
-      0,
-      flatLandmarks.findIndex((item) => item.landmark.id === selection.landmark.id)
-    );
 
   const applyCamera = (scale: number, tx: number, ty: number) => {
     if (viewport) {
@@ -172,17 +136,16 @@ export function initCoordinatesPage() {
   };
 
   const syncPlayUi = () => {
+    const playing = tourState === "playing";
+    const paused = tourState === "paused";
     if (playBtn) {
-      playBtn.classList.toggle("is-playing", isPlaying);
-      playBtn.setAttribute("aria-pressed", String(isPlaying));
+      playBtn.setAttribute("aria-pressed", String(playing));
     }
-    playIcon?.toggleAttribute("data-hidden", isPlaying);
-    pauseIcon?.toggleAttribute("data-hidden", !isPlaying);
-    if (playLabel) playLabel.textContent = isPlaying ? payload.labels.pause
-      : pausedAt !== null ? payload.labels.resume : payload.labels.play;
-    root.classList.toggle("is-playing", isPlaying);
-    root.classList.toggle("is-paused", pausedAt !== null);
-    viewport?.classList.toggle("is-touring", isPlaying || pausedAt !== null);
+    if (playLabel) playLabel.textContent = playing ? payload.labels.pause
+      : paused ? payload.labels.resume : payload.labels.play;
+    root.classList.toggle("is-playing", playing);
+    root.classList.toggle("is-paused", paused);
+    viewport?.classList.toggle("is-touring", playing || paused);
     syncAtmosphere();
   };
 
@@ -205,20 +168,9 @@ export function initCoordinatesPage() {
     legGroups.forEach((group, idx) => {
       const leg = ROUTE_LEGS[idx];
       if (!leg) return;
-      const state =
-        tourLegToIndex !== null
-          ? leg.toIndex === tourLegToIndex
-            ? "active"
-            : leg.toIndex < tourLegToIndex
-              ? "traveled"
-              : "upcoming"
-          : selection.cityIndex === 0 && !isPlaying
-            ? "overview"
-            : leg.toIndex === selection.cityIndex
-              ? "active"
-              : leg.toIndex < selection.cityIndex
-                ? "traveled"
-                : "upcoming";
+      const activeIndex = tourLegToIndex ?? selection.cityIndex;
+      const state = tourLegToIndex === null && activeIndex === 0 && tourState !== "playing" ? "overview"
+        : leg.toIndex === activeIndex ? "active" : leg.toIndex < activeIndex ? "traveled" : "upcoming";
       group.setAttribute("class", `map-leg map-leg--${state}`);
     });
     mapPins.forEach((pin) => {
@@ -233,36 +185,30 @@ export function initCoordinatesPage() {
     });
   };
 
-  const selectedTime = () => cityStarts[selection.cityIndex] + selection.city.landmarks.indexOf(selection.landmark) * LM_MS;
-
   const prepareNext = () => {
-    const next = flatLandmarks[getFlatIdx() + 1]?.landmark;
+    const next = flatLandmarks[selection.index + 1]?.landmark;
     if (next) preloader?.warmPainting(next);
   };
 
   const renderLandmarkList = () => {
-    const index = getFlatIdx();
-    if (counter) counter.textContent = `${String(index + 1).padStart(2, "0")} / ${flatLandmarks.length}`;
+    const index = selection.index;
+    if (counter) counter.textContent = selection.counter;
     rows.forEach((row, idx) => {
       row.hidden = flatLandmarks[idx].city !== selection.city;
       row.classList.toggle("is-selected", idx === index);
       row.querySelector("a")?.setAttribute("aria-current", idx === index ? "location" : "false");
     });
-    const adjacentPath = (delta: number) => {
-      const { city, landmark } = flatLandmarks[(index + delta + flatLandmarks.length) % flatLandmarks.length];
-      return coordinatePath({ city: city.id, landmark: landmark.slug }, payload.meta.lang);
-    };
-    if (prevLink) prevLink.href = adjacentPath(-1);
-    if (nextLink) nextLink.href = adjacentPath(1);
-    if (isPlaying) prepareNext();
-    else applyProgress(selectedTime() / T_TOTAL);
+    if (prevLink) prevLink.href = selection.adjacent(-1).href;
+    if (nextLink) nextLink.href = selection.adjacent(1).href;
+    if (tourState === "playing") prepareNext();
+    else applyProgress(selection.time / T_TOTAL);
   };
 
   const adjacent = (by: number) => (selection.cityIndex + by + cities.length) % cities.length;
   let preloader: ReturnType<typeof import("@/lib/coordinates-preload").prepareBook> | undefined;
   const preload = import("@/lib/coordinates-preload");
   void preload.then(({ prepareBook, observeMap }) => {
-    if (map) syncMapMotion = observeMap(map, filmVideo, () => motionMq.matches || lightboxOpen || pausedAt !== null);
+    if (map) syncMapMotion = observeMap(map, filmVideo, () => motionMq.matches || dialog.open || tourState === "paused");
     if (prevPic) preloader = prepareBook(illustrations, adjacent, pages, seqTabs, cities, prevPic);
   }).catch(() => {});
 
@@ -345,7 +291,7 @@ export function initCoordinatesPage() {
   const syncLandmarkFeature = async (turn?: Promise<void>, decoded?: string) => {
     const start = performance.now();
     const seq = ++featureSeq;
-    if (lightboxOpen) return;
+    if (dialog.open) return;
     // Skip intermediate paintings and thumbnails when several pages turn in quick succession.
     if (turn) {
       await turn;
@@ -397,7 +343,7 @@ export function initCoordinatesPage() {
 
   const applyRoute = (route: CoordinateRoute, mode: "push" | "replace" | "none", hash = "") => {
     const previous = selection;
-    selection = coordinateSelection(cities, route);
+    selection = coordinateSelection(tour, route);
     const turn = syncCityHeader(previous.cityIndex);
     void syncLandmarkFeature(hash ? undefined : turn);
     syncMapState();
@@ -419,7 +365,7 @@ export function initCoordinatesPage() {
       }).catch(() => {});
     }
     syncLanguageLinks();
-    if (lightboxOpen) lightbox?.sync();
+    if (dialog.open) lightbox?.sync();
   };
 
   const selectRoute = (route: CoordinateRoute, mode: "push" | "replace" | "none" = "push", hash = "") => {
@@ -431,9 +377,7 @@ export function initCoordinatesPage() {
   const stopTour = (atEnd = false) => {
     if (tourRafId !== null) window.cancelAnimationFrame(tourRafId);
     tourRafId = null;
-    isPlaying = false;
-    pausedAt = null;
-    completed = atEnd;
+    tourState = atEnd ? "ended" : "idle";
     tourLegToIndex = null;
     syncPlayUi();
     applyPlane(0, 0, 0, 0);
@@ -442,31 +386,33 @@ export function initCoordinatesPage() {
   };
 
   const pauseTour = () => {
-    if (!isPlaying) return;
+    if (tourState !== "playing") return;
     if (tourRafId !== null) window.cancelAnimationFrame(tourRafId);
     tourRafId = null;
-    pausedAt = elapsed;
-    isPlaying = false;
+    tourState = "paused";
     syncPlayUi();
   };
 
+  const firstLeg = ROUTE_LEGS[0];
+  const firstLegStart = sampleQuad(firstLeg.p0, firstLeg.p1, firstLeg.p2, 0);
+  const lastLeg = ROUTE_LEGS.at(-1)!;
+  const lastLegEnd = sampleQuad(lastLeg.p0, lastLeg.p1, lastLeg.p2, 1);
+  const holdPoints = ROUTE_LEGS.slice(1).map((leg, index) => ({
+    previous: sampleQuad(ROUTE_LEGS[index].p0, ROUTE_LEGS[index].p1, ROUTE_LEGS[index].p2, 1),
+    next: sampleQuad(leg.p0, leg.p1, leg.p2, 0),
+  }));
+
   const startTour = () => {
     filmVideo?.pause();
-    const [yz, nj, bj, sz] = cities;
-    const [leg1, leg2, leg3] = ROUTE_LEGS;
-    const leg1Start = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 0);
-    const leg1End = sampleQuad(leg1.p0, leg1.p1, leg1.p2, 1);
-    const leg2Start = sampleQuad(leg2.p0, leg2.p1, leg2.p2, 0);
-    const leg2End = sampleQuad(leg2.p0, leg2.p1, leg2.p2, 1);
-    const leg3Start = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 0);
-    const leg3End = sampleQuad(leg3.p0, leg3.p1, leg3.p2, 1);
-
-    if (pausedAt === null) tourHasHistory = false;
-    elapsed = pausedAt ?? (completed ? 0 : selectedTime());
+    const yz = cities[0];
+    const lastIndex = cities.length - 1;
+    const sz = cities[lastIndex];
+    if (tourState !== "paused") {
+      tourHasHistory = false;
+      elapsed = tourState === "ended" ? 0 : selection.time;
+    }
     const startMs = performance.now() - elapsed;
-    pausedAt = null;
-    completed = false;
-    isPlaying = true;
+    tourState = "playing";
     syncPlayUi();
     syncMapState();
 
@@ -492,101 +438,78 @@ export function initCoordinatesPage() {
     const ZOOM_ARRIVE = 1.42;
     const ZOOM_DEPART = 1.46;
 
-    const cycle = (cityIdx: number, elapsed: number, start: number, end: number) => {
-      const ratio = Math.min(0.999, Math.max(0, (elapsed - start) / (end - start)));
-      showTourLandmark(cityIdx, Math.floor(ratio * cities[cityIdx].landmarks.length));
+    const fly = (index: number, time: number) => {
+      const leg = ROUTE_LEGS[index];
+      const start = cityEnds[index];
+      const end = cityStarts[index + 1];
+      const raw = (time - start) / (end - start);
+      const progress = easeInOutCubic(raw);
+      const point = sampleQuad(leg.p0, leg.p1, leg.p2, progress);
+      const dip = index === 0 ? 0.12 : 0.28;
+      const scale = lerp(ZOOM_DEPART, ZOOM_ARRIVE, progress) - Math.sin(raw * Math.PI) * dip;
+      applyPlane(point.x, point.y, point.angle, 1);
+      applyCrosshair(point.x, point.y);
+      const cam = clampCamera((point.x / 800) * 100, (point.y / 920) * 100, scale);
+      applyCamera(cam.scale, cam.tx, cam.ty);
+    };
+
+    const hold = (index: number, time: number) => {
+      const start = cityStarts[index];
+      const end = cityEnds[index];
+      const elapsed = time - start;
+      const ratio = elapsed / (end - start);
+      const { previous, next } = holdPoints[index - 1];
+      const angle = lerpAngle(previous.angle, next.angle, easeInOutCubic(Math.min(1, elapsed / (index === 1 ? 650 : 750))));
+      applyPlane(next.x, next.y, angle, 1);
+      const city = cities[index];
+      const cam = clampCamera(city.mapX / 8, city.mapY / 9.2, lerp(ZOOM_ARRIVE, ZOOM_DEPART, ratio));
+      applyCamera(cam.scale, cam.tx, cam.ty);
     };
 
     const tick = (now: number) => {
       elapsed = Math.max(elapsed, now - startMs);
       if (elapsed >= T_TOTAL) {
-        showTourLandmark(3, sz.landmarks.length - 1);
+        showTourLandmark(lastIndex, sz.landmarks.length - 1);
         applyProgress(1);
         stopTour(true);
         return;
       }
 
       applyProgress(elapsed / T_TOTAL);
+      const cityIndex = cityStarts.findLastIndex((start) => elapsed >= start);
+      showTourLandmark(cityIndex, Math.floor((elapsed - cityStarts[cityIndex]) / LM_MS));
 
       // Keep the route clock running while the map is offscreen.
       if (motionMq.matches || map?.classList.contains("motion-paused")) {
         setTourLeg(null);
-        const cityIdx = cityStarts.findLastIndex((start) => elapsed >= start);
-        showTourLandmark(cityIdx, Math.floor((elapsed - cityStarts[cityIdx]) / LM_MS));
-      } else if (elapsed < T_YZ_HOLD) {
+      } else if (elapsed < cityEnds[0]) {
         setTourLeg(null);
-        cycle(0, elapsed, 0, T_YZ_HOLD);
         const intro = easeInOutCubic(Math.min(1, elapsed / 950));
-        const drift = elapsed > 950 ? (elapsed - 950) / Math.max(1, T_YZ_HOLD - 950) : 0;
+        const drift = elapsed > 950 ? (elapsed - 950) / Math.max(1, cityEnds[0] - 950) : 0;
         const scale = elapsed <= 950 ? lerp(1, ZOOM_ARRIVE, intro) : lerp(ZOOM_ARRIVE, ZOOM_DEPART, drift);
-        applyPlane(leg1Start.x, leg1Start.y, leg1Start.angle, intro);
-        const cam = clampCamera(yz.pctX, yz.pctY, scale);
-        applyCamera(cam.scale, cam.tx, cam.ty);
-      } else if (elapsed < T_LEG1_END) {
-        setTourLeg(1);
-        const raw = (elapsed - T_YZ_HOLD) / (T_LEG1_END - T_YZ_HOLD);
-        const progress = easeInOutCubic(raw);
-        const pt = sampleQuad(leg1.p0, leg1.p1, leg1.p2, progress);
-        const scale = lerp(ZOOM_DEPART, ZOOM_ARRIVE, progress) - Math.sin(raw * Math.PI) * 0.12;
-        applyPlane(pt.x, pt.y, pt.angle, 1);
-        applyCrosshair(pt.x, pt.y);
-        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, scale);
-        applyCamera(cam.scale, cam.tx, cam.ty);
-      } else if (elapsed < T_NJ_HOLD) {
-        setTourLeg(null);
-        cycle(1, elapsed, T_LEG1_END, T_NJ_HOLD);
-        const holdElapsed = elapsed - T_LEG1_END;
-        const holdRatio = holdElapsed / (T_NJ_HOLD - T_LEG1_END);
-        const turnT = easeInOutCubic(Math.min(1, holdElapsed / 650));
-        const angle = lerpAngle(leg1End.angle, leg2Start.angle, turnT);
-        applyPlane(leg2Start.x, leg2Start.y, angle, 1);
-        const cam = clampCamera(nj.pctX, nj.pctY, lerp(ZOOM_ARRIVE, ZOOM_DEPART, holdRatio));
-        applyCamera(cam.scale, cam.tx, cam.ty);
-      } else if (elapsed < T_LEG2_END) {
-        setTourLeg(2);
-        const raw = (elapsed - T_NJ_HOLD) / (T_LEG2_END - T_NJ_HOLD);
-        const progress = easeInOutCubic(raw);
-        const pt = sampleQuad(leg2.p0, leg2.p1, leg2.p2, progress);
-        const scale = lerp(ZOOM_DEPART, ZOOM_ARRIVE, progress) - Math.sin(raw * Math.PI) * 0.28;
-        applyPlane(pt.x, pt.y, pt.angle, 1);
-        applyCrosshair(pt.x, pt.y);
-        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, scale);
-        applyCamera(cam.scale, cam.tx, cam.ty);
-      } else if (elapsed < T_BJ_HOLD) {
-        setTourLeg(null);
-        cycle(2, elapsed, T_LEG2_END, T_BJ_HOLD);
-        const holdElapsed = elapsed - T_LEG2_END;
-        const holdRatio = holdElapsed / (T_BJ_HOLD - T_LEG2_END);
-        const turnT = easeInOutCubic(Math.min(1, holdElapsed / 750));
-        const angle = lerpAngle(leg2End.angle, leg3Start.angle, turnT);
-        applyPlane(leg3Start.x, leg3Start.y, angle, 1);
-        const cam = clampCamera(bj.pctX, bj.pctY, lerp(ZOOM_ARRIVE, ZOOM_DEPART, holdRatio));
-        applyCamera(cam.scale, cam.tx, cam.ty);
-      } else if (elapsed < T_LEG3_END) {
-        setTourLeg(3);
-        const raw = (elapsed - T_BJ_HOLD) / (T_LEG3_END - T_BJ_HOLD);
-        const progress = easeInOutCubic(raw);
-        const pt = sampleQuad(leg3.p0, leg3.p1, leg3.p2, progress);
-        const scale = lerp(ZOOM_DEPART, ZOOM_ARRIVE, progress) - Math.sin(raw * Math.PI) * 0.28;
-        applyPlane(pt.x, pt.y, pt.angle, 1);
-        applyCrosshair(pt.x, pt.y);
-        const cam = clampCamera((pt.x / 800) * 100, (pt.y / 920) * 100, scale);
-        applyCamera(cam.scale, cam.tx, cam.ty);
-      } else if (elapsed < T_SZ_HOLD) {
-        setTourLeg(null);
-        cycle(3, elapsed, T_LEG3_END, T_SZ_HOLD);
-        const holdElapsed = elapsed - T_LEG3_END;
-        const holdRatio = holdElapsed / (T_SZ_HOLD - T_LEG3_END);
-        const fade = Math.max(0, 1 - holdElapsed / 900);
-        applyPlane(leg3End.x, leg3End.y, leg3End.angle, fade);
-        const cam = clampCamera(sz.pctX, sz.pctY, lerp(ZOOM_ARRIVE, ZOOM_DEPART, holdRatio));
+        applyPlane(firstLegStart.x, firstLegStart.y, firstLegStart.angle, intro);
+        const cam = clampCamera(yz.mapX / 8, yz.mapY / 9.2, scale);
         applyCamera(cam.scale, cam.tx, cam.ty);
       } else {
-        setTourLeg(null);
-        const p = easeInOutCubic((elapsed - T_SZ_HOLD) / (T_TOTAL - T_SZ_HOLD));
-        applyPlane(0, 0, 0, 0);
-        const cam = clampCamera(sz.pctX, sz.pctY, lerp(ZOOM_DEPART, 1, p));
-        applyCamera(cam.scale, cam.tx, cam.ty);
+        if (elapsed < cityEnds[cityIndex]) {
+          setTourLeg(null);
+          if (cityIndex === lastIndex) {
+            const holdElapsed = elapsed - cityStarts[lastIndex];
+            const fade = Math.max(0, 1 - holdElapsed / 900);
+            applyPlane(lastLegEnd.x, lastLegEnd.y, lastLegEnd.angle, fade);
+            const cam = clampCamera(sz.mapX / 8, sz.mapY / 9.2, lerp(ZOOM_ARRIVE, ZOOM_DEPART, holdElapsed / (cityEnds[lastIndex] - cityStarts[lastIndex])));
+            applyCamera(cam.scale, cam.tx, cam.ty);
+          } else hold(cityIndex, elapsed);
+        } else if (cityIndex < lastIndex) {
+          setTourLeg(cityIndex + 1);
+          fly(cityIndex, elapsed);
+        } else {
+          setTourLeg(null);
+          const progress = easeInOutCubic((elapsed - cityEnds[lastIndex]) / (T_TOTAL - cityEnds[lastIndex]));
+          applyPlane(0, 0, 0, 0);
+          const cam = clampCamera(sz.mapX / 8, sz.mapY / 9.2, lerp(ZOOM_DEPART, 1, progress));
+          applyCamera(cam.scale, cam.tx, cam.ty);
+        }
       }
 
       tourRafId = window.requestAnimationFrame(tick);
@@ -595,42 +518,38 @@ export function initCoordinatesPage() {
     tourRafId = window.requestAnimationFrame(tick);
   };
 
-  const openLightbox = async (poster: boolean, opener: HTMLElement) => {
+  const openLightbox = async (poster: boolean) => {
     pauseTour();
     filmVideo?.pause();
     if (!lightbox) {
       const { initCoordinatesLightbox } = await import("@/lib/coordinates-lightbox");
-      lightbox ??= initCoordinatesLightbox(payload.labels, () => ({
-        city: selection.city, landmark: selection.landmark, index: getFlatIdx(), total: flatLandmarks.length,
-      }), step, (open, decoded) => {
-        lightboxOpen = open;
+      lightbox ??= initCoordinatesLightbox(payload.labels, () => selection, step, (open, decoded) => {
         if (!open) void syncLandmarkFeature(undefined, decoded);
         syncAtmosphere();
       });
     }
-    lightbox.open(poster, opener);
+    lightbox.open(poster);
   };
 
   const step = (delta: number) => {
-    const item = flatLandmarks[(getFlatIdx() + delta + flatLandmarks.length) % flatLandmarks.length];
-    selectRoute({ city: item.city.id, landmark: item.landmark.slug });
+    selectRoute(selection.adjacent(delta).route);
   };
 
   // Bind controls
-  playBtn?.addEventListener("click", () => (isPlaying ? pauseTour() : startTour()));
+  playBtn?.addEventListener("click", () => (tourState === "playing" ? pauseTour() : startTour()));
   document.addEventListener("visibilitychange", () => {
-    syncMapMotion?.();
     if (document.hidden) {
       pauseTour();
       filmVideo?.pause();
     }
+    syncAtmosphere();
   });
   mapToggle?.addEventListener("click", () => {
     const open = root.classList.toggle("map-open");
     mapToggle.setAttribute("aria-expanded", String(open));
   });
-  featureBtn?.addEventListener("click", () => { void openLightbox(false, featureBtn); });
-  posterBtn?.addEventListener("click", () => { void openLightbox(true, posterBtn); });
+  featureBtn?.addEventListener("click", () => { void openLightbox(false); });
+  posterBtn?.addEventListener("click", () => { void openLightbox(true); });
 
   root.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

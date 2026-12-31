@@ -18,7 +18,7 @@ export default function handler(req, res) {
     return res.status(400).end();
   }
   const sample = { event: "coordinates-performance", city, network, screen, metric, ms };
-  if (metric === "turn" && "waitMs" in req.body) {
+  if (metric === "turn") {
     const { waitMs, decodeMs, paintMs, cache } = req.body;
     if (![waitMs, decodeMs, paintMs].every((n) => Number.isInteger(n) && n >= 0) ||
         waitMs + decodeMs + paintMs !== ms || !caches.has(cache)) {

@@ -7,19 +7,6 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const assetsDir = join(root, "public/assets");
 const coordsDir = join(assetsDir, "coordinates");
 
-function collectJpgs(dir) {
-  const results = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectJpgs(full));
-    } else if (/\.jpe?g$/i.test(entry.name) && entry.name !== "poster.jpg") {
-      results.push(full);
-    }
-  }
-  return results.sort();
-}
-
 function fmtKb(bytes) {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
@@ -36,7 +23,10 @@ async function optimizeTouchIcon() {
 }
 
 async function optimizeCoordinates() {
-  const jpgs = collectJpgs(coordsDir);
+  const jpgs = readdirSync(coordsDir, { recursive: true })
+    .filter((file) => /\.jpe?g$/i.test(file) && parse(file).base !== "poster.jpg")
+    .map((file) => join(coordsDir, file))
+    .sort();
   let totalOrigJpg = 0;
   let totalWebp = 0;
   let totalAvif = 0;

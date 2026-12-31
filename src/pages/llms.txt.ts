@@ -1,6 +1,5 @@
-import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
+import { articleMetrics, formatDate, getPosts } from "@/lib/blog";
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
 import { COORDINATES, EXPERIENCE, PROJECTS, SITE_META, TECH_STACK } from "@/lib/site-data";
 import { translations } from "@/lib/i18n";
 import { coordinatePath } from "@/lib/coordinates-routes";
@@ -9,11 +8,8 @@ import { COORDINATES_FILM } from "@/lib/coordinates-film";
 export const prerender = true;
 
 export const GET: APIRoute = async () => {
-  const posts = (await getCollection("blog")).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-  );
+  const posts = await getPosts();
 
-  const enById = await getBlogTranslations();
 
   const lines: string[] = [
     "# Chen Xiaoyou (辰小右)",
@@ -81,7 +77,7 @@ export const GET: APIRoute = async () => {
     const enUrl = `${SITE_META.siteUrl}/en/blog/${post.id}/`;
     const dateStr = formatDate(post.data.pubDate);
     lines.push(
-      `- [${post.data.titleEn}](${enUrl}) ([中文](${zhUrl})) — ${dateStr} · ${post.data.category} · ${articleMetrics(enById.get(post.id)?.body ?? post.body).readTime} min read: ${post.data.descriptionEn}`
+      `- [${post.data.titleEn}](${enUrl}) ([中文](${zhUrl})) — ${dateStr} · ${post.data.category} · ${articleMetrics(post.enEntry.body).readTime} min read: ${post.data.descriptionEn}`
     );
   }
 

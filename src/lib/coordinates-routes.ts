@@ -20,13 +20,33 @@ export type CityPayload = {
   note: string;
   mapX: number;
   mapY: number;
-  pctX: number;
-  pctY: number;
   shortLabel: string;
   landmarks: LandmarkPayload[];
 };
 
 export type CoordinateRoute = { city?: string; landmark?: string };
+type Point = readonly [number, number];
+
+const ROUTE_CONTROLS = [[506, 734], [334, 446], [648, 420]] as const satisfies readonly Point[];
+
+export function coordinateRouteLegs(cities: readonly Pick<CityPayload, "mapX" | "mapY">[]) {
+  return ROUTE_CONTROLS.map((p1, index) => ({
+    toIndex: index + 1,
+    p0: [cities[index].mapX, cities[index].mapY] as Point,
+    p1,
+    p2: [cities[index + 1].mapX, cities[index + 1].mapY] as Point,
+  }));
+}
+
+export function sampleQuad(p0: Point, p1: Point, p2: Point, t: number) {
+  const mt = 1 - t;
+  const x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
+  const y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
+  const dx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+  const dy = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)), angle: Number(angle.toFixed(2)) };
+}
 
 export type CoordPayload = {
   cities: CityPayload[];
@@ -83,16 +103,21 @@ export function coordinateRouteFromUrl(cities: readonly CityPayload[], url: URL)
   return { city: parent?.id, landmark: landmark?.slug };
 }
 
-export function coordinateSelection(cities: readonly CityPayload[], route: CoordinateRoute) {
+export function coordinateSelection(tour: ReturnType<typeof coordinateTour>, route: CoordinateRoute) {
+  const { cities, flatLandmarks } = tour;
   const city = cities.find((item) => item.id === route.city) ?? cities[0];
   const landmark = city.landmarks.find((item) => item.slug === route.landmark) ?? city.landmarks[0];
   const view = route.landmark ? "landmark" : route.city ? "city" : "gallery";
-  return { route, city, landmark, cityIndex: cities.indexOf(city), view };
+  const index = flatLandmarks.findIndex((item) => item.landmark === landmark);
+  const total = flatLandmarks.length;
+  const counter = `${String(index + 1).padStart(2, "0")} / ${total}`;
+  const adjacent = (delta: number) => flatLandmarks[(index + delta + total) % total];
+  return { route, city, landmark, cityIndex: cities.indexOf(city), view, index, counter, adjacent, time: flatLandmarks[index].time };
 }
 
 export const LM_MS = 1750;
 
-export function coordinateTourTiming(cities: readonly { landmarks: readonly unknown[] }[]) {
+export function coordinateTour(cities: readonly CityPayload[], lang: Lang) {
   const legTimes = [1350, 2200, 2350];
   const starts = [0];
   const ends = cities.map((city, index) => {
@@ -100,5 +125,9 @@ export function coordinateTourTiming(cities: readonly { landmarks: readonly unkn
     if (index < legTimes.length) starts.push(end + legTimes[index]);
     return end;
   });
-  return { starts, ends, total: ends.at(-1)! + 1000 };
+  const flatLandmarks = cities.flatMap((city, index) => city.landmarks.map((landmark, i) => {
+    const route = { city: city.id, landmark: landmark.slug };
+    return { city, landmark, route, href: coordinatePath(route, lang), time: starts[index] + i * LM_MS };
+  }));
+  return { cities, flatLandmarks, starts, ends, total: ends.at(-1)! + 1000 };
 }

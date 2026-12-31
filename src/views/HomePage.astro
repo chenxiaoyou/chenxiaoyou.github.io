@@ -4,13 +4,12 @@ import Download from "feather-icons/dist/icons/download.svg";
 import homeCss from "@/styles/home.css?inline";
 import BlogTitle from "@/components/BlogTitle.astro";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
-import { getCollection } from "astro:content";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
 import Terminal from "feather-icons/dist/icons/terminal.svg";
 import Shield from "feather-icons/dist/icons/shield.svg";
 import Search from "feather-icons/dist/icons/search.svg";
 import Activity from "feather-icons/dist/icons/activity.svg";
-import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
+import { articleMetrics, formatDate, getPosts } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import HeroWorkbench from "@/components/HeroWorkbench.astro";
 import ProjectsSection from "@/components/ProjectsSection.astro";
@@ -66,11 +65,8 @@ const experience = EXPERIENCE.map((item) => {
     highlights: zh ? item.highlightsZh : item.highlightsEn,
   };
 });
-const enById = lang === "en" ? await getBlogTranslations() : undefined;
 
-const latestPosts = (await getCollection("blog"))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, 3);
+const latestPosts = (await getPosts()).slice(0, 3);
 const postScenes = ["study", "canal", "book"] as const;
 
 const canonicalUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
@@ -168,7 +164,7 @@ const jsonLd = {
       </a>
     </div>
     {latestPosts.map((post, index) => {
-      const minutes = articleMetrics(enById?.get(post.id)?.body ?? post.body).readTime;
+      const minutes = articleMetrics(lang === "en" ? post.enEntry.body : post.body).readTime;
       const meta = `${post.data.category} · ${formatDate(post.data.pubDate)} · ${minutes} ${t.blogReadTimeSuffix}`;
       return (
         <a class="blog-row" href={localizePath(`/blog/${post.id}/`, lang)} title={meta}>
@@ -412,20 +408,6 @@ const jsonLd = {
     window.addEventListener("hashchange", scheduleSpy);
     document.addEventListener("toggle", scheduleSpy, true);
   }
-
-  document.querySelectorAll<HTMLElement>(".segmented-control").forEach((group) => {
-    const syncThumb = () => {
-      const active = group.querySelector<HTMLElement>("input:checked")?.closest("label");
-      if (!active || active.offsetWidth === 0) return;
-      group.style.setProperty("--thumb-x", `${active.offsetLeft}px`);
-      group.style.setProperty("--thumb-w", `${active.offsetWidth}px`);
-      group.dataset.thumbReady = "true";
-    };
-    syncThumb();
-    group.closest("details")?.addEventListener("toggle", syncThumb);
-    group.addEventListener("change", syncThumb);
-    window.addEventListener("resize", syncThumb, { passive: true });
-  });
 
   // Experience timeline beam fallback for browsers without CSS scroll-driven animations
   if (!CSS.supports?.("animation-timeline: view()")) {

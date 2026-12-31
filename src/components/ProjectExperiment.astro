@@ -55,7 +55,7 @@ const gateRows = Object.entries(releaseFixtures).map(([key, response]) => ({
   </div>
 
   {experiment === "agent" && (
-    <ol class="space-y-2" data-agent-trace>
+    <ol class="space-y-2">
       {trace.map((step, index) => (
         <li><details name="trace-step" open={index === 0} class="precision-card p-3">
           <summary class="cursor-pointer font-mono-code text-meta text-accent">{index + 1}. {step.call}</summary>

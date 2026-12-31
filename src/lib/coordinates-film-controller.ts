@@ -1,4 +1,5 @@
 import { prepareFilm } from "@/lib/coordinates-film-playback";
+import { COORDINATES_FILM } from "@/lib/coordinates-film";
 
 export function initCoordinatesFilm(
   root: HTMLElement, filmVideo: HTMLVideoElement, pauseTour: () => void, syncAtmosphere: () => void
@@ -30,8 +31,8 @@ export function initCoordinatesFilm(
     if (time) time.textContent = `${minutes}:${remainder}`;
     if (seek && !seeking) {
       seek.value = String(seconds);
-      seek.style.setProperty("--film-progress", `${seconds / 60 * 100}%`);
-      seek.setAttribute("aria-valuetext", `${minutes}:${remainder} / 01:00`);
+      seek.style.setProperty("--film-progress", `${seconds / COORDINATES_FILM.duration * 100}%`);
+      seek.setAttribute("aria-valuetext", `${minutes}:${remainder} / ${COORDINATES_FILM.durationLabel}`);
     }
     play?.setAttribute("aria-pressed", String(playing));
     if (label && play) label.textContent = (playing ? play.dataset.pause : filmVideo.ended ? play.dataset.replay : seconds > 0 ? play.dataset.resume : play.dataset.play) ?? "";

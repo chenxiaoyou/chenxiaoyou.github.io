@@ -1,15 +1,13 @@
 ---
-import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { PROJECTS } from "@/lib/site-data";
 import { translations } from "@/lib/i18n";
+import { getPosts } from "@/lib/blog";
 
 const zh = translations.zh;
 const en = translations.en;
 
-const recentPosts = (await getCollection("blog"))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, 3);
+const recentPosts = (await getPosts()).slice(0, 3);
 
 const featuredProjects = PROJECTS.slice(0, 3);
 ---

@@ -797,7 +797,8 @@
   background-color: var(--accent-hover);
 }
 
-.coord-map-play svg[data-hidden] { display: none; }
+.coord-map-play[aria-pressed="true"] #coord-play-icon,
+.coord-map-play[aria-pressed="false"] #coord-pause-icon { display: none; }
 .coord-map-play:hover { color: var(--accent-hover); }
 
 .coord-steps a {
@@ -1168,13 +1169,9 @@
 }
 
 /* Static geographic pin coordinates (eliminates inline style="left/top") */
-.map-pin[data-city="yangzhou"] { left: 64.609%; top: 74.7%; }
-.map-pin[data-city="nanjing"] { left: 58.939%; top: 77.188%; }
-.map-pin[data-city="beijing"] { left: 38.142%; top: 18.204%; }
-.map-pin[data-city="suzhou"] { left: 74.94%; top: 82.514%; }
 
-.lightbox[hidden] {
-  display: none;
+body:has(.lightbox[open]) {
+  overflow: hidden;
 }
 
 @media (max-width: 639px) {

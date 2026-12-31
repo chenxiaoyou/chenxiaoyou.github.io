@@ -6,6 +6,8 @@ export const COORDINATES_FILM = {
   poster: "/assets/coordinates/film/still-1440.webp",
   uploadDate: "2026-12-19",
   duration: 60,
+  get durationLabel() { return `${String(Math.floor(this.duration / 60)).padStart(2, "0")}:${String(this.duration % 60).padStart(2, "0")}`; },
+  get schemaDuration() { return `PT${this.duration}S`; },
   // Match the actual V44 edit, including the opening title before Yangzhou.
   chapters: [
     { time: 4, label: "00:04" },

@@ -511,20 +511,14 @@ a.precision-card--interactive:active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   background-color: var(--surface);
   color: var(--ink-muted);
   text-decoration: none;
   cursor: pointer;
-}
-
-.icon-action--compact {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
 }
 
 .icon-action:hover,
@@ -537,8 +531,8 @@ a.precision-card--interactive:active {
 .icon-tooltip {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translate(-50%, 4px);
+  top: calc(100% + 5px);
+  transform: translate(-50%, -4px);
   padding: 4px 9px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -556,12 +550,6 @@ a.precision-card--interactive:active {
     transform var(--dur-fast) var(--ease-out);
 }
 
-.icon-tooltip--bottom {
-  bottom: auto;
-  top: calc(100% + 5px);
-  transform: translate(-50%, -4px);
-}
-
 @media (hover: hover) {
   .icon-action:hover .icon-tooltip {
     opacity: 1;
@@ -575,7 +563,6 @@ a.precision-card--interactive:active {
   transform: translate(-50%, 0);
 }
 
-/* Connected Segmented Control (Non-button wall filter with sliding thumb) */
 .segmented-control {
   position: relative;
   display: inline-flex;
@@ -594,37 +581,8 @@ a.precision-card--interactive:active {
   display: none;
 }
 
-.segmented-control__thumb {
-  display: none;
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 0;
-  border-radius: calc(var(--radius-md) - 3px);
-  background-color: var(--surface);
-  box-shadow: var(--control-shadow);
-  pointer-events: none;
-  z-index: 0;
-  transform: translateX(var(--thumb-x, 3px));
-  width: var(--thumb-w, 0px);
-  transition:
-    transform var(--dur-slide) var(--ease-slide),
-    width var(--dur-slide) var(--ease-slide);
-}
-
-.segmented-control[data-thumb-ready="true"] .segmented-control__thumb {
-  display: block;
-}
-
-[data-theme="dark"] .segmented-control__thumb,
-[data-theme="dark"] .segmented-control__item[aria-selected="true"] {
-  background-color: color-mix(in srgb, var(--surface-2), var(--ink) 8%);
-  box-shadow: inset 0 0 0 1px var(--border), var(--control-shadow);
-}
-
 .segmented-control__item {
   position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -647,18 +605,15 @@ a.precision-card--interactive:active {
   color: var(--ink);
 }
 
-.segmented-control__item[aria-pressed="true"],
-.segmented-control__item[aria-selected="true"],
 .segmented-control__item:has(input:checked) {
   background-color: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.segmented-control[data-thumb-ready="true"] .segmented-control__item[aria-selected="true"],
-.segmented-control[data-thumb-ready="true"] .segmented-control__item:has(input:checked) {
-  background-color: transparent;
-  box-shadow: none;
+[data-theme="dark"] .segmented-control__item:has(input:checked) {
+  background-color: color-mix(in srgb, var(--surface-2), var(--ink) 8%);
+  box-shadow: inset 0 0 0 1px var(--border), var(--control-shadow);
 }
 
 .segmented-control__item:has(input:focus-visible) {
@@ -1242,7 +1197,6 @@ a.precision-card--interactive:active {
 
 @media print {
   .site-nav,
-  .site-footer,
   .mobile-nav-backdrop,
   .site-toast,
   .lang-banner,

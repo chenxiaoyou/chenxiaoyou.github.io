@@ -1,7 +1,9 @@
+import reportPerformance from "../api/coordinates-performance.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { COORDINATES_FILM } from "../src/lib/coordinates-film.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const failures = [];
@@ -10,23 +12,27 @@ function expect(condition, message) {
   if (!condition) failures.push(message);
 }
 
+const turn = { city: "nanjing", network: "4g", screen: "large", metric: "turn", ms: 10 };
+const phases = { waitMs: 1, decodeMs: 7, paintMs: 2, cache: "ready" };
+for (const [details, status] of [[phases, 204], [{}, 400], [{ decodeMs: 7 }, 400], [{ ...phases, paintMs: 3 }, 400]]) {
+  reportPerformance({
+    method: "POST",
+    headers: { "sec-fetch-site": "same-origin", "content-type": "application/json" },
+    body: { ...turn, ...details },
+  }, {
+    setHeader() {},
+    status(code) {
+      expect(code === status, `turn ${JSON.stringify(details)} returned ${code}, expected ${status}`);
+      return this;
+    },
+    end() {},
+  });
+}
+
 function readRequired(path) {
   const fullPath = join(root, path);
   expect(existsSync(fullPath), `${path} should exist`);
   return existsSync(fullPath) ? readFileSync(fullPath, "utf8") : "";
-}
-
-function collectHtmlFiles(dir) {
-  const results = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectHtmlFiles(full));
-    } else if (entry.name.endsWith(".html")) {
-      results.push(full);
-    }
-  }
-  return results;
 }
 
 const dependabot = readRequired(".github/dependabot.yml");
@@ -137,7 +143,11 @@ expect(distHome.includes('rel="noopener noreferrer me"'), "GitHub anchor links s
 
 let checkedRefs = 0;
 const distDir = join(root, "dist");
-const htmlFiles = existsSync(distDir) ? collectHtmlFiles(distDir) : [];
+const htmlFiles = existsSync(distDir)
+  ? readdirSync(distDir, { recursive: true })
+      .filter((path) => path.endsWith(".html"))
+      .map((path) => join(distDir, path))
+  : [];
 for (const htmlFile of htmlFiles) {
   const relPage = relative(distDir, htmlFile);
   const content = readFileSync(htmlFile, "utf8");
@@ -186,10 +196,7 @@ for (const path of [
 }
 for (const page of report.pages) {
   expect(page.entryBytes > 0 && page.entryBytes <= page.entryBudgetBytes, `${page.path} entry JS exceeds its budget (${page.entryBytes} B)`);
-  if (page.gzipBytes === undefined && !process.env.GITHUB_ACTIONS) {
-    console.warn(`${page.path} skipped browser JS budget (Chrome unavailable)`);
-    continue;
-  }
+  expect(page.gzipBytes !== undefined, `${page.path} is missing the browser initial JS measurement`);
   expect(page.gzipBytes >= page.entryBytes && page.gzipBytes <= page.budgetBytes,
     `${page.path} initial JS exceeds its budget (${page.gzipBytes} B > ${page.budgetBytes} B)`);
   console.log(`${page.path} JS: ${page.entryBytes} B entry, ${page.gzipBytes} B initial gzip`);
@@ -316,12 +323,12 @@ for (const html of [distCoordinates, distCoordinatesEn]) {
   expect(bookPreload > 0 && bookPreload < html.indexOf(".coord-workbench"), "discover the opening book before the inline gallery CSS");
   expect(!/<picture id="coord-lb-picture"[^>]*>[\s\S]*?\ssrc(?:set)?=/.test(html.split('id="coord-lb-next"')[0]), "closed lightbox should not preload a full-size image");
   const video = html.match(/<video id="coord-film-video"[^>]*>/)?.[0] ?? "";
-  expect(video.includes('preload="none"') && !video.includes("autoplay") && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), "the V44 film should be discoverable without preloading or autoplay");
+  expect(video.includes('preload="none"') && !video.includes("autoplay") && video.includes(`src="${COORDINATES_FILM.src}"`), "the film should be discoverable without preloading or autoplay");
   expect((html.match(/<track kind="captions"/g) || []).length === 2, "the film should have both caption languages");
   expect((html.match(/data-film-time=/g) || []).length === 8, "the film should have four chapter markers and four viewing cues");
   const schema = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
   const film = schema.find((node) => node["@type"] === "VideoObject");
-  expect(film?.duration === "PT1M" && film.contentUrl.endsWith("/life-coordinates-v44.mp4") && film.thumbnailUrl.endsWith("/still-1440.jpg"), "VideoObject should describe the published film and its thumbnail");
+  expect(film?.duration === COORDINATES_FILM.schemaDuration && film.contentUrl.endsWith(COORDINATES_FILM.src) && film.thumbnailUrl.endsWith(COORDINATES_FILM.thumbnail.split("/").at(-1)), "VideoObject should describe the published film and its thumbnail");
   const cover = html.match(/<div class="coord-film__cover"[\s\S]*?<\/picture>/)?.[0] ?? "";
   expect(cover.includes('loading="lazy"') && cover.includes('fetchpriority="low"'), "the closing cover should remain below-the-fold lazy imagery");
 }
@@ -361,7 +368,7 @@ for (const prefix of ["", "/en"]) {
   const url = `https://www.chenxiaoyou.com${path}`;
   const video = html.match(/<video id="film-watch-video"[^>]*>/)?.[0] ?? "";
   expect(video.includes('preload="none"') && video.includes("controls") && !video.includes("hidden") && !video.includes("autoplay"), `${path} should have a visible native player with no automatic media loading`);
-  expect(/poster="\/_astro\/coordinates\/[a-f0-9]{16}\/film\/still-1440.webp"/.test(video) && video.includes('src="/assets/coordinates/film/life-coordinates-v44.mp4"'), `${path} should use the original film and versioned poster`);
+  expect(/poster="\/_astro\/coordinates\/[a-f0-9]{16}\/film\/still-1440.webp"/.test(video) && video.includes(`src="${COORDINATES_FILM.src}"`), `${path} should use the original film and versioned poster`);
   expect(html.includes(`rel="canonical" href="${url}"`) && html.includes(`href="${alternate}" data-lang-toggle`), `${path} should have its own bilingual canonical route`);
   expect(html.includes('src="/assets/coordinates/film/captions-zh.vtt"') && html.includes('src="/assets/coordinates/film/captions-en.vtt"'), `${path} should provide both caption tracks`);
   const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
@@ -369,7 +376,7 @@ for (const prefix of ["", "/en"]) {
   expect(film?.url === url && film?.hasPart?.length === 4 && film.hasPart.every((clip) => clip.url === `${url}?t=${clip.startOffset}` && clip.endOffset > clip.startOffset), `${path} should identify the video and four timestamped clips`);
   expect(sitemapEntryFor(path).includes(`href="https://www.chenxiaoyou.com${alternate}"`) && lastmodFor(path), `${path} should be discoverable in the bilingual sitemap`);
   const videoEntry = (videoSitemap.match(/<url>[\s\S]*?<\/url>/g) ?? []).find((entry) => entry.includes(`<loc>${url}</loc>`)) ?? "";
-  expect(videoEntry.includes("<video:duration>60</video:duration>") && videoEntry.includes("/life-coordinates-v44.mp4"), `${path} should appear in the video sitemap`);
+  expect(videoEntry.includes(`<video:duration>${COORDINATES_FILM.duration}</video:duration>`) && videoEntry.includes(COORDINATES_FILM.src), `${path} should appear in the video sitemap`);
   expect((prefix ? distCoordinatesEn : distCoordinates).includes(`href="${path}"`) && distLlms.includes(url), `${path} should have internal links from the gallery and llms.txt`);
 }
 for (const [city, landmarks] of Object.entries(coordinatePlaces)) {
@@ -426,9 +433,9 @@ for (const [asset, maxBytes] of [
   ["public/assets/apple-touch-icon.png", 30 * 1024],
   ["public/assets/profile.png", 30 * 1024],
   ["public/assets/resume.pdf", 400 * 1024],
-  ["public/assets/coordinates/film/life-coordinates-v44-540p.mp4", 6 * 1024 * 1024],
-  ["public/assets/coordinates/film/life-coordinates-v44-720p.mp4", 9 * 1024 * 1024],
-  ["public/assets/coordinates/film/life-coordinates-v44.mp4", 16 * 1024 * 1024],
+  [`public${COORDINATES_FILM.src.replace(".mp4", "-540p.mp4")}`, 6 * 1024 * 1024],
+  [`public${COORDINATES_FILM.src.replace(".mp4", "-720p.mp4")}`, 9 * 1024 * 1024],
+  [`public${COORDINATES_FILM.src}`, 16 * 1024 * 1024],
   ["public/assets/coordinates/film/finale-720.avif", 45 * 1024],
   ["public/assets/coordinates/film/finale-1440.avif", 100 * 1024],
 ]) {

@@ -28,8 +28,8 @@ export function prepareBook(
   const template = blank.cloneNode(true) as HTMLPictureElement;
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   const video = document.querySelector<HTMLVideoElement>("#coord-film-video");
-  const lightbox = document.getElementById("coord-lightbox");
-  const busy = () => document.hidden || video?.paused === false || lightbox?.hidden === false;
+  const lightbox = document.querySelector<HTMLDialogElement>("#coord-lightbox");
+  const busy = () => document.hidden || video?.paused === false || lightbox?.open;
   const onDemand = () => connection?.saveData || connection?.effectiveType?.endsWith("2g");
   let limited = false;
   const slow = () => limited || connection?.effectiveType === "3g";

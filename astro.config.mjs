@@ -7,9 +7,9 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { fingerprintCoordinateImages } from "./scripts/coordinate-images.mjs";
 import { parseFrontmatter, rehypeHeadingIds } from "@astrojs/markdown-remark";
-import { transformerCodeAnnotations, transformerCodeMeta } from "./src/lib/shiki-transformers.mjs";
+import { transformerCodeMeta } from "./src/lib/shiki-transformers.mjs";
 import { rehypeArticleChrome, rehypeExplicitHeadings } from "./src/lib/rehype-article-chrome.mjs";
-import { collectTagGroups } from "./src/lib/tags.ts";
+import { collectTagGroups, publicTagGroups } from "./src/lib/tags.ts";
 
 const blogDir = fileURLToPath(new URL("./src/content/blog", import.meta.url));
 const posts = readdirSync(blogDir)
@@ -22,8 +22,7 @@ const blogLastMod = new Map(posts.map(({ id, data }) => [
   id, new Date(data.updatedDate ?? data.pubDate).toISOString(),
 ]));
 const latestBlogLastMod = [...blogLastMod.values()].sort().at(-1);
-const tagLastMod = new Map(collectTagGroups(posts)
-  .filter((group) => group.posts.length > 1)
+const tagLastMod = new Map(publicTagGroups(collectTagGroups(posts))
   .map(({ slug, posts }) => [slug, posts.map((post) => blogLastMod.get(post.id)).sort().at(-1)]));
 
 export default defineConfig({
@@ -120,7 +119,7 @@ export default defineConfig({
         dark: "github-dark-default",
       },
       wrap: true,
-      transformers: [transformerCodeMeta(), transformerCodeAnnotations()],
+      transformers: [transformerCodeMeta()],
     },
   },
 });

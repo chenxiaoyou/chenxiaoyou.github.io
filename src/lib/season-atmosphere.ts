@@ -76,7 +76,6 @@ function createParticle(season: SeasonId, width: number, height: number, scatter
 export type SeasonAtmosphereHandle = {
   setSeason: (next: SeasonId) => void;
   setPaused: (paused: boolean) => void;
-  destroy: () => void;
 };
 
 export function createSeasonAtmosphere(
@@ -88,11 +87,9 @@ export function createSeasonAtmosphere(
     return {
       setSeason: () => {},
       setPaused: () => {},
-      destroy: () => {},
     };
   }
 
-  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let season: SeasonId = initialSeason;
   let paused = false;
   let width = window.innerWidth;
@@ -145,7 +142,7 @@ export function createSeasonAtmosphere(
   };
 
   const drawFrame = (time: number) => {
-    if (paused || document.hidden || motionQuery.matches) {
+    if (paused) {
       stop();
       return;
     }
@@ -232,30 +229,14 @@ export function createSeasonAtmosphere(
   };
 
   const start = () => {
-    if (paused || document.hidden || motionQuery.matches || rafId) return;
+    if (paused || rafId) return;
     lastTime = 0;
     rafId = window.requestAnimationFrame(drawFrame);
-  };
-
-  const onVisibility = () => {
-    if (document.hidden) stop();
-    else start();
-  };
-
-  const onMotionChange = (event: MediaQueryListEvent) => {
-    if (event.matches) {
-      stop();
-      ctx.clearRect(0, 0, width, height);
-    } else {
-      start();
-    }
   };
 
   resize();
   resetParticles();
   window.addEventListener("resize", resize);
-  document.addEventListener("visibilitychange", onVisibility);
-  motionQuery.addEventListener?.("change", onMotionChange);
   start();
 
   return {
@@ -267,14 +248,11 @@ export function createSeasonAtmosphere(
     },
     setPaused(nextPaused: boolean) {
       paused = nextPaused;
-      if (paused) stop();
+      if (paused) {
+        stop();
+        ctx.clearRect(0, 0, width, height);
+      }
       else start();
-    },
-    destroy() {
-      stop();
-      window.removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", onVisibility);
-      motionQuery.removeEventListener?.("change", onMotionChange);
     },
   };
 }

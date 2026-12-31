@@ -1,18 +1,18 @@
 ---
 import BlogPostList from "@/components/BlogPostList.astro";
 import "@/styles/blog.css";
-import type { CollectionEntry } from "astro:content";
+import type { BlogPost } from "@/lib/blog";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
-import type { TagGroup } from "@/lib/tags";
+import { publicTagGroups, type TagGroup } from "@/lib/tags";
 
 export interface Props {
   lang: Lang;
   tag: string;
   slug: string;
-  posts: CollectionEntry<"blog">[];
+  posts: BlogPost[];
   allTags: TagGroup[];
 }
 
@@ -96,7 +96,7 @@ const jsonLd = {
     <div class="pt-3 border-t border-line space-y-2.5">
       <h2 class="font-mono-code text-meta text-ink-subtle">{t.blogAllTagsHeading}</h2>
       <div class="flex flex-wrap gap-2">
-        {allTags.filter((group) => group.posts.length > 1).map((group) => (
+        {publicTagGroups(allTags).map((group) => (
           <a
             href={localizePath(`/blog/tag/${group.slug}/`, lang)}
             class="blog-tag"

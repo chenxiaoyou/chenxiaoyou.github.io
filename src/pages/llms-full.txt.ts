@@ -1,15 +1,11 @@
-import { articleMetrics, formatDate, getBlogTranslations } from "@/lib/blog";
+import { articleMetrics, formatDate, getPosts } from "@/lib/blog";
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
 import { EXPERIENCE, PROJECTS, SITE_META, TECH_STACK, USES_GROUPS } from "@/lib/site-data";
 
 export const prerender = true;
 
 export const GET: APIRoute = async () => {
-  const posts = (await getCollection("blog")).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-  );
-  const enById = await getBlogTranslations();
+  const posts = await getPosts();
 
   const lines: string[] = [
     "# Chen Xiaoyou (辰小右) — Full Knowledge Archive",
@@ -82,7 +78,6 @@ export const GET: APIRoute = async () => {
 
   lines.push("## Full Technical Articles", "");
   for (const post of posts) {
-    const enEntry = enById.get(post.id);
     const dateStr = formatDate(post.data.pubDate);
     lines.push(
       `---`,
@@ -95,11 +90,11 @@ export const GET: APIRoute = async () => {
       `- Published: ${dateStr}`,
       `- Category: ${post.data.category}`,
       `- Tags: ${post.data.tags.join(", ")}`,
-      `- Read time: ${articleMetrics(enById.get(post.id)?.body ?? post.body).readTime} min`,
+      `- Read time: ${articleMetrics(post.enEntry.body).readTime} min`,
       "",
       `#### English Edition`,
       "",
-      (enEntry?.body ?? post.data.descriptionEn).trim(),
+      post.enEntry.body.trim(),
       "",
       `#### 中文原文`,
       "",

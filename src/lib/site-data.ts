@@ -4,7 +4,6 @@ export const SITE_META = {
   email: "chenxiaoyou19@gmail.com",
   githubUrl: "https://github.com/chenxiaoyou",
   repoUrl: "https://github.com/chenxiaoyou/chenxiaoyou.github.io",
-  githubHandle: "@chenxiaoyou",
   resumePdf: "/assets/resume.pdf",
   iconUrl: "/assets/favicon.svg?v=a1",
   siteUrl: "https://www.chenxiaoyou.com",
@@ -14,8 +13,8 @@ export const SITE_META = {
 export type ProjectCategory = "fullstack" | "quality";
 
 export type ProjectItem = {
-  id: string;
   slug: string;
+  experiment?: "agent" | "release-gate" | "rag" | "evaluation";
   category: ProjectCategory;
   name: string;
   nameEn?: string;
@@ -60,8 +59,8 @@ export function localizeProject(project: ProjectItem, lang: Lang) {
 
 export const PROJECTS: readonly ProjectItem[] = [
   {
-    id: "mewcode",
     slug: "mewcode",
+    experiment: "agent",
     category: "fullstack",
     name: "mewcode",
     roleZh: "Coding Agent 源码拆解与运行时",
@@ -115,8 +114,8 @@ export const PROJECTS: readonly ProjectItem[] = [
     href: "https://github.com/chenxiaoyou/mini-agent-runtime",
   },
   {
-    id: "api",
     slug: "api-auto-test",
+    experiment: "release-gate",
     category: "quality",
     name: "api_auto_test",
     roleZh: "分层接口自动化回归框架",
@@ -170,8 +169,8 @@ export const PROJECTS: readonly ProjectItem[] = [
     href: null,
   },
   {
-    id: "mewhelp",
     slug: "mewhelp",
+    experiment: "rag",
     category: "fullstack",
     name: "mewhelp",
     roleZh: "可观测 RAG 知识库助手",
@@ -225,8 +224,8 @@ export const PROJECTS: readonly ProjectItem[] = [
     href: null,
   },
   {
-    id: "eval",
     slug: "ai-eval-practice",
+    experiment: "evaluation",
     category: "quality",
     name: "AI 评测实践",
     nameEn: "AI Eval Practice",
@@ -283,8 +282,8 @@ export const PROJECTS: readonly ProjectItem[] = [
 ];
 
 export const FEATURED_PROJECTS = {
-  fullstack: PROJECTS.find((project) => project.id === "mewcode")!,
-  quality: PROJECTS.find((project) => project.id === "api")!,
+  fullstack: PROJECTS.find((project) => project.slug === "mewcode")!,
+  quality: PROJECTS.find((project) => project.slug === "api-auto-test")!,
 };
 
 export type UsesGroup = {
@@ -515,8 +514,6 @@ export type CityCoordinate = {
   noteKey: CoordinatesKey;
   mapX: number;
   mapY: number;
-  pctX: number;
-  pctY: number;
   labelAlign: "right" | "top-right" | "left" | "bottom-left";
   shortLabelZh: string;
   shortLabelEn: string;
@@ -533,8 +530,6 @@ export const COORDINATES: readonly CityCoordinate[] = [
     noteKey: "cityYzNote",
     mapX: 516.87,
     mapY: 687.24,
-    pctX: 64.609,
-    pctY: 74.7,
     labelAlign: "top-right",
     shortLabelZh: "扬州",
     shortLabelEn: "Yangzhou",
@@ -574,8 +569,6 @@ export const COORDINATES: readonly CityCoordinate[] = [
     noteKey: "cityNjNote",
     mapX: 471.52,
     mapY: 710.13,
-    pctX: 58.939,
-    pctY: 77.188,
     labelAlign: "left",
     shortLabelZh: "南京",
     shortLabelEn: "Nanjing",
@@ -615,8 +608,6 @@ export const COORDINATES: readonly CityCoordinate[] = [
     noteKey: "cityBjNote",
     mapX: 305.14,
     mapY: 167.47,
-    pctX: 38.142,
-    pctY: 18.204,
     labelAlign: "right",
     shortLabelZh: "北京",
     shortLabelEn: "Beijing",
@@ -656,8 +647,6 @@ export const COORDINATES: readonly CityCoordinate[] = [
     noteKey: "citySzNote",
     mapX: 599.52,
     mapY: 759.13,
-    pctX: 74.94,
-    pctY: 82.514,
     labelAlign: "bottom-left",
     shortLabelZh: "苏州",
     shortLabelEn: "Suzhou",

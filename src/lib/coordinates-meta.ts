@@ -56,7 +56,7 @@ export function getCoordinatesMeta(payload: CoordPayload, selection: ReturnType<
   if (!city) graph.push({
     "@type": "VideoObject", "@id": `${filmUrl}#video`, name: labels.filmTitle, url: filmUrl,
     description: meta.filmDescription, thumbnailUrl: absolute(COORDINATES_FILM.thumbnail),
-    uploadDate: COORDINATES_FILM.uploadDate, duration: "PT1M", contentUrl: absolute(COORDINATES_FILM.src),
+    uploadDate: COORDINATES_FILM.uploadDate, duration: COORDINATES_FILM.schemaDuration, contentUrl: absolute(COORDINATES_FILM.src),
     inLanguage: ["zh-CN", "en"],
   });
   return { canonicalBasePath, title, description, context, ogImage, ogImageAlt, ogImageWidth, ogImageHeight, jsonLd: { "@context": "https://schema.org", "@graph": graph } };

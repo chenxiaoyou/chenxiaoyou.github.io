@@ -5,7 +5,7 @@ import AgentLayers from "@/components/AgentLayers.astro";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
 import ArrowUpRight from "feather-icons/dist/icons/arrow-up-right.svg";
 import { FEATURED_PROJECTS, PROJECTS, localizeProject } from "@/lib/site-data";
-import { fetchRepoStats, type RepoStats } from "@/lib/github-stats";
+import { fetchRepoStats } from "@/lib/github-stats";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
 
@@ -16,11 +16,7 @@ export interface Props {
 const { lang = "zh" } = Astro.props;
 const t = translations[lang];
 
-const repoStatsMap = new Map<string, RepoStats | null>(
-  await Promise.all(
-    PROJECTS.map(async (p) => [p.id, await fetchRepoStats(p.href)] as const)
-  )
-);
+const repoStats = await Promise.all(Object.values(FEATURED_PROJECTS).map((project) => fetchRepoStats(project.href)));
 
 const primary = localizeProject(FEATURED_PROJECTS.fullstack, lang);
 const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJECTS.fullstack);
@@ -62,7 +58,6 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
 
     <!-- Pure CSS :has() Segmented Filter -->
     <div class="segmented-control self-start sm:self-auto max-w-full shrink-0" role="radiogroup" aria-label={t.projectsHeading}>
-      <span class="segmented-control__thumb" aria-hidden="true"></span>
       <label class="segmented-control__item">
         <input type="radio" name="projects-filter" value="all" class="sr-only projects-all" checked />
         <span>{t.filterAll}</span>
@@ -79,10 +74,11 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
   </div>
 
   <!-- Spotlight Cards (switched via CSS :has()) -->
-  {Object.values(FEATURED_PROJECTS).map((item) => {
+  {Object.values(FEATURED_PROJECTS).map((item, index) => {
     const project = localizeProject(item, lang);
     const { nodes, nodeNotes } = project;
-    const radioName = `blueprint-${project.id}`;
+    const stats = repoStats[index];
+    const radioName = `blueprint-${project.slug}`;
     return (
       <article class={`precision-card p-5 sm:p-6 project-spotlight project-spotlight--${project.category}`}>
         <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
@@ -118,16 +114,12 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
               </div>
 
               <div class="flex flex-wrap items-center gap-3">
-                {(() => {
-                  const stats = repoStatsMap.get(project.id);
-                  if (!stats) return null;
-                  return (
+                {stats && (
                     <span class="inline-flex items-center gap-2 font-mono-code text-meta tabular text-ink-subtle">
                       {stats.stars > 0 ? <span>★ {stats.stars}</span> : null}
                       <span>{t.projectUpdatedLabel} {stats.pushedAt}</span>
                     </span>
-                  );
-                })()}
+                )}
                 <a
                   href={localizePath(`/projects/${project.slug}/`, lang)}
                   class="inline-flex items-center gap-1 min-h-8 text-meta font-medium no-underline hover:underline underline-offset-4 text-accent"

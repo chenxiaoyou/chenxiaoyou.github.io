@@ -1,4 +1,4 @@
-import type { CollectionEntry } from "astro:content";
+import type { BlogPost } from "@/lib/blog";
 
 export function slugifyTag(tag: string): string {
   return tag
@@ -11,10 +11,12 @@ export function slugifyTag(tag: string): string {
 export type TagGroup = {
   tag: string;
   slug: string;
-  posts: CollectionEntry<"blog">[];
+  posts: BlogPost[];
 };
 
-export function collectTagGroups(posts: CollectionEntry<"blog">[]): TagGroup[] {
+export const publicTagGroups = (groups: TagGroup[]) => groups.filter((group) => group.posts.length > 1);
+
+export function collectTagGroups(posts: BlogPost[]): TagGroup[] {
   const map = new Map<string, TagGroup>();
   for (const post of posts) {
     for (const rawTag of post.data.tags) {
@@ -30,10 +32,7 @@ export function collectTagGroups(posts: CollectionEntry<"blog">[]): TagGroup[] {
       }
     }
   }
-  return Array.from(map.values())
-    .map((group) => ({
-      ...group,
-      posts: [...group.posts].sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
-    }))
-    .sort((a, b) => b.posts.length - a.posts.length || a.tag.localeCompare(b.tag));
+  return Array.from(map.values()).sort(
+    (a, b) => b.posts.length - a.posts.length || a.tag.localeCompare(b.tag)
+  );
 }

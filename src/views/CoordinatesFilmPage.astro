@@ -38,7 +38,7 @@ const jsonLd = {
     {
       "@type": "VideoObject", "@id": videoId, url, name: t.coordFilmTitle,
       description: t.coordFilmDescription, thumbnailUrl: absolute(film.thumbnail),
-      uploadDate: film.uploadDate, duration: "PT1M", contentUrl: absolute(film.src),
+      uploadDate: film.uploadDate, duration: film.schemaDuration, contentUrl: absolute(film.src),
       inLanguage: ["zh-CN", "en"], mainEntityOfPage: { "@id": `${url}#webpage` },
       hasPart: chapters.map((chapter) => ({
         "@type": "Clip", name: chapter.name, startOffset: chapter.time,
@@ -75,7 +75,7 @@ const jsonLd = {
     <header class="film-watch__header">
       <div class="film-watch__rail">
         <a class="film-watch__back" href={`${galleryPath}#film`}><span aria-hidden="true">←</span> {t.coordHeading}</a>
-        <span class="film-watch__format tabular">01:00 / 1080p / 24fps</span>
+        <span class="film-watch__format tabular">{film.durationLabel} / 1080p / 24fps</span>
       </div>
       <h1 id="film-watch-title">{t.coordFilmTitle}</h1>
       <p>{t.coordFilmMeta}</p>
@@ -151,13 +151,14 @@ const jsonLd = {
   </section>
 
   <script>
+    import { COORDINATES_FILM } from "@/lib/coordinates-film";
     import { prepareFilm } from "@/lib/coordinates-film-playback";
 
     const video = document.querySelector<HTMLVideoElement>("#film-watch-video");
     if (video) {
       const height = prepareFilm(video, document.querySelectorAll("#film-watch-start, [data-film-time]"));
       const format = document.querySelector(".film-watch__format");
-      if (format) format.textContent = `01:00 / ${height}p / 24fps`;
+      if (format) format.textContent = `${COORDINATES_FILM.durationLabel} / ${height}p / 24fps`;
       const start = document.querySelector<HTMLButtonElement>("#film-watch-start");
       const error = document.getElementById("film-watch-error");
       const chapterLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-film-chapter]"));
@@ -183,7 +184,7 @@ const jsonLd = {
       const seekFromUrl = () => {
         const value = new URLSearchParams(location.search).get("t");
         const offset = Number(value);
-        if (value && Number.isFinite(offset) && offset >= 0 && offset <= 60) video.currentTime = offset;
+        if (value && Number.isFinite(offset) && offset >= 0 && offset <= COORDINATES_FILM.duration) video.currentTime = offset;
         syncPlayback();
       };
       seekFromUrl();

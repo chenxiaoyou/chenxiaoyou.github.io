@@ -41,6 +41,9 @@ await withBrowserPreview(async (browser, origin) => {
         await load(path);
         await page.evaluate(() => document.fonts.ready);
         await assertNoHorizontalOverflow();
+        if (width === 1440) {
+          assert.equal(await page.$eval("#site-nav .nav-link__icon", (icon) => getComputedStyle(icon).opacity), "0.72");
+        }
         const scene = width < 720 ? "phone-" : width >= 1060 ? "wide-" : "";
         const paintings = await page.evaluate(() => performance.getEntriesByType("resource")
           .map(({ name }) => new URL(name).pathname.split("/").pop())
@@ -270,6 +273,14 @@ await withBrowserPreview(async (browser, origin) => {
   await page.$eval(".coord-map-svg", (map) => map.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForFunction((before) => document.getElementById("coord-map-viewport").style.transform !== before, {}, camera[0]);
   await page.$eval("#coord-play-btn", (btn) => btn.click());
+  const paused = await tourFrame();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.deepEqual(await tourFrame(), paused, "Freeze progress and camera on pause");
+  await page.$eval("#coord-play-btn", (btn) => btn.click());
+  await page.waitForFunction((before) =>
+    parseFloat(document.getElementById("coord-progress-track").style.getPropertyValue("--progress")) > before,
+    {}, parseFloat(paused[0]));
+  await page.$eval("#coord-play-btn", (btn) => btn.click());
   await page.goBack();
   await page.waitForSelector(".season-book", { visible: true });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -323,9 +334,14 @@ await withBrowserPreview(async (browser, origin) => {
     .filter((entry) => entry.name.includes("/book-yangzhou."))
     .map((entry) => entry.name)
   ), [await page.$eval(".paper-scene:not([hidden])", (image) => image.currentSrc)], "Reuse the responsive preload on high-density phones");
-  await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
-    (image) => image.complete && image.naturalWidth
-  ));
+  await page.waitForFunction(() => {
+    const book = document.querySelector(".season-book");
+    const visible = [...document.querySelectorAll(".paper-scene")].filter((image) => !image.hidden);
+    return book.getBoundingClientRect().height > 0 && visible.every((image) => image.complete && image.naturalWidth);
+  });
+  await page.$eval(".book-scene", (book) => book.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForFunction(() => performance.getEntriesByType("resource")
+    .filter((entry) => entry.name.includes("/1200/book-")).length === 4);
   assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource")
     .filter((entry) => entry.name.includes("/1200/book-"))
     .map((entry) => entry.name.split("/book-")[1])
@@ -498,7 +514,11 @@ await withBrowserPreview(async (browser, origin) => {
   let release;
   page.on("request", holdOriginal);
   await page.click("#coord-feature-btn");
-  await page.waitForSelector("#coord-lightbox:not([hidden])");
+  await page.waitForSelector("#coord-lightbox[open]");
+  assert.equal(await page.evaluate(() => {
+    document.querySelector("[data-theme-toggle]").focus();
+    return document.activeElement.id;
+  }), "coord-lb-close", "Prevent background focus while the artwork is modal");
   await page.waitForFunction(() => document.querySelector(".lightbox__frame > img")?.naturalWidth > 0);
   assert.equal(await page.$eval(".lightbox__frame > img", (img) => img.currentSrc),
     await page.$eval("#coord-feature-current img", (img) => img.currentSrc));
@@ -524,7 +544,7 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForFunction(() => document.querySelector("#coord-lb-picture img")?.currentSrc.includes("bj-gugong"));
   const decoded = await page.$eval("#coord-lb-picture img", (image) => image.currentSrc);
   await page.keyboard.press("Escape");
-  await page.waitForSelector("#coord-lightbox[hidden]");
+  await page.waitForSelector("#coord-lightbox:not([open])");
   assert.equal(await page.evaluate(() => document.activeElement.id), "coord-feature-btn");
 
   await page.waitForFunction((src) => document.querySelector("#coord-feature-btn img:not([aria-hidden])")?.currentSrc === src, {}, decoded);
@@ -542,9 +562,12 @@ await withBrowserPreview(async (browser, origin) => {
   await page.setViewport({ width: 320, height: 720 });
   await load("/en/blog/?category=Quality&q=gate");
   assert.equal(await page.$eval("#blog-count", (el) => el.textContent.trim()), "1 post");
-  assert.ok(await page.$$eval("[data-blog-filter]", (tabs) =>
-    tabs.length === 4 && tabs.every((tab) => tab.offsetTop === tabs[0].offsetTop)
+  assert.ok(await page.$$eval('[name="blog-category"]', (tabs) =>
+    tabs.length === 4 && tabs.every((tab) => tab.parentElement.offsetTop === tabs[0].parentElement.offsetTop)
   ));
+  await page.focus('[name="blog-category"][value="Quality"]');
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.$eval('[name="blog-category"]:checked', (input) => input.value), "Full-Stack");
   await assertNoHorizontalOverflow();
 
   await load("/en/blog/coding-agent-architecture/");

@@ -6,6 +6,18 @@ export function formatDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
+export type BlogPost = CollectionEntry<"blog"> & { enEntry: CollectionEntry<"blogEn"> & { body: string } };
+
+export async function getPosts(): Promise<BlogPost[]> {
+  const [posts, english] = await Promise.all([getCollection("blog"), getCollection("blogEn")]);
+  const translations = new Map(english.map((entry) => [entry.id, entry]));
+  return posts.map((post) => {
+    const enEntry = translations.get(post.id);
+    if (!enEntry?.body?.trim()) throw new Error(`Missing English article for ${post.id}`);
+    return { ...post, enEntry: { ...enEntry, body: enEntry.body } };
+  }).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+}
+
 export function articleMetrics(body = "") {
   const code = [...body.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)];
   const prose = body.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "").replace(/\]\([^)]+\)/g, "]");
@@ -18,10 +30,6 @@ export function articleMetrics(body = "") {
   };
 }
 
-export async function getBlogTranslations() {
-  return new Map((await getCollection("blogEn")).map((post) => [post.id, post]));
-}
-
 function relatedScore(post: CollectionEntry<"blog">, candidate: CollectionEntry<"blog">) {
   const commonProject = PROJECTS.some(({ relatedBlogSlugs }) =>
     relatedBlogSlugs.includes(post.id) && relatedBlogSlugs.includes(candidate.id)
@@ -32,15 +40,12 @@ function relatedScore(post: CollectionEntry<"blog">, candidate: CollectionEntry<
 }
 
 export async function getBlogPostPaths() {
-  const posts = (await getCollection("blog"))
-    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-  const translations = await getBlogTranslations();
+  const posts = await getPosts();
 
   return posts.map((post, index) => ({
     params: { slug: post.id },
     props: {
       post,
-      enEntry: translations.get(post.id) ?? null,
       relatedPosts: posts.filter((candidate) => candidate.id !== post.id)
         .map((candidate) => ({ candidate, score: relatedScore(post, candidate) }))
         .filter(({ score }) => score > 0)
@@ -57,7 +62,7 @@ export async function getBlogPostPaths() {
 }
 
 export async function getProjectPaths() {
-  const allPosts = await getCollection("blog");
+  const allPosts = await getPosts();
   return PROJECTS.map((project, index) => ({
     params: { slug: project.slug },
     props: {
@@ -72,7 +77,7 @@ export async function getProjectPaths() {
 }
 
 export async function getBlogTagPaths() {
-  const groups = collectTagGroups(await getCollection("blog"));
+  const groups = collectTagGroups(await getPosts());
   return groups.map((group) => ({
     params: { tag: group.slug },
     props: {

@@ -2,7 +2,7 @@ import { measurePainting } from "@/lib/coordinates-media-performance";
 import { toAvif, toWebp } from "@/lib/coordinates-picture";
 import type { CityPayload, CoordPayload, LandmarkPayload } from "@/lib/coordinates-routes";
 
-type Selection = { city: CityPayload; landmark: LandmarkPayload; index: number; total: number };
+type Selection = { city: CityPayload; landmark: LandmarkPayload; counter: string };
 
 export function initCoordinatesLightbox(
   labels: CoordPayload["labels"],
@@ -10,7 +10,7 @@ export function initCoordinatesLightbox(
   step: (delta: number) => void,
   onChange: (open: boolean, decoded?: string) => void,
 ) {
-  const lightbox = document.getElementById("coord-lightbox");
+  const lightbox = document.querySelector<HTMLDialogElement>("#coord-lightbox")!;
   const lbCity = document.getElementById("coord-lb-city");
   const lbGps = document.getElementById("coord-lb-gps");
   const lbCounter = document.getElementById("coord-lb-counter");
@@ -25,10 +25,7 @@ export function initCoordinatesLightbox(
 
   let revision = 0;
   let decoded: string | undefined;
-  let lightboxOpen = false;
   let lightboxPoster = false;
-  let prevBodyOverflow = "";
-  let lightboxOpener: HTMLElement | null = null;
   let touchStart: { x: number; y: number } | null = null;
   const tools = document.getElementById("coord-lb-tools");
   const zoomButton = document.getElementById("coord-lb-zoom");
@@ -65,17 +62,15 @@ export function initCoordinatesLightbox(
   });
 
   const syncLightboxContent = () => {
-    const { city, landmark, index, total } = selection();
+    const { city, landmark, counter } = selection();
     setZoom(false);
     if (tools) tools.hidden = lightboxPoster;
-    if (lightbox) {
-      lightbox.setAttribute("aria-label", lightboxPoster ? labels.filmTitle : landmark.name);
-    }
+    lightbox.setAttribute("aria-label", lightboxPoster ? labels.filmTitle : landmark.name);
     if (lbCity) lbCity.textContent = lightboxPoster ? labels.heading : city.title;
     if (lbGps) lbGps.textContent = lightboxPoster ? labels.routeText : city.coordsLabel;
     if (lbCounter) {
       lbCounter.hidden = lightboxPoster;
-      lbCounter.textContent = `${String(index + 1).padStart(2, "0")} / ${total}`;
+      lbCounter.textContent = counter;
     }
     lbStage?.classList.toggle("lightbox__stage--single", lightboxPoster);
     if (lbPrev) lbPrev.hidden = lightboxPoster;
@@ -104,7 +99,7 @@ export function initCoordinatesLightbox(
       full.querySelector("source[type='image/webp']")!.setAttribute("srcset", toWebp(src));
       img.src = src;
       void img.decode().then(() => {
-        if (id !== revision || !lightboxOpen) return;
+        if (id !== revision || !lightbox.open) return;
         if (frame.firstElementChild) img.style.animation = "none";
         if (!lightboxPoster) decoded = img.currentSrc;
         frame.replaceChildren(full);
@@ -119,45 +114,31 @@ export function initCoordinatesLightbox(
     }
   };
 
-  const openLightbox = (poster: boolean, opener: HTMLElement) => {
-    if (!lightbox) return;
-    lightboxOpener = opener;
+  const openLightbox = (poster: boolean) => {
+    if (lightbox.open) return;
     lightboxPoster = poster;
-    lightboxOpen = true;
-    prevBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    onChange(lightboxOpen);
     syncLightboxContent();
-    lightbox.hidden = false;
-    window.setTimeout(() => lbClose?.focus(), 0);
+    lightbox.showModal();
+    onChange(true);
   };
 
-  const closeLightbox = () => {
-    if (!lightbox || !lightboxOpen) return;
-    lightboxOpen = false;
-    lightboxPoster = false;
-    lightbox.hidden = true;
-    document.body.style.overflow = prevBodyOverflow;
+  lightbox.addEventListener("close", () => {
+    touchStart = null;
     onChange(false, decoded);
-    if (lightboxOpener?.isConnected) {
-      const opener = lightboxOpener;
-      lightboxOpener = null;
-      opener.focus({ preventScroll: true });
-    }
-  };
+  });
 
-  lbClose?.addEventListener("click", closeLightbox);
+  lbClose?.addEventListener("click", () => lightbox.close());
   lbPrev?.addEventListener("click", () => step(-1));
   lbNext?.addEventListener("click", () => step(1));
 
-  lightbox?.addEventListener("click", (event) => {
-    if (event.target === lightbox) closeLightbox();
+  lightbox.addEventListener("click", (event) => {
+    if (event.target === lightbox) lightbox.close();
   });
-  lightbox?.addEventListener("touchstart", (event) => {
+  lightbox.addEventListener("touchstart", (event) => {
     if (lightboxPoster || zoomed || event.touches.length !== 1) return;
     touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
   });
-  lightbox?.addEventListener("touchend", (event) => {
+  lightbox.addEventListener("touchend", (event) => {
     if (lightboxPoster || zoomed || !touchStart || event.changedTouches.length !== 1) return;
     const dx = event.changedTouches[0].clientX - touchStart.x;
     const dy = event.changedTouches[0].clientY - touchStart.y;
@@ -167,30 +148,10 @@ export function initCoordinatesLightbox(
     }
   });
 
-  window.addEventListener("keydown", (event) => {
-    if (!lightboxOpen || !lightbox) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeLightbox();
-    } else if (!lightboxPoster && !zoomed && event.key === "ArrowRight") {
-      step(1);
-    } else if (!lightboxPoster && !zoomed && event.key === "ArrowLeft") {
-      step(-1);
-    } else if (event.key === "Tab") {
-      const focusables = Array.from(
-        lightbox.querySelectorAll<HTMLElement>('button:not([hidden]), [href], [tabindex]:not([tabindex="-1"])')
-      ).filter((el) => el.offsetParent !== null && !el.matches(':disabled'));
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+  lightbox.addEventListener("keydown", (event) => {
+    if (lightboxPoster || zoomed) return;
+    if (event.key === "ArrowRight") step(1);
+    if (event.key === "ArrowLeft") step(-1);
   });
 
   return { open: openLightbox, sync: syncLightboxContent };

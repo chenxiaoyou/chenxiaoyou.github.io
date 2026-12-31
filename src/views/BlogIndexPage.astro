@@ -2,12 +2,12 @@
 import BlogPostList from "@/components/BlogPostList.astro";
 import Search from "feather-icons/dist/icons/search.svg";
 import "@/styles/blog.css";
-import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
-import { collectTagGroups } from "@/lib/tags";
+import { collectTagGroups, publicTagGroups } from "@/lib/tags";
+import { getPosts } from "@/lib/blog";
 
 export interface Props {
   lang: Lang;
@@ -16,11 +16,9 @@ export interface Props {
 const { lang } = Astro.props;
 const t = translations[lang];
 
-const posts = (await getCollection("blog")).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
+const posts = await getPosts();
 
-const topics = collectTagGroups(posts).filter((group) => group.posts.length > 1);
+const topics = publicTagGroups(collectTagGroups(posts));
 const categories = ["All", "AI Engineering", "Full-Stack", "Quality"] as const;
 
 const pageUrl = new URL(localizePath("/blog/", lang), SITE_META.siteUrl).toString();
@@ -90,21 +88,14 @@ const jsonLd = {
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div
           class="segmented-control self-start max-w-full"
-          role="tablist"
+          role="radiogroup"
           aria-label={t.blogFilterAria}
         >
           {categories.map((cat, idx) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={idx === 0 ? "true" : "false"}
-              aria-controls="blog-list"
-              tabindex={idx === 0 ? 0 : -1}
-              data-blog-filter={cat}
-              class="segmented-control__item"
-            >
+            <label class="segmented-control__item">
+              <input type="radio" name="blog-category" value={cat} checked={idx === 0} class="sr-only" />
               {cat === "All" ? t.blogCategoryAll : cat}
-            </button>
+            </label>
           ))}
         </div>
 
@@ -167,7 +158,7 @@ const jsonLd = {
   </section>
 
   <script>
-    const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-blog-filter]"));
+    const filterButtons = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="blog-category"]'));
     const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-post-category]"));
     const searchInput = document.getElementById("blog-search") as HTMLInputElement | null;
     const activeTagPill = document.getElementById("blog-active-tag");
@@ -178,16 +169,11 @@ const jsonLd = {
     const countSuffix = countEl?.dataset.countSuffix || "posts";
     const tagPrefix = activeTagPill?.dataset.prefix || "Tag";
 
-    let activeCategory = "All";
     let activeTag = "";
-    let searchQuery = "";
 
     const applyFilters = (syncUrl = true) => {
-      filterButtons.forEach((b) => {
-        const active = b.dataset.blogFilter === activeCategory;
-        b.setAttribute("aria-selected", String(active));
-        b.tabIndex = active ? 0 : -1;
-      });
+      const activeCategory = filterButtons.find((button) => button.checked)?.value ?? "All";
+      const searchQuery = searchInput?.value ?? "";
 
       if (activeTagPill && activeTagLabel) {
         if (activeTag) {
@@ -242,34 +228,8 @@ const jsonLd = {
       }
     };
 
-    const selectCategory = (selected: string, syncUrl = true) => {
-      activeCategory = filterButtons.some((b) => b.dataset.blogFilter === selected) ? selected : "All";
-      applyFilters(syncUrl);
-    };
-
-    filterButtons.forEach((btn, idx) => {
-      btn.addEventListener("click", () => {
-        selectCategory(btn.dataset.blogFilter || "All", true);
-      });
-      btn.addEventListener("keydown", (event) => {
-        let nextIdx = -1;
-        if (event.key === "ArrowRight") nextIdx = (idx + 1) % filterButtons.length;
-        else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + filterButtons.length) % filterButtons.length;
-        else if (event.key === "Home") nextIdx = 0;
-        else if (event.key === "End") nextIdx = filterButtons.length - 1;
-        if (nextIdx >= 0) {
-          event.preventDefault();
-          const targetBtn = filterButtons[nextIdx];
-          targetBtn.focus();
-          selectCategory(targetBtn.dataset.blogFilter || "All", true);
-        }
-      });
-    });
-
-    searchInput?.addEventListener("input", () => {
-      searchQuery = searchInput.value;
-      applyFilters();
-    });
+    filterButtons[0]?.closest('[role="radiogroup"]')?.addEventListener("change", () => applyFilters());
+    searchInput?.addEventListener("input", () => applyFilters());
 
     activeTagClear?.addEventListener("click", () => {
       activeTag = "";
@@ -278,9 +238,8 @@ const jsonLd = {
     });
 
     document.getElementById("blog-reset")?.addEventListener("click", () => {
-      activeCategory = "All";
+      if (filterButtons[0]) filterButtons[0].checked = true;
       activeTag = "";
-      searchQuery = "";
       if (searchInput) {
         searchInput.value = "";
         searchInput.focus();
@@ -291,10 +250,10 @@ const jsonLd = {
     const restoreFilters = () => {
       const params = new URLSearchParams(window.location.search);
       const category = params.get("category") || "All";
-      activeCategory = filterButtons.some((b) => b.dataset.blogFilter === category) ? category : "All";
+      const selected = filterButtons.find((button) => button.value === category) ?? filterButtons[0];
+      if (selected) selected.checked = true;
       activeTag = params.get("tag") || "";
-      searchQuery = params.get("q") || "";
-      if (searchInput) searchInput.value = searchQuery;
+      if (searchInput) searchInput.value = params.get("q") || "";
       applyFilters(false);
     };
     restoreFilters();

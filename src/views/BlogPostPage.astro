@@ -5,34 +5,31 @@ import ArrowUp from "feather-icons/dist/icons/arrow-up.svg";
 import Link from "feather-icons/dist/icons/link.svg";
 import Copy from "feather-icons/dist/icons/copy.svg";
 import "@/styles/blog.css";
-import { render, type CollectionEntry } from "astro:content";
+import { render } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { PROJECTS, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
-import { articleMetrics, formatDate } from "@/lib/blog";
+import { articleMetrics, formatDate, type BlogPost } from "@/lib/blog";
 import { slugifyTag } from "@/lib/tags";
 
 export interface Props {
   lang: Lang;
-  post: CollectionEntry<"blog">;
-  enEntry?: CollectionEntry<"blogEn"> | null;
-  seriesPosts?: CollectionEntry<"blog">[];
-  relatedPosts?: CollectionEntry<"blog">[];
-  prevPost: CollectionEntry<"blog"> | null;
-  nextPost: CollectionEntry<"blog"> | null;
+  post: BlogPost;
+  seriesPosts?: BlogPost[];
+  relatedPosts?: BlogPost[];
+  prevPost: BlogPost | null;
+  nextPost: BlogPost | null;
 }
 
-const { lang, post, enEntry = null, relatedPosts = [], seriesPosts = [], prevPost, nextPost } = Astro.props;
-const activeEntry = lang === "en" && enEntry ? enEntry : post;
-const hasEnglishBody = lang === "en" && Boolean(enEntry);
+const { lang, post, relatedPosts = [], seriesPosts = [], prevPost, nextPost } = Astro.props;
+const activeEntry = lang === "en" ? post.enEntry : post;
 const { Content, headings } = await render(activeEntry);
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const t = translations[lang];
 const relatedProjects = PROJECTS.filter((project) => project.relatedBlogSlugs.includes(post.id));
-const alternateHeadings = enEntry
-  ? (await render(lang === "en" ? post : enEntry)).headings.filter((h) => h.depth === 2 || h.depth === 3)
-  : [];
+const alternateHeadings = (await render(lang === "en" ? post : post.enEntry)).headings
+  .filter((h) => h.depth === 2 || h.depth === 3);
 // The translations share the same section order. Only map matching heading structures.
 const alternateSections = tocHeadings.length === alternateHeadings.length &&
   tocHeadings.every((h, index) => h.depth === alternateHeadings[index].depth)
@@ -49,7 +46,7 @@ const ogImage = `/assets/og/blog-${post.id}-${lang}.png`;
 const canonicalUrl = new URL(localizePath(`/blog/${post.id}/`, lang), SITE_META.siteUrl).toString();
 const homeUrl = new URL(localizePath("/", lang), SITE_META.siteUrl).toString();
 const blogUrl = new URL(localizePath("/blog/", lang), SITE_META.siteUrl).toString();
-const sourceRelPath = hasEnglishBody ? `src/content/blog-en/${post.id}.mdx` : `src/content/blog/${post.id}.mdx`;
+const sourceRelPath = lang === "en" ? `src/content/blog-en/${post.id}.mdx` : `src/content/blog/${post.id}.mdx`;
 const editGithubUrl = `${SITE_META.repoUrl}/edit/main/${sourceRelPath}`;
 const issueGithubUrl = `${SITE_META.repoUrl}/issues/new?title=${encodeURIComponent(`[Blog] ${titleText}`)}&body=${encodeURIComponent(`Page: ${canonicalUrl}\n\n`)}`;
 
@@ -63,7 +60,7 @@ const jsonLd = {
       url: canonicalUrl,
       datePublished: post.data.pubDate.toISOString(),
       dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
-      inLanguage: hasEnglishBody ? "en" : "zh-CN",
+      inLanguage: lang === "en" ? "en" : "zh-CN",
       articleSection: post.data.category,
       keywords: post.data.tags,
       wordCount,
@@ -191,12 +188,6 @@ const jsonLd = {
               </a>
             ))}
           </div>
-        ) : null}
-
-        {lang === "en" && !hasEnglishBody ? (
-          <p class="text-meta px-3.5 py-2.5 rounded-[8px] border border-line bg-surface text-ink-muted">
-            Note: The full technical article below is written in Chinese. Summary and headings are available in English.
-          </p>
         ) : null}
       </header>
 
@@ -413,15 +404,7 @@ const jsonLd = {
       let timerId: number | undefined;
       copyBtn.addEventListener("click", async () => {
         const codeEl = pre.querySelector("code");
-        let text = "";
-        if (codeEl && pre.classList.contains("has-diff")) {
-          const kept = Array.from(codeEl.querySelectorAll<HTMLElement>(".line"))
-            .filter((line) => !line.classList.contains("remove"))
-            .map((line) => line.textContent ?? "");
-          text = kept.join("\n");
-        } else {
-          text = codeEl?.textContent ?? pre.textContent ?? "";
-        }
+        const text = codeEl?.textContent ?? pre.textContent ?? "";
         try {
           await navigator.clipboard.writeText(text);
           copyBtn.textContent = copiedLabel;

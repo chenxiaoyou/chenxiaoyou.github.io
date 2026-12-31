@@ -1,6 +1,6 @@
 const META_TITLE_RE = /\btitle=(?:"([^"]+)"|'([^']+)'|([^\s{}]+))/;
 const META_HIGHLIGHT_RE = /\{([\d,\s-]+)\}/;
-const DIRECTIVE_RE = /\s*(?:\/\/|#)\s*\[!code\s+(\+\+|--|highlight)\]\s*$/;
+const highlightRanges = new Map();
 
 function appendClass(node, className) {
   const existing = node.properties?.class;
@@ -18,10 +18,15 @@ function appendClass(node, className) {
   node.properties.class = className;
 }
 
+
 function parseHighlightRanges(rawMeta) {
+  if (highlightRanges.has(rawMeta)) return highlightRanges.get(rawMeta);
   const set = new Set();
   const match = rawMeta.match(META_HIGHLIGHT_RE);
-  if (!match) return set;
+  if (!match) {
+    highlightRanges.set(rawMeta, set);
+    return set;
+  }
   for (const part of match[1].split(",")) {
     const trimmed = part.trim();
     if (!trimmed) continue;
@@ -37,6 +42,7 @@ function parseHighlightRanges(rawMeta) {
       if (Number.isFinite(num)) set.add(num);
     }
   }
+  highlightRanges.set(rawMeta, set);
   return set;
 }
 
@@ -57,61 +63,7 @@ export function transformerCodeMeta() {
       }
     },
     line(node, lineNumber) {
-      const rawMeta = this.options.meta?.__raw ?? "";
-      const highlighted = parseHighlightRanges(rawMeta);
-      if (highlighted.has(lineNumber)) {
-        appendClass(node, "highlighted");
-      }
-    },
-  };
-}
-
-/**
- * Supports trailing `// [!code ++]`, `// [!code --]`, `// [!code highlight]`
- * (and `#` variants for Python/shell/YAML). Strips directives from rendered/copied code
- * and stores per-block state on `this.meta` so transformer instances stay stateless.
- */
-export function transformerCodeAnnotations() {
-  return {
-    name: "code-annotations",
-    preprocess(code) {
-      const lineMap = new Map();
-      let hasDiff = false;
-      const cleaned = code.split(/\r?\n/).map((line, index) => {
-        const match = line.match(DIRECTIVE_RE);
-        if (!match) return line;
-        const kind = match[1];
-        if (kind === "++") {
-          lineMap.set(index + 1, "add");
-          hasDiff = true;
-        } else if (kind === "--") {
-          lineMap.set(index + 1, "remove");
-          hasDiff = true;
-        } else {
-          lineMap.set(index + 1, "highlight");
-        }
-        return line.replace(DIRECTIVE_RE, "");
-      });
-      this.meta.__codeAnnotations = { lineMap, hasDiff };
-      return cleaned.join("\n");
-    },
-    pre(node) {
-      const state = this.meta.__codeAnnotations;
-      if (state?.hasDiff) {
-        appendClass(node, "has-diff");
-      }
-    },
-    line(node, lineNumber) {
-      const state = this.meta.__codeAnnotations;
-      const kind = state?.lineMap?.get(lineNumber);
-      if (!kind) return;
-      if (kind === "add") {
-        appendClass(node, "diff");
-        appendClass(node, "add");
-      } else if (kind === "remove") {
-        appendClass(node, "diff");
-        appendClass(node, "remove");
-      } else {
+      if (parseHighlightRanges(this.options.meta?.__raw ?? "").has(lineNumber)) {
         appendClass(node, "highlighted");
       }
     },

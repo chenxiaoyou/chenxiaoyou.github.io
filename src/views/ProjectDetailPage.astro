@@ -22,13 +22,7 @@ export interface Props {
 const { lang, project, relatedPosts, prevProject, nextProject } = Astro.props;
 const t = translations[lang];
 
-const experiment = {
-  mewcode: "agent",
-  "api-auto-test": "release-gate",
-  mewhelp: "rag",
-  "ai-eval-practice": "evaluation",
-} as const;
-const selectedExperiment = experiment[project.slug as keyof typeof experiment];
+const selectedExperiment = project.experiment;
 const { name, role, status, summary, detail, problem, nodes, nodeNotes, tradeoffs, outcomes } = localizeProject(project, lang);
 
 const stats = await fetchRepoStats(project.href);
