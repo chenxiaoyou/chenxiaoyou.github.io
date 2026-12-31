@@ -173,17 +173,28 @@ await withBrowserPreview(async (browser, origin) => {
   await follow("[data-wb-report]", "/projects/api-auto-test/?case=latency&p99=251#release-gate");
   assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
 
-  await page.setViewport({ width: 320, height: 790 });
-  for (const path of ["/#stack", "/en/#stack", "/#experience"]) {
+  for (const [path, height] of [
+    ["/#stack", 790],
+    ["/en/#stack", 790],
+    ["/#experience", 790],
+    ["/en/#experience", 1060],
+  ]) {
+    await page.setViewport({ width: 320, height });
     await load(path);
     if (path.endsWith("#stack")) await page.$eval(".book-link .painting-night", (book) => book.decode());
+    await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => {
-      const top = document.querySelector(":target")?.getBoundingClientRect().top;
-      const header = document.querySelector("#site-nav").getBoundingClientRect();
-      return top >= header.bottom && top < header.bottom + 40;
+      const target = document.querySelector(":target")?.getBoundingClientRect();
+      const headerBottom = document.querySelector("#site-nav").getBoundingClientRect().bottom;
+      if (!target || target.top < headerBottom || target.top >= innerHeight) return false;
+      // A short, collapsed section can reach the end of the document before it aligns.
+      const root = document.documentElement;
+      const padding = parseFloat(getComputedStyle(root).scrollPaddingTop);
+      return Math.abs(target.top - padding) < 1 || scrollY + innerHeight >= root.scrollHeight - 1;
+    }).catch((error) => {
+      throw new Error(`Anchor alignment failed for ${path} at 320x${height}`, { cause: error });
     });
     await assertNoHorizontalOverflow();
-    await page.evaluate(() => document.fonts.ready);
     await page.click(".journey summary");
     await assertNoHorizontalOverflow();
     assert.ok(await page.$$eval("#experience article", (cards) => {
