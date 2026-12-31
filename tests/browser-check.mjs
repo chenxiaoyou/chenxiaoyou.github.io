@@ -30,6 +30,24 @@ await withBrowserPreview(async (browser, origin) => {
   const switchLanguage = (path) => follow("#site-nav [data-lang-toggle]", path);
   const openCases = () => page.$$eval("[data-gate-case][open]", (rows) => rows.map((row) => row.dataset.gateCase));
 
+  for (const prefix of ["", "/en"]) {
+    for (const [oldPath, destination] of [
+      ["/uses/", "/#stack"],
+      ["/lab/", "/#projects"],
+      ["/lab/#agent", "/projects/mewcode/#agent"],
+      ["/lab/#rag", "/projects/mewhelp/#rag"],
+      ["/lab/#evaluation", "/projects/ai-eval-practice/#evaluation"],
+      ["/lab/#failure-cases", "/projects/api-auto-test/#release-gate"],
+      ["/lab/?case=latency&p99=251#release-gate", "/projects/api-auto-test/?case=latency&p99=251#release-gate"],
+    ]) {
+      await page.goto(origin + prefix + oldPath, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction((url) => location.href === url && document.querySelector(":target"),
+        {}, origin + prefix + destination);
+    }
+    assert.deepEqual(await openCases(), ["latency"]);
+    assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
+  }
+
   for (const width of [320, 390, 720, 768, 1024, 1440]) {
     await page.setViewport({ width, height: 844 });
     for (const color of ["light", "dark"]) {
@@ -117,16 +135,16 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForFunction((still) => document.querySelector("#hero-particles").toDataURL() !== still, {}, pausedFrame);
   await setMotion("reduce");
   await page.waitForSelector("#hero-motion[hidden]");
-  await follow("[data-wb-report]", "/lab/?case=schema#release-gate");
+  await follow("[data-wb-report]", "/projects/api-auto-test/?case=schema#release-gate");
   assert.deepEqual(await openCases(), ["schema"]);
   await load("/en/#release-demo");
   await assertNoHorizontalOverflow();
   await page.waitForSelector("[data-wb-fault]:enabled");
   await page.select("[data-wb-fault]", "latency");
   assert.match(await page.$eval("[data-workbench] [role=status]", (status) => status.textContent), /276 ms/);
-  await follow("[data-wb-report]", "/en/lab/?case=latency#release-gate");
+  await follow("[data-wb-report]", "/en/projects/api-auto-test/?case=latency#release-gate");
   assert.deepEqual(await openCases(), ["latency"]);
-  await switchLanguage("/lab/?case=latency#release-gate");
+  await switchLanguage("/projects/api-auto-test/?case=latency#release-gate");
   assert.deepEqual(await openCases(), ["latency"]);
   await load("/en/#release-demo");
   await page.select("[data-wb-fault]", "latency");
@@ -139,7 +157,7 @@ await withBrowserPreview(async (browser, origin) => {
     return plane.naturalWidth > 0 && getComputedStyle(plane).opacity === "1";
   });
   const experience = await page.$eval("a[href='/en/coordinates/beijing/avic-plaza/']", (link) => link.pathname);
-  await follow("[data-wb-report]", "/en/lab/?case=healthy#release-gate");
+  await follow("[data-wb-report]", "/en/projects/api-auto-test/?case=healthy#release-gate");
   assert.deepEqual(await openCases(), ["healthy"]);
   await load("/#release-demo");
   await page.focus("#gate-delay");
@@ -152,7 +170,7 @@ await withBrowserPreview(async (browser, origin) => {
   assert.equal(await gateState(), "passed");
   await page.keyboard.press("ArrowRight");
   assert.equal(await gateState(), "blocked");
-  await follow("[data-wb-report]", "/lab/?case=latency&p99=251#release-gate");
+  await follow("[data-wb-report]", "/projects/api-auto-test/?case=latency&p99=251#release-gate");
   assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
 
   await page.setViewport({ width: 320, height: 790 });
@@ -599,8 +617,8 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForFunction(() => document.querySelector(".code-block__copy").textContent === "Copy");
   await page.setViewport({ width: 390, height: 844 });
 
-  await load("/lab/#evaluation");
-  await switchLanguage("/en/lab/#evaluation");
+  await load("/projects/ai-eval-practice/#evaluation");
+  await switchLanguage("/en/projects/ai-eval-practice/#evaluation");
   await page.click("[data-eval-regressions]");
   assert.equal(await page.$$eval("[data-eval-row]:not([hidden])", (rows) => rows.length), 1);
   await assertNoHorizontalOverflow();

@@ -6,7 +6,6 @@ export const translations = {
     pageTitleHome: "码农辰小右的自留地",
     pageTitleBlog: "技术博客 | 辰小右",
     pageTitleCoordinates: "人生的坐标 | 辰小右",
-    pageTitleUses: "工具与工作流 | 辰小右",
     skip: "跳到正文",
 
     // Navigation
@@ -81,7 +80,6 @@ export const translations = {
     stackFrontend: "前端与界面",
     stackBackend: "后端与数据",
     stackAiQuality: "AI 与质量工程",
-    stackUsesCta: "工具清单",
 
     // Experience
     experienceHeading: "职业与教育经历",
@@ -127,9 +125,6 @@ export const translations = {
     notFoundHomeCta: "返回首页",
     notFoundRecentPosts: "最近技术文章",
     notFoundFeaturedProjects: "精选项目",
-    usesHeading: "工具与工作流",
-    usesLead: "日常全栈开发, AI 可观测工程, 质量自动化以及本站的技术栈构成.",
-    usesDesc: "辰小右的工具与工作流清单: TypeScript, Python, Astro 5, Langfuse, Pytest 与 CI 门禁体系.",
     homeDesc: "辰小右的个人主页: 全栈工程师, 专注现代 Web 应用, 自动化质量基础设施, AI Agent 源码拆解与技术博客, 以及\"人生的坐标\"四城四季画卷.",
     blogDesc: "辰小右的技术博客与开发笔记: 全栈架构, Coding Agent 源码拆解, CI 质量门禁与 AI 工程评测实践.",
     coordDesc: "\"人生的坐标\"四城四季手绘原画与 60 秒动画短片<我们过得很好>: 扬州春, 南京秋, 北京冬, 苏州夏.",
@@ -138,7 +133,6 @@ export const translations = {
     footerCopyright: "2026 © 辰小右",
     footerHome: "首页",
     footerBlog: "博客",
-    footerUses: "工具",
     footerCoordinates: "人生坐标",
     footerTop: "回到顶部",
 
@@ -250,7 +244,6 @@ export const translations = {
     pageTitleHome: "Chen Xiaoyou: Full-Stack Engineer building reliable web & AI systems",
     pageTitleBlog: "Blog | Chen Xiaoyou",
     pageTitleCoordinates: "The Coordinates of Life | Chen Xiaoyou",
-    pageTitleUses: "Uses & Workflow | Chen Xiaoyou",
     skip: "Skip to content",
 
     // Navigation
@@ -325,7 +318,6 @@ export const translations = {
     stackFrontend: "Frontend & UI",
     stackBackend: "Backend & Data",
     stackAiQuality: "AI & Quality",
-    stackUsesCta: "All tools",
 
     // Experience
     experienceHeading: "Experience & education",
@@ -371,9 +363,6 @@ export const translations = {
     notFoundHomeCta: "Back to home",
     notFoundRecentPosts: "Recent writing",
     notFoundFeaturedProjects: "Featured projects",
-    usesHeading: "Tools & workflow",
-    usesLead: "The languages, AI observability tools, quality gates, and static web stack behind my daily work.",
-    usesDesc: "Tools and workflow used by Chen Xiaoyou: TypeScript, Python, Astro 5, Langfuse, Pytest, and CI quality gates.",
     homeDesc: "Personal homepage of Chen Xiaoyou: full-stack engineer focused on fast web apps, automated quality infrastructure, Coding Agent internals, and The Coordinates of Life.",
     blogDesc: "Technical blog and engineering notes by Chen Xiaoyou on full-stack architecture, Coding Agent internals, CI quality gates, and AI evaluation.",
     coordDesc: "Painted scenes and the 60-second animated film We Are Doing Well, following four seasons in Yangzhou, Nanjing, Beijing, and Suzhou.",
@@ -382,7 +371,6 @@ export const translations = {
     footerCopyright: "2026 © Chen Xiaoyou",
     footerHome: "Home",
     footerBlog: "Blog",
-    footerUses: "Uses",
     footerCoordinates: "Coordinates",
     footerTop: "Back to top",
 

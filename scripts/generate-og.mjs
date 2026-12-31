@@ -259,26 +259,6 @@ const staticCards = [
     },
   },
   {
-    file: "uses-zh.png",
-    spec: {
-      badge: "chenxiaoyou.com/uses",
-      category: "Uses",
-      title: "工具与工作流",
-      description: "日常全栈开发, AI 工程观测, 质量自动化以及本站的技术栈构成.",
-      meta: "辰小右 · 工具清单",
-    },
-  },
-  {
-    file: "uses-en.png",
-    spec: {
-      badge: "chenxiaoyou.com/en/uses",
-      category: "Uses",
-      title: "Tools & workflow",
-      description: "The languages, observability tools, quality gates, and static web stack behind my daily work.",
-      meta: "Chen Xiaoyou · Uses",
-    },
-  },
-  {
     file: "project-mewcode-zh.png",
     spec: {
       badge: "chenxiaoyou.com/projects",

@@ -1,6 +1,6 @@
 import { articleMetrics, formatDate, getPosts } from "@/lib/blog";
 import type { APIRoute } from "astro";
-import { EXPERIENCE, PROJECTS, SITE_META, TECH_STACK, USES_GROUPS } from "@/lib/site-data";
+import { EXPERIENCE, PROJECTS, SITE_META, TECH_STACK } from "@/lib/site-data";
 
 export const prerender = true;
 
@@ -66,15 +66,6 @@ export const GET: APIRoute = async () => {
     }
   }
   lines.push("");
-
-  lines.push("## Tools & Workflow (/uses)", "");
-  for (const group of USES_GROUPS) {
-    lines.push(`### ${group.titleEn}`, "");
-    for (const item of group.items) {
-      lines.push(`- **${item.name}**: ${item.noteEn}`);
-    }
-    lines.push("");
-  }
 
   lines.push("## Full Technical Articles", "");
   for (const post of posts) {

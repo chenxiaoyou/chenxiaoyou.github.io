@@ -35,6 +35,6 @@ Wiring this evaluation script into pre-release checks turns RAG iteration from g
 
 An API regression often has an explicit expected result. RAG pipelines have deterministic checks too: whether citations exist, whether their IDs appear in retrieval results, and whether an empty result prompts an honest response about missing evidence. For answer quality, check faithfulness to the evidence and inspect disagreements between judges.
 
-The lab runs both sample versions against the same cases. Both pass two of three, but the candidate fixes source citation and regresses on empty retrieval. Keep individual results and stable case IDs so a reviewer can connect a failure to its retrieval trace.
+The evaluation example runs both sample versions against the same cases. Both pass two of three, but the candidate fixes source citation and regresses on empty retrieval. Keep individual results and stable case IDs so a reviewer can connect a failure to its retrieval trace.
 
-[Filter the sample evaluation to show regressions](/en/lab/#evaluation)
+[Filter the sample evaluation to show regressions](/en/projects/ai-eval-practice/#evaluation)

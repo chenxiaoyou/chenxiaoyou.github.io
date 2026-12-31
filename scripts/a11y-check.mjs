@@ -7,20 +7,19 @@ const ROUTES = [
   "/blog/",
   "/blog/coding-agent-architecture/",
   "/projects/mewcode/",
-  "/uses/",
   "/coordinates/",
   "/en/coordinates/",
   "/coordinates/film/",
   "/en/coordinates/film/",
   "/coordinates/nanjing/",
   "/en/coordinates/suzhou/jinji-lake/",
-  "/lab/",
+  "/projects/api-auto-test/",
   "/quality/",
 ];
 
 const scenarios = [
   { width: 1280, height: 900, color: "light", motion: "reduce", routes: ROUTES },
-  { width: 390, height: 844, color: "dark", motion: "no-preference", routes: ["/", "/en/", "/blog/", "/projects/ai-eval-practice/", "/coordinates/", "/en/coordinates/film/", "/lab/", "/quality/"] },
+  { width: 390, height: 844, color: "dark", motion: "no-preference", routes: ["/", "/en/", "/blog/", "/projects/ai-eval-practice/", "/coordinates/", "/en/coordinates/film/", "/projects/api-auto-test/", "/quality/"] },
 ];
 
 await withBrowserPreview(async (browser, origin) => {

@@ -41,19 +41,10 @@ const t = translations[lang];
           {t.footerBlog}
         </a>
         <a
-          href={localizePath("/uses/", lang)}
-          class="footer-link no-underline transition-colors duration-150"
-        >
-          {t.footerUses}
-        </a>
-        <a
           href={localizePath("/coordinates/", lang)}
           class="footer-link no-underline transition-colors duration-150"
         >
           {t.footerCoordinates}
-        </a>
-        <a href={localizePath("/lab/", lang)} class="footer-link no-underline transition-colors duration-150">
-          {lang === "zh" ? "实验室" : "Lab"}
         </a>
         {home && <>
           <a class="footer-link" href={SITE_META.githubUrl}>GitHub</a>

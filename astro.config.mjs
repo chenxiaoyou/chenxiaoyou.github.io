@@ -54,6 +54,7 @@ export default defineConfig({
       customSitemaps: ["https://www.chenxiaoyou.com/video-sitemap.xml"],
       filter: (page) => {
         if (page.includes("/archive/")) return false;
+        if (/^\/(?:en\/)?(?:lab|uses)\/$/.test(new URL(page).pathname)) return false;
         const tagMatch = page.match(/\/(?:en\/)?blog\/tag\/([^/]+)\/$/);
         if (tagMatch) {
           const slug = decodeURIComponent(tagMatch[1]);

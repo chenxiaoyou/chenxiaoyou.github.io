@@ -45,7 +45,7 @@ def test_checkout_contract_guard(api_client, case):
 
 <h2 id="gate-fixture">复现一次模拟阻断</h2>
 
-实验室的场景是订单接口的 `currency` 字段丢失。HTTP 请求仍然返回成功，但把这份响应交给门禁，会在契约校验阶段拦住发布。另一个样例保留完整字段，把 `p99` 改为 276 ms，用来验证独立的 250 ms 延迟阈值。这里的数字是样例输入。
+门禁示例中，订单接口的 `currency` 字段丢失。HTTP 请求仍然返回成功，但把这份响应交给门禁，会在契约校验阶段拦住发布。另一个样例保留完整字段，把 `p99` 改为 276 ms，用来验证独立的 250 ms 延迟阈值。这里的数字是样例输入。
 
 在仓库根目录用 `Node 24` 运行以下命令，断言三条路径都符合预期。
 
@@ -61,4 +61,4 @@ node --input-type=module -e '
 
 排查时先看失败类型，再查报告里的实际值与预期值。修复样例恢复了合法的币种字段和 200 ms 的 `p99`。重跑同一组校验后，才能显示已放行。
 
-[查看模拟门禁报告](/lab/#release-gate) · [定位到校验源码](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/src/lib/release-gate.ts)
+[查看模拟门禁报告](/projects/api-auto-test/#release-gate) · [定位到校验源码](https://github.com/chenxiaoyou/chenxiaoyou.github.io/blob/main/src/lib/release-gate.ts)
