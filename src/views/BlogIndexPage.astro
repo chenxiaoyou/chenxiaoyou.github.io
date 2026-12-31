@@ -72,16 +72,11 @@ const jsonLd = {
       window.setTimeout(() => { delete root.dataset.blogPending; }, 1500);
     })();
   </script>
-  <section class="site-container page-content space-y-4">
-    <!-- Page Masthead (RSS removed) -->
+  <section class="site-container reading-index">
     <header class="pb-4 border-b border-line flex flex-col gap-3">
-      <div class="space-y-2">
-        <h1 class="text-display text-ink">
-          {t.blogHeading}
-        </h1>
-        <p class="text-body max-w-2xl text-ink-muted text-balance">
-          {t.blogLead}
-        </p>
+      <div class="chapter-banner library">
+        <h1>{t.blogHeading}</h1>
+        <p>{t.blogLead}</p>
       </div>
 
       <!-- Category Segmented Control + Search -->

@@ -6,15 +6,15 @@ import HomePainting from "./HomePainting.astro";
 
 export interface Props {
   lang?: Lang;
-  home?: boolean;
+  illustrated?: boolean;
 }
 
-const { lang = "zh", home = false } = Astro.props;
+const { lang = "zh", illustrated = false } = Astro.props;
 const t = translations[lang];
 ---
 
-<footer class={home ? "night-window" : "border-t border-line bg-bg-elevated mt-4"}>
-  {home && <HomePainting scene="lake" />}
+<footer class={illustrated ? "night-window" : "border-t border-line bg-bg-elevated mt-4"}>
+  {illustrated && <HomePainting scene="lake" />}
   <div class="site-container py-3">
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <span class="inline-flex items-center gap-3 whitespace-nowrap">
@@ -46,7 +46,7 @@ const t = translations[lang];
         >
           {t.footerCoordinates}
         </a>
-        {home && <>
+        {illustrated && <>
           <a class="footer-link" href={SITE_META.githubUrl}>GitHub</a>
           <a class="footer-link" href={`mailto:${SITE_META.email}`}>{lang === "zh" ? "邮箱" : "Email"}</a>
         </>}

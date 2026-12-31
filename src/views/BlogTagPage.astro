@@ -68,7 +68,7 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="blog"
 >
-  <section class="site-container page-content space-y-4">
+  <section class="site-container reading-index space-y-4">
     <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
       <ol>
         <li>
@@ -83,7 +83,7 @@ const jsonLd = {
       </ol>
     </nav>
 
-    <header class="pb-3 border-b border-line space-y-2">
+    <header class="chapter-banner library">
       <div class="font-mono-code text-meta text-accent">
         {t.blogTagHeadingPrefix} · {posts.length} {posts.length === 1 ? t.blogCountSingular : t.blogCountSuffix}
       </div>

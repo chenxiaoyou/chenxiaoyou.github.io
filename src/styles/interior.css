@@ -1,0 +1,126 @@
+/* The clear left margin of each painting holds the live title. */
+.interior {
+  --gutter: clamp(18px, 5vw, 64px);
+  --container: 1200px;
+}
+.interior .site-nav .nav-link.is-active {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .65em;
+  background: transparent;
+  box-shadow: none;
+}
+.interior .nav-pill { display: none; }
+.chapter-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(8px, 1.15vw, 16px);
+  min-height: min(30vw, 360px);
+  padding-block: 2rem;
+  padding-right: 53%;
+  overflow-wrap: anywhere;
+}
+.chapter-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--gutter));
+  z-index: -1;
+  pointer-events: none;
+  background: var(--art) right center / 76% auto no-repeat;
+  mask-image: linear-gradient(to right, transparent 42%, black 53% 97%, transparent),
+    linear-gradient(transparent, black 9% 87%, transparent);
+  mask-composite: intersect;
+}
+.library { --art: url("../assets/reading/library-day.webp"); min-height: min(27vw,324px); }
+.reading { --art: url("../assets/reading/reading-day.webp"); min-height: min(34vw,408px); }
+.coding { --art: url("../assets/reading/coding-day.webp"); }
+[data-theme="dark"] .library { --art: url("../assets/reading/library-night.webp"); }
+[data-theme="dark"] .reading { --art: url("../assets/reading/reading-night.webp"); }
+[data-theme="dark"] .coding { --art: url("../assets/reading/coding-night.webp"); }
+.chapter-banner h1 {
+  font-size: clamp(1.9rem, 5.3vw, 4rem);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.chapter-banner h1:lang(zh) { -webkit-text-stroke: .018em; }
+[data-theme="light"] .chapter-banner h1:lang(zh) {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  font-weight: 900;
+}
+.chapter-banner h1 code { font: inherit; }
+
+.chapter-banner.library p { font-size: clamp(.95rem,1.6vw,1.22rem); text-wrap: balance; }
+@media (min-width: 721px) {
+  .chapter-banner:lang(en)::before, .reading::before {
+    mask-image: linear-gradient(to right, transparent 50%, black 63% 97%, transparent),
+      linear-gradient(transparent, black 8% 88%, transparent);
+  }
+  .chapter-banner:lang(en), .reading { padding-right: 47%; }
+  .library p { max-width: 37ch; }
+  .project-story .chapter-banner::before {
+    mask-image: linear-gradient(to right, transparent 46%, black 53% 97%, transparent),
+      linear-gradient(transparent, black 10% 88%, transparent);
+  }
+}
+@media (max-width: 720px) {
+  .chapter-banner {
+    min-height: 0;
+    padding: 20px 0 48vw;
+  }
+  .chapter-banner::before {
+    top: auto;
+    height: 49vw;
+    background-size: 104% auto;
+    background-position: right bottom;
+    mask-image: linear-gradient(to right, transparent 7%, black 26% 98%, transparent),
+      linear-gradient(transparent,black 11% 89%,transparent);
+  }
+  .library::before, .coding::before { background-size: 118% auto; }
+  .reading.chapter-banner::before {
+    mask-image: linear-gradient(to right, transparent 28%, black 38% 97%, transparent),
+      linear-gradient(transparent, black 10% 88%, transparent);
+  }
+  .chapter-banner.library { padding-bottom: 41vw; }
+  .library::before { height: 42vw; }
+}
+
+/* Cases */
+.project-story .chapter-banner { gap: .7em; padding-right: 54%; min-height: min(30vw, 360px); }
+.project-story .chapter-banner h1 { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(2.25rem,5.6vw,4.2rem); }
+.project-role { font-size: clamp(1rem,2vw,1.5rem); font-weight: 600; }
+.project-story .btn-surface { border-radius: 32px; border-color: currentColor; background: transparent; }
+.project-story .btn-surface:hover { color: var(--accent); }
+.project-content > section:not(#agent-model) { padding-block: 1rem; border-bottom: 1px solid var(--border); }
+.project-content .section-heading { font-size: clamp(1.4rem, 2.85vw, 2rem); font-weight: 700; }
+.project-content #agent-model { background: color-mix(in srgb, var(--surface) 35%, transparent); }
+.project-content #agent-model h2 { font-size: clamp(1.65rem,3.5vw,2.6rem); }
+.project-content #agent-model h3 { font-size: clamp(1.35rem,2.8vw,2rem); font-weight: 700; }
+.project-content .precision-card { box-shadow: none; }
+.tradeoffs .precision-card {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding-inline: 0 1rem;
+}
+.tradeoffs .precision-card::before { display: none; }
+@media (min-width: 768px) {
+  .tradeoffs .precision-card + .precision-card {
+    border-left: 1px solid var(--border);
+    padding-left: 1.5rem;
+  }
+}
+@media (max-width: 720px) {
+  .project-story .chapter-banner { padding-right: 0; min-height: 0; }
+  .project-story .coding { padding-bottom: 43vw; }
+  .coding::before { height: 47vw; }
+}
+@media print {
+  .chapter-banner { display: block; padding: 0; min-height: 0; }
+  .chapter-banner::before, .night-window { display: none; }
+}

@@ -1,4 +1,8 @@
 ---
+import Repeat from "feather-icons/dist/icons/repeat.svg";
+import Shield from "feather-icons/dist/icons/shield.svg";
+import Layers from "feather-icons/dist/icons/layers.svg";
+import GitHub from "feather-icons/dist/icons/github.svg";
 import TechnicalText from "@/components/TechnicalText.astro";
 import "@/styles/blog.css";
 import type { CollectionEntry } from "astro:content";
@@ -25,6 +29,7 @@ const t = translations[lang];
 const selectedExperiment = project.experiment;
 const { name, role, status, summary, detail, problem, nodes, nodeNotes, tradeoffs, outcomes } = localizeProject(project, lang);
 
+const icons = [Repeat, Shield, Layers];
 const stats = await fetchRepoStats(project.href);
 const ogImage = `/assets/og/project-${project.slug}-${lang}.png`;
 const pageTitle = `${name} · ${role} | ${t.siteName}`;
@@ -72,27 +77,34 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="projects"
 >
-  <article class="site-container page-content">
-    <div class="max-w-[920px] mx-auto space-y-5">
+  <article class="site-container project-story">
+    <header class:list={["chapter-banner", project.slug === "mewcode" ? "coding" : "library"]}>
       <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
         <ol>
-          <li>
-            <a href={localizePath("/", lang)}>{t.footerHome}</a>
-            <span aria-hidden="true">/</span>
-          </li>
-          <li>
-            <a href={localizePath("/#projects", lang)}>{t.projectsBreadcrumb}</a>
-            <span aria-hidden="true">/</span>
-          </li>
-          <li class="text-ink-muted"><TechnicalText text={name} /></li>
+          <li><a href={localizePath("/", lang)}>{t.footerHome}</a><span aria-hidden="true">/</span></li>
+          <li><a href={localizePath("/#projects", lang)}>{t.projectBackHome}</a></li>
         </ol>
       </nav>
-
+      <h1 style={`view-transition-name: project-${project.slug}`}><TechnicalText text={name} /></h1>
+      <p class="project-role">{role}</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta text-ink-muted">
+        <ProjectStack stack={project.stack} />
+      </div>
+      {project.href && (
+        <a href={project.href} target="_blank" rel="noopener noreferrer" class="btn-surface text-meta">
+          <GitHub width="17" height="17" aria-hidden="true" /> {t.projectRepoCta} ↗
+        </a>
+      )}
+    </header>
+    <div class="project-content space-y-6">
       {project.slug === "mewcode" && <AgentLayers {nodes} notes={nodeNotes} {lang} />}
-      <header class="pb-4 border-b border-line space-y-2.5">
+
+      <!-- Problem / Context -->
+      <section class="space-y-2.5" aria-labelledby="project-problem">
+        <h2 id="project-problem" class="section-heading text-ink">
+          {t.projectProblemHeading}
+        </h2>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-code text-meta">
-          <span class="text-accent">{role}</span>
-          <span class="text-ink-subtle" aria-hidden="true">·</span>
           <span class="text-ink-subtle">{status}</span>
           {stats ? (
             <>
@@ -105,45 +117,10 @@ const jsonLd = {
           ) : null}
         </div>
 
-        {project.slug !== "mewcode" && (
-          <h1 class="text-display text-ink" style={`view-transition-name: project-${project.slug}`}>
-            <TechnicalText text={name} />
-          </h1>
-        )}
-
-        <p class="text-body max-w-3xl text-ink-muted">
+        <p class="text-body text-ink-muted leading-relaxed">
           <TechnicalText text={summary} /> <TechnicalText text={detail} />
         </p>
-
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta font-mono-code text-ink-muted">
-            <ProjectStack stack={project.stack} />
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3">
-            {project.href ? (
-              <a
-                href={project.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-primary text-meta"
-              >
-                {t.projectRepoCta} ↗
-              </a>
-            ) : null}
-            <a href={localizePath("/#projects", lang)} class="btn-surface text-meta">
-              ← {t.projectBackHome}
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <!-- Problem / Context -->
-      <section class="space-y-2.5" aria-labelledby="project-problem">
-        <h2 id="project-problem" class="section-heading text-ink">
-          {t.projectProblemHeading}
-        </h2>
-        <p class="text-body max-w-[70ch] text-ink-muted leading-relaxed">
+        <p class="text-body text-ink-muted leading-relaxed">
           {problem}
         </p>
       </section>
@@ -155,7 +132,7 @@ const jsonLd = {
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {nodes.map((node, idx) => (
-            <div class="precision-card p-3 space-y-1.5">
+              <div class="precision-card p-3 space-y-1.5">
               <div class="relative z-10 flex items-center justify-between gap-2">
                 <h3 class="text-body font-semibold text-ink"><TechnicalText text={node} /></h3>
                 <span class="font-mono-code text-meta tabular text-accent">0{idx + 1}</span>
@@ -175,13 +152,17 @@ const jsonLd = {
         <h2 id="project-tradeoffs" class="section-heading text-ink">
           {t.projectTradeoffsHeading}
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          {tradeoffs.map((item) => (
-            <div class="precision-card p-3 space-y-1.5">
-              <h3 class="relative z-10 text-body font-semibold text-accent">{item.title}</h3>
-              <p class="relative z-10 text-meta text-ink-muted leading-relaxed"><TechnicalText text={item.detail} /></p>
-            </div>
-          ))}
+        <div class="tradeoffs grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {tradeoffs.map((item, index) => {
+            const Icon = icons[index];
+            return (
+              <div class="precision-card p-3 space-y-1.5">
+                {Icon && <Icon class="text-accent" width="26" height="26" aria-hidden="true" />}
+                <h3 class="relative z-10 text-body font-semibold text-ink">{item.title}</h3>
+                <p class="relative z-10 text-meta text-ink-muted leading-relaxed"><TechnicalText text={item.detail} /></p>
+              </div>
+            );
+          })}
         </div>
       </section>
 

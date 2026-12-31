@@ -38,6 +38,7 @@ const alternateSections = tocHeadings.length === alternateHeadings.length &&
 
 const { wordCount, readTime } = articleMetrics(activeEntry.body);
 
+const hasSidebar = tocHeadings.length > 0 || seriesPosts.length > 1;
 const titleText = lang === "zh" ? post.data.title : post.data.titleEn;
 const descText = lang === "zh" ? post.data.description : post.data.descriptionEn;
 const pageTitle = `${titleText} | ${t.siteName}`;
@@ -128,8 +129,8 @@ const jsonLd = {
     <ArrowUp width="16" height="16" aria-hidden="true" />
   </a>
 
-  <article class="site-container page-content">
-    <div class="max-w-[960px] mx-auto space-y-4">
+  <article class="site-container story">
+    <div class="chapter-banner reading">
       <!-- Breadcrumb Navigation (matches BreadcrumbList JSON-LD) -->
       <nav class="article-breadcrumb" aria-label={t.breadcrumbAria}>
         <ol>
@@ -150,7 +151,14 @@ const jsonLd = {
       </nav>
 
       <!-- Article Header -->
-      <header class="pb-3 border-b border-line space-y-2.5">
+      <header class="space-y-2.5">
+        <h1
+          class="text-display text-ink article-title"
+          style={`view-transition-name: post-${post.id}`}
+        >
+          <BlogTitle text={titleText} />
+        </h1>
+
         <div class="article-dates flex flex-wrap items-center gap-x-3 gap-y-1 text-meta font-mono-code text-ink-subtle tabular">
           <time datetime={post.data.pubDate.toISOString()}>
             {formatDate(post.data.pubDate)}
@@ -166,17 +174,6 @@ const jsonLd = {
           ) : null}
         </div>
 
-        <h1
-          class="text-display text-ink article-title"
-          style={`view-transition-name: post-${post.id}`}
-        >
-          <BlogTitle text={titleText} />
-        </h1>
-
-        <p class="text-body max-w-3xl text-ink-muted text-balance">
-          <TechnicalText text={descText} />
-        </p>
-
         {post.data.tags.length > 0 ? (
           <div class="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label={t.blogTagsAria}>
             {post.data.tags.map((tag) => (
@@ -190,20 +187,8 @@ const jsonLd = {
           </div>
         ) : null}
       </header>
-
-      {seriesPosts.length > 1 && (
-        <nav class="article-series precision-card p-4 space-y-2" aria-label={lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}>
-          <strong>{lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}</strong>
-          <ol class="grid sm:grid-cols-2 gap-2 text-meta">
-            {seriesPosts.map((entry) => (
-              <li><a href={localizePath(`/blog/${entry.id}/`, lang)} aria-current={entry.id === post.id ? "page" : undefined}>
-                <span><BlogTitle text={lang === "zh" ? entry.data.title : entry.data.titleEn} /></span>
-              </a></li>
-            ))}
-          </ol>
-        </nav>
-      )}
-
+    </div>
+    <div class="reading-body space-y-4">
       <!-- Mobile / Tablet Collapsible TOC -->
       {tocHeadings.length > 0 ? (
         <details class="article-toc-mobile lg:hidden">
@@ -226,8 +211,42 @@ const jsonLd = {
       ) : null}
 
       <!-- Content + Desktop Sticky TOC -->
-      <div class={tocHeadings.length > 0 ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-6 items-start" : ""}>
-        <div class="min-w-0 space-y-6">
+      <div class:list={{ "story-columns": hasSidebar }}>
+        {hasSidebar && (
+          <aside class:list={["article-toc", seriesPosts.length < 2 && "hidden lg:block"]} aria-label={t.blogTocHeading}>
+            {tocHeadings.length > 0 && (
+              <div class="hidden lg:block">
+                <div class="article-toc__title">{t.blogTocHeading}</div>
+                <ul class="article-toc__list">
+                  {tocHeadings.map((h) => (
+                    <li class={h.depth === 3 ? "pl-3" : ""}>
+                      <a href={`#${h.slug}`} class="article-toc__link" data-toc-link={h.slug}>
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {seriesPosts.length > 1 && (
+              <nav class="article-series space-y-2" aria-label={lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}>
+                <strong>{lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}</strong>
+                <ol class="grid sm:grid-cols-2 lg:grid-cols-1 gap-2 text-meta">
+                  {seriesPosts.map((entry) => (
+                    <li><a href={localizePath(`/blog/${entry.id}/`, lang)} aria-current={entry.id === post.id ? "page" : undefined}>
+                      <span><BlogTitle text={lang === "zh" ? entry.data.title : entry.data.titleEn} /></span>
+                    </a></li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+          </aside>
+        )}
+        <div class="story-content min-w-0 space-y-6">
+          <p class="text-body article-lead text-ink-muted text-balance">
+            <TechnicalText text={descText} />
+          </p>
+
           <div
             class="mdx-prose"
             data-link-copied={t.blogLinkCopied}
@@ -371,20 +390,7 @@ const jsonLd = {
           </nav>
         </div>
 
-        {tocHeadings.length > 0 ? (
-          <aside class="article-toc hidden lg:block" aria-label={t.blogTocHeading}>
-            <div class="article-toc__title">{t.blogTocHeading}</div>
-            <ul class="article-toc__list">
-              {tocHeadings.map((h) => (
-                <li class={h.depth === 3 ? "pl-3" : ""}>
-                  <a href={`#${h.slug}`} class="article-toc__link" data-toc-link={h.slug}>
-                    {h.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        ) : null}
+
       </div>
     </div>
   </article>

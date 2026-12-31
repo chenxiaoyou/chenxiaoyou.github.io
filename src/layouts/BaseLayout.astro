@@ -1,5 +1,7 @@
 ---
 import "@/styles/global.css";
+import interiorCss from "@/styles/interior.css?inline";
+import illustratedCss from "@/styles/illustrated.css?inline";
 import interLatinWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import SiteNav from "@/components/SiteNav.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
@@ -47,6 +49,8 @@ const {
   navMode = "home",
 } = Astro.props;
 
+const interior = navMode === "blog" || navMode === "projects";
+const illustrated = navMode === "home" || interior;
 const canonicalPath = localizePath(canonicalBasePath, lang);
 const canonicalUrl = new URL(canonicalPath, SITE_META.siteUrl).toString();
 const alternates = getAlternatePaths(canonicalBasePath);
@@ -191,10 +195,12 @@ const t = translations[lang];
       })();
     </script>
 
+    {illustrated && <style is:inline set:html={illustratedCss}></style>}
+    {interior && <style is:inline set:html={interiorCss}></style>}
     <slot name="head" />
   </head>
 
-  <body class:list={{ "illustrated-home": navMode === "home" }}>
+  <body class:list={{ "illustrated-site": illustrated, "illustrated-home": navMode === "home", "interior": interior }}>
     <a href="#top" class="skip-link">
       {t.skip}
     </a>
@@ -207,7 +213,7 @@ const t = translations[lang];
       <slot />
     </main>
 
-    <SiteFooter lang={lang} home={navMode === "home"} />
+    <SiteFooter lang={lang} illustrated={illustrated} />
 
     <div id="site-toast" class="site-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -465,7 +471,7 @@ const t = translations[lang];
         }
       });
 
-      const desktopMenu = document.body.classList.contains("illustrated-home") ? 768 : 1024;
+      const desktopMenu = document.body.classList.contains("illustrated-site") ? 768 : 1024;
       window.matchMedia?.(`(min-width: ${desktopMenu}px)`)?.addEventListener?.("change", (event) => {
         if (event.matches && isMenuOpen()) setMenuOpen(false, false);
       });
