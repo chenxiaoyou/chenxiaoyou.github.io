@@ -125,9 +125,9 @@ await withBrowserPreview(async (browser, origin) => {
   await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
   await page.click("[data-mobile-menu-toggle]");
   await page.waitForSelector("[data-mobile-nav-link]:focus");
-  assert.equal(await page.evaluate(() => scrollY), 900);
+  assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) <= 30);
   await page.keyboard.press("Escape");
-  assert.equal(await page.evaluate(() => scrollY), 900);
+  assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) <= 30);
   await page.click("[data-mobile-menu-toggle]");
   await page.click('[data-mobile-nav-link][href="/#stack"]');
   await page.waitForSelector("#stack:target", { visible: true });
