@@ -288,8 +288,13 @@ await withBrowserPreview(async (browser, origin) => {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await setMotion("reduce");
   await page.evaluate(() => document.fonts.ready);
-  assert.ok(await page.$eval(".book-route", (nav) => nav.getBoundingClientRect().bottom <= innerHeight),
-    "The city controls should fit on a laptop screen");
+  const cityRouteBounds = await page.$eval(".book-route", (nav) => ({
+    bottom: nav.getBoundingClientRect().bottom,
+    viewportHeight: innerHeight,
+    path: location.pathname,
+  }));
+  assert.ok(cityRouteBounds.bottom <= cityRouteBounds.viewportHeight,
+    `The city controls should fit on a laptop screen: ${JSON.stringify(cityRouteBounds)}`);
   assert.ok(await page.$$eval(".coord-index__chapter", (links) =>
     links.length === 4 && links.every((link) => link.offsetTop === links[0].offsetTop)
   ), "Align the four film chapter links");
