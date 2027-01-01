@@ -81,7 +81,7 @@ for (const prefix of ["", "/en"]) {
     ["/projects/api-auto-test/", "ci-quality-gate-as-a-product/"],
     ["/projects/mewhelp/", "langfuse-rag-observability/"],
     ["/projects/ai-eval-practice/", "langfuse-rag-observability/#evaluation"],
-    ["/quality/", prefix ? "astro-5-static-site-zero-cls/#measure-the-budget-from-the-build" : "astro-5-static-site-zero-cls/"],
+    ["/quality/", "astro-5-static-site-zero-cls/"],
   ]) {
     const rule = parsedVercel.redirects.find((entry) => entry.source === prefix + source);
     expect(rule?.permanent && rule.destination === prefix + "/blog/" + target, `Missing localized redirect for ${prefix}${source}`);
