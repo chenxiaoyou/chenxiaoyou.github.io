@@ -28,24 +28,21 @@ await withBrowserPreview(async (browser, origin) => {
     assert.equal(await page.evaluate(() => location.href), origin + path);
   };
   const switchLanguage = (path) => follow("#site-nav [data-lang-toggle]", path);
-  const openCases = () => page.$$eval("[data-gate-case][open]", (rows) => rows.map((row) => row.dataset.gateCase));
 
   for (const prefix of ["", "/en"]) {
     for (const [oldPath, destination] of [
       ["/uses/", "/#stack"],
       ["/lab/", "/#projects"],
-      ["/lab/#agent", "/projects/mewcode/#agent"],
-      ["/lab/#rag", "/projects/mewhelp/#rag"],
-      ["/lab/#evaluation", "/projects/ai-eval-practice/#evaluation"],
-      ["/lab/#failure-cases", "/projects/api-auto-test/#release-gate"],
-      ["/lab/?case=latency&p99=251#release-gate", "/projects/api-auto-test/?case=latency&p99=251#release-gate"],
+      ["/lab/#agent", "/blog/coding-agent-architecture/"],
+      ["/lab/#rag", "/blog/langfuse-rag-observability/"],
+      ["/lab/#evaluation", "/blog/langfuse-rag-observability/#evaluation"],
+      ["/lab/#failure-cases", "/blog/ci-quality-gate-as-a-product/"],
+      ["/lab/?case=latency&p99=251#release-gate", "/blog/ci-quality-gate-as-a-product/?case=latency&p99=251"],
     ]) {
       await page.goto(origin + prefix + oldPath, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction((url) => location.href === url && document.querySelector(":target"),
+      await page.waitForFunction((url) => location.href === url && (!location.hash || document.querySelector(":target")),
         {}, origin + prefix + destination);
     }
-    assert.deepEqual(await openCases(), ["latency"]);
-    assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
   }
 
   for (const width of [320, 390, 720, 768, 1024, 1440]) {
@@ -109,7 +106,7 @@ await withBrowserPreview(async (browser, origin) => {
   await page.click('[data-mobile-nav-link][href="/#stack"]');
   await page.waitForSelector("#stack:target", { visible: true });
   assert.equal(await page.$eval("[data-mobile-menu-toggle]", (el) => el.ariaExpanded), "false");
-  await follow(".home-featured a", "/projects/mewcode/");
+  await follow(".home-featured a", "/blog/coding-agent-architecture/");
   await load("/#about");
   await page.waitForSelector("#about:target", { visible: true });
   await page.$eval(".book-link .painting-night", (book) => {
@@ -135,21 +132,16 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForFunction((still) => document.querySelector("#hero-particles").toDataURL() !== still, {}, pausedFrame);
   await setMotion("reduce");
   await page.waitForSelector("#hero-motion[hidden]");
-  await follow("[data-wb-report]", "/projects/api-auto-test/?case=schema#release-gate");
-  assert.deepEqual(await openCases(), ["schema"]);
+  await follow("[data-wb-report]", "/blog/ci-quality-gate-as-a-product/#gate-fixture");
   await load("/en/#release-demo");
   await assertNoHorizontalOverflow();
   await page.waitForSelector("[data-wb-fault]:enabled");
   await page.select("[data-wb-fault]", "latency");
   assert.match(await page.$eval("[data-workbench] [role=status]", (status) => status.textContent), /276 ms/);
-  await follow("[data-wb-report]", "/en/projects/api-auto-test/?case=latency#release-gate");
-  assert.deepEqual(await openCases(), ["latency"]);
-  await switchLanguage("/projects/api-auto-test/?case=latency#release-gate");
-  assert.deepEqual(await openCases(), ["latency"]);
+  await follow("[data-wb-report]", "/en/blog/ci-quality-gate-as-a-product/#gate-fixture");
   await load("/en/#release-demo");
   await page.select("[data-wb-fault]", "latency");
   await page.click("[data-wb-fix]");
-  assert.equal(await page.$eval("[data-wb-report]", (link) => link.search), "?case=latency");
   await page.click("[data-replay]");
   assert.equal(await page.$eval("[data-workbench]", (root) => root.dataset.phase), "passed");
   await page.waitForFunction(() => {
@@ -157,8 +149,7 @@ await withBrowserPreview(async (browser, origin) => {
     return plane.naturalWidth > 0 && getComputedStyle(plane).opacity === "1";
   });
   const experience = await page.$eval("a[href='/en/coordinates/beijing/avic-plaza/']", (link) => link.pathname);
-  await follow("[data-wb-report]", "/en/projects/api-auto-test/?case=healthy#release-gate");
-  assert.deepEqual(await openCases(), ["healthy"]);
+  await follow("[data-wb-report]", "/en/blog/ci-quality-gate-as-a-product/#gate-fixture");
   await load("/#release-demo");
   await page.focus("#gate-delay");
   // Use the native slider via keyboard to cross the 250 ms budget by one millisecond.
@@ -170,8 +161,7 @@ await withBrowserPreview(async (browser, origin) => {
   assert.equal(await gateState(), "passed");
   await page.keyboard.press("ArrowRight");
   assert.equal(await gateState(), "blocked");
-  await follow("[data-wb-report]", "/projects/api-auto-test/?case=latency&p99=251#release-gate");
-  assert.equal(await page.$eval("details[open] [data-p99]", (el) => el.textContent), "251 ms / 250 ms");
+  await follow("[data-wb-report]", "/blog/ci-quality-gate-as-a-product/#gate-fixture");
 
   for (const [path, height] of [
     ["/#stack", 790],
@@ -240,42 +230,17 @@ await withBrowserPreview(async (browser, origin) => {
   for (const category of ["fullstack", "quality", "all"]) {
     await page.click(`label:has(input[name="projects-filter"][value="${category}"])`);
     const visible = await page.$$eval(".more-projects article h3 a, .more-projects .case-link", (links) =>
-      links.filter((link) => link.offsetWidth).map((link) => link.pathname));
+      links.filter((link) => link.offsetWidth).map((link) => link.pathname + link.hash));
     assert.equal(new Set(visible).size, visible.length);
     assert.equal(visible.length, category === "all" ? 4 : 2);
-    if (category === "quality") assert.deepEqual(visible, ["/en/projects/api-auto-test/", "/en/projects/ai-eval-practice/"]);
+    if (category === "quality") assert.deepEqual(visible, ["/en/blog/ci-quality-gate-as-a-product/", "/en/blog/langfuse-rag-observability/#evaluation"]);
   }
-  await follow('.project-secondary .case-link[href="/en/projects/api-auto-test/"]', "/en/projects/api-auto-test/");
+  await follow('.project-secondary .case-link[href="/en/blog/ci-quality-gate-as-a-product/"]', "/en/blog/ci-quality-gate-as-a-product/");
 
   await page.setViewport({ width: 1280, height: 760 });
   await load("/en/#blog");
   await page.waitForSelector('#site-nav [aria-current="location"][href="/en/blog/"]');
   await follow('#site-nav [aria-current="location"]', "/en/blog/");
-  await page.setViewport({ width: 390, height: 844 });
-
-  await load("/projects/mewcode/");
-  await assertNoHorizontalOverflow();
-  const model = await page.waitForSelector(".layers");
-  const bounds = await model.boundingBox();
-  const x = bounds.x + bounds.width / 2;
-  const y = bounds.y + bounds.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 60, y - 14, { steps: 6 });
-  await page.mouse.up();
-  const rotation = () => model.evaluate((el) => el.style.getPropertyValue("--spin"));
-  assert.ok(parseFloat(await rotation()) > 0);
-  assert.equal(await page.$eval(".layer[aria-pressed=true]", (tab) => tab.getAttribute("aria-controls")), "layer-1");
-  await page.click("#layer-1 button:last-child");
-  assert.match(await page.$eval("#agent-model [role=status]", (el) => el.textContent), /拦截/);
-  await page.click("#layer-1 button:first-child");
-  assert.match(await page.$eval("#agent-model [role=status]", (el) => el.textContent), /README/);
-  await page.click('[aria-controls="layer-2"]');
-  await page.waitForSelector("#layer-2", { visible: true });
-  await page.click("[data-reset]");
-  await page.waitForSelector("#layer-1", { visible: true });
-  assert.equal(await rotation(), "0deg");
-
   await page.setViewport({ width: 1366, height: 768 });
   await load("/coordinates/nanjing/");
   await page.waitForSelector(".coord-map-sequence", { hidden: true });
@@ -628,25 +593,6 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForFunction(() => document.querySelector(".code-block__copy").textContent === "Copy");
   await page.setViewport({ width: 390, height: 844 });
 
-  await load("/projects/ai-eval-practice/#evaluation");
-  await switchLanguage("/en/projects/ai-eval-practice/#evaluation");
-  await page.click("[data-eval-regressions]");
-  assert.equal(await page.$$eval("[data-eval-row]:not([hidden])", (rows) => rows.length), 1);
-  await assertNoHorizontalOverflow();
-
-  await load("/quality/");
-  await switchLanguage("/en/quality/");
-  await page.waitForSelector("#quality-report:not([hidden])");
-  const rows = await page.$$eval("#quality-report tbody tr", (rows) => rows.map((row) => [
-    row.querySelector("a")?.getAttribute("href"), ...Array.from(row.cells, (cell) => cell.textContent),
-  ]));
-  assert.ok(rows.length > 0);
-  for (const [href, path, entry, initial] of rows) {
-    assert.equal(href, path);
-    assert.match(entry, /^\d+\.\d{2} \/ \d+ KiB$/);
-    assert.match(initial, /^(?:\d+\.\d{2}|—) \/ \d+ KiB$/);
-  }
-
   await load("/en/coordinates/film/?t=24");
   assert.equal(await page.$eval('[data-film-chapter][aria-current="location"]', (link) => link.dataset.filmTime), "24");
   assert.ok(await page.$('a[href="/en/coordinates/beijing/"]'));
@@ -671,5 +617,5 @@ await withBrowserPreview(async (browser, origin) => {
   assert.equal(page.url(), origin + "/coordinates/film/");
   await assertNoHorizontalOverflow();
 
-  console.log("Browser flows passed: interactive gate, Agent layers, book, release, landmark, zoom, postcard export, blog filters, article navigation, clipboard recovery, evaluation, build report and film sharing.");
+  console.log("Browser flows passed: interactive gate, Agent layers, book, release, landmark, zoom, postcard export, blog filters, article navigation, clipboard recovery, film sharing.");
 });

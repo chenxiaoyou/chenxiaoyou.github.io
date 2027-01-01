@@ -44,8 +44,6 @@ const distBlog = readRequired("dist/blog/index.html");
 const distBlogEn = readRequired("dist/en/blog/index.html");
 const distPost = readRequired("dist/blog/coding-agent-architecture/index.html");
 const distPostEn = readRequired("dist/en/blog/coding-agent-architecture/index.html");
-const distProject = readRequired("dist/projects/mewcode/index.html");
-const distProjectEn = readRequired("dist/en/projects/mewcode/index.html");
 const distTagAstro = readRequired("dist/blog/tag/astro/index.html");
 const distTagClsEn = readRequired("dist/en/blog/tag/cls/index.html");
 const distTagCls = readRequired("dist/blog/tag/cls/index.html");
@@ -227,9 +225,8 @@ expect(speculation.prefetch?.[0]?.where?.and?.some((rule) => rule.not?.selector_
 expect(distHome.includes('rel="preload"') && distHome.includes("inter-latin-wght-normal"), "homepage should preload Inter Latin woff2");
 expect(distHome.includes('property="og:image:alt"') && distHome.includes('name="twitter:image:alt"'), "homepage should emit og:image:alt and twitter:image:alt");
 expect((distHome.match(/<link rel="stylesheet"/g) || []).length === 1, "homepage should emit only 1 external stylesheet");
-expect(distHome.includes("/projects/mewcode/"), "homepage should link project case studies");
-expect(distHome.includes("发布演示") && distHome.includes('href="/blog/ci-quality-gate-as-a-product/"'), "release demo should link to the gate design");
-expect(distHomeEn.includes("Release demo") && distHomeEn.includes('href="/en/blog/ci-quality-gate-as-a-product/"'), "English release demo should link to localized gate design");
+expect(distHome.includes("发布演示") && distHome.includes('href="/blog/ci-quality-gate-as-a-product/#gate-fixture"'), "release demo should link to the gate design");
+expect(distHomeEn.includes("Release demo") && distHomeEn.includes('href="/en/blog/ci-quality-gate-as-a-product/#gate-fixture"'), "English release demo should link to localized gate design");
 expect(distHome.includes("data-stage-status-1") && distHome.includes("data-blueprint-note"), "homepage workbench and project blueprints should render interactive readouts");
 expect(distHome.includes('id="lang-banner"') && distHome.includes("themeMode"), "homepage should include language suggestion banner and theme mode tracking");
 expect(distHome.includes("data-nav-section") && distHome.includes("data-copy-email"), "homepage should wire navbar scroll-spy and email click-to-copy");
@@ -238,9 +235,7 @@ for (const home of [distHome, distHomeEn]) {
 }
 expect(distHome.includes("logo-bupt.webp") && distHome.includes("logo-njupt.webp"), "homepage experience logos should serve WebP");
 
-// Project case studies and topic archives
-expect(distProject.includes("mewcode") && distProject.includes("coding-agent-architecture") && distProject.includes('"@type":"SoftwareSourceCode"'), "/projects/mewcode/ should render case study and SoftwareSourceCode JSON-LD");
-expect(distProjectEn.includes("Case Study") || distProjectEn.includes("Bounded loops"), "/en/projects/mewcode/ should render English case study");
+// Topic archives
 expect(distTagCls.includes("#CLS") && distTagCls.includes('content="noindex, follow"'), "single-post tag page should emit noindex");
 expect(distTagClsEn.includes("#CLS") && distTagClsEn.includes('content="noindex, follow"'), "EN single-post tag page should emit noindex");
 expect(distTagAstro.includes("#Astro") && distSitemap.includes("/blog/tag/astro/"), "shared topic should be discoverable");
@@ -264,12 +259,17 @@ expect(distPost.includes("article-breadcrumb"), "blog post should render visible
 expect(distPost.includes('property="og:type" content="article"'), "blog post should set og:type=article");
 expect(distPost.includes('"@type":"BlogPosting"') && distPost.includes('"@type":"BreadcrumbList"') && distPost.includes('"timeRequired"') && distPost.includes('"wordCount"'), "blog post should emit enriched BlogPosting and BreadcrumbList JSON-LD");
 expect(distPostEn.includes('"inLanguage":"en"') && distPostEn.includes("Bounded State Machine") && !distPostEn.includes("written in Chinese"), "EN blog post should render native English article content");
-expect(dist404.includes("404") && dist404.includes("noindex") && dist404.includes("/blog/coding-agent-architecture/") && dist404.includes("/projects/mewcode/"), "404.html should render recommendations with noindex");
+expect(dist404.includes("404") && dist404.includes("noindex") && dist404.includes("/blog/coding-agent-architecture/") && dist404.includes("/#projects"), "404.html should render recommendations with noindex");
 
 // robots.txt, sitemap, llms.txt, llms-full.txt, security.txt, IndexNow key
 expect(distRobots.includes("Sitemap: https://www.chenxiaoyou.com/sitemap-index.xml"), "robots.txt should point to sitemap-index.xml");
 expect(distSitemap.includes("https://www.chenxiaoyou.com/en/") && distSitemap.includes("<lastmod>"), "sitemap should include /en/ URLs and lastmod");
-expect(distSitemap.includes("/projects/mewcode/"), "sitemap should include project pages");
+for (const path of ["/projects/", "/en/projects/", "/quality/", "/en/quality/"]) {
+  expect(!existsSync("dist" + path), `removed route should be absent: ${path}`);
+  for (const index of [distSitemap, distLlms, distLlmsFull]) {
+    expect(!index.includes(path), `removed route in site index: ${path}`);
+  }
+}
 expect(distSitemap.includes('hreflang="x-default"'), "sitemap should include hreflang x-default alternates");
 expect(!distSitemap.includes("/archive/"), "sitemap should exclude /archive/");
 expect(distLlms.includes("# Chen Xiaoyou") && distLlms.includes("/llms-full.txt"), "llms.txt should link llms-full.txt");
@@ -301,8 +301,8 @@ for (const slug of zhSlugs) {
 }
 expect(distPost.includes('class="heading-anchor"') && distPostEn.includes('class="heading-anchor"'), "translated posts should render static section links");
 expect(distPost.includes("data-alternate-sections=") && distPostEn.includes("data-alternate-sections="), "translated posts should carry reciprocal heading mappings");
-expect(distPost.includes('id="related-projects-heading"') && distPost.includes('href="/projects/mewcode/"'), "blog post should link to its related project");
-expect(distPostEn.includes('id="related-projects-heading"') && distPostEn.includes('href="/en/projects/mewcode/"'), "English blog post should link to its localized related project");
+expect(distPost.includes('id="related-projects-heading"') && distPost.includes('href="/#projects"'), "blog post should link to its related project");
+expect(distPostEn.includes('id="related-projects-heading"') && distPostEn.includes('href="/en/#projects"'), "English blog post should link to its localized related project");
 
 // Preserved /coordinates/ verification
 for (const html of [distCoordinates, distCoordinatesEn]) {
@@ -353,7 +353,6 @@ for (const path of ["/uses/", "/en/uses/", "/lab/", "/en/lab/"]) {
   expect(redirect.includes('content="noindex"') && redirect.includes('src="/legacy-redirect.js"'), `${path} should serve a noindex redirect`);
   expect(!sitemapEntryFor(path) && !distLlms.includes(path) && !distLlmsFull.includes(path), `${path} should be absent from site indexes`);
 }
-expect(!lastmodFor("/quality/") && !lastmodFor("/en/quality/"), "pages without a known update date should omit lastmod");
 const articleLastmods = zhSlugs.map((slug) => {
   const date = lastmodFor(`/blog/${slug}/`);
   expect(date && date === lastmodFor(`/en/blog/${slug}/`), `${slug} should share its article update date across languages`);

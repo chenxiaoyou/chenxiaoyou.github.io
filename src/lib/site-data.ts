@@ -37,6 +37,7 @@ export type ProjectItem = {
   outcomesZh: readonly string[];
   outcomesEn: readonly string[];
   relatedBlogSlugs: readonly string[];
+  articlePath: string;
   stack: readonly { label: string; icon?: string }[];
   href: string | null;
 };
@@ -106,6 +107,7 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Documented the core trade-offs across agent loops, permission boundaries, and sub-agent isolation.",
     ],
     relatedBlogSlugs: ["coding-agent-architecture", "agent-tool-approval"],
+    articlePath: "/blog/coding-agent-architecture/",
     stack: [
       { label: "TypeScript", icon: "/assets/icons/typescript.svg" },
       { label: "Agent Loop" },
@@ -161,6 +163,7 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Distilled the practices into an engineering note on treating CI quality gates as an internal product.",
     ],
     relatedBlogSlugs: ["ci-quality-gate-as-a-product"],
+    articlePath: "/blog/ci-quality-gate-as-a-product/",
     stack: [
       { label: "Python", icon: "/assets/icons/python.svg" },
       { label: "Jenkins", icon: "/assets/icons/jenkins.svg" },
@@ -216,6 +219,7 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Captured the instrumentation workflow in a dedicated article on RAG observability with Langfuse.",
     ],
     relatedBlogSlugs: ["langfuse-rag-observability"],
+    articlePath: "/blog/langfuse-rag-observability/",
     stack: [
       { label: "Langfuse", icon: "/assets/icons/langfuse.svg" },
       { label: "Python", icon: "/assets/icons/python.svg" },
@@ -272,6 +276,7 @@ export const PROJECTS: readonly ProjectItem[] = [
       "Designed to pair with mewhelp tracing so production edge cases feed straight back into eval sets.",
     ],
     relatedBlogSlugs: ["langfuse-rag-observability", "ci-quality-gate-as-a-product", "agent-tool-approval"],
+    articlePath: "/blog/langfuse-rag-observability/#evaluation",
     stack: [
       { label: "Python", icon: "/assets/icons/python.svg" },
       { label: "LLM-as-judge" },

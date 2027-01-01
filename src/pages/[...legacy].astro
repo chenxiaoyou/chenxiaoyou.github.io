@@ -31,8 +31,8 @@ const title = lab
   </head>
   <body>
     <a id="fallback" href={fallback}>{title}</a>
-    {lab && PROJECTS.filter((project) => project.experiment).map(({ slug, experiment, name, nameEn }) => (
-      <a id={experiment} href={localizePath(`/projects/${slug}/#${experiment}`, lang)}>
+    {lab && PROJECTS.filter((project) => project.experiment).map(({ articlePath, experiment, name, nameEn }) => (
+      <a id={experiment} href={localizePath(articlePath, lang)}>
         {lang === "en" ? nameEn ?? name : name}
       </a>
     ))}
@@ -40,7 +40,7 @@ const title = lab
       {lang === "zh" ? "站点架构笔记" : "Site architecture notes"}
     </a>}
     {lab && <a id="year-2026" href={localizePath("/#cases-heading", lang)}>
-      {lang === "zh" ? "案例与实验" : "Case studies & experiments"}
+      {lang === "zh" ? "技术案例" : "Technical case studies"}
     </a>}
   </body>
 </html>

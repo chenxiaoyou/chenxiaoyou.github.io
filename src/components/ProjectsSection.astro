@@ -28,10 +28,10 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
   aria-labelledby="projects-heading"
 >
   <div class="home-featured">
-    <AgentLayers lang={lang} nodes={primary.nodes} notes={primary.nodeNotes} home>
+    <AgentLayers lang={lang} nodes={primary.nodes} notes={primary.nodeNotes}>
       <div class="project-intro">
         <h2 id="projects-heading">{t.projectsHeading}</h2>
-        <h3 id="mewcode-title"><a href={localizePath(`/projects/${primary.slug}/`, lang)}>{primary.name}</a></h3>
+        <h3 id="mewcode-title"><a href={localizePath(primary.articlePath, lang)}>{primary.name}</a></h3>
         <p>{primary.role}</p>
         <a href={localizePath("/blog/agent-tool-approval/", lang)}>
           {lang === "zh" ? "阅读源码拆解" : "Read the code walkthrough"}
@@ -41,7 +41,7 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
     </AgentLayers>
     <div class="project-shortcuts">
       {secondaryProjects.slice(0, 2).map((project) => (
-        <a href={localizePath(`/projects/${project.slug}/`, lang)}>
+        <a href={localizePath(project.articlePath, lang)}>
           {project.name}
           <ArrowUpRight width="16" height="16" aria-hidden="true" />
         </a>
@@ -87,7 +87,7 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
               <div class="flex flex-wrap items-baseline justify-between gap-x-3">
                 <h3 class="section-heading">
                   <a
-                    href={localizePath(`/projects/${project.slug}/`, lang)}
+                    href={localizePath(project.articlePath, lang)}
                     class="no-underline hover:underline text-ink"
                     style={item === FEATURED_PROJECTS.fullstack ? `view-transition-name: project-${project.slug}` : undefined}
                   >
@@ -121,10 +121,10 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
                     </span>
                 )}
                 <a
-                  href={localizePath(`/projects/${project.slug}/`, lang)}
+                  href={localizePath(project.articlePath, lang)}
                   class="inline-flex items-center gap-1 min-h-8 text-meta font-medium no-underline hover:underline underline-offset-4 text-accent"
                 >
-                  <span>{t.projectCaseStudyCta}</span>
+                  <span>{t.projectArticleCta}</span>
                   <ArrowRight width="15" height="15" aria-hidden="true" />
                 </a>
                 {project.href ? (
@@ -261,11 +261,11 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
             <ProjectStack stack={project.stack} />
           </div>
           <a
-            href={localizePath(`/projects/${project.slug}/`, lang)}
-            aria-label={`${project.name} · ${t.projectCaseStudyCta}`}
+            href={localizePath(project.articlePath, lang)}
+            aria-label={`${project.name} · ${t.projectArticleCta}`}
             class="case-link group inline-flex items-center justify-between gap-1 text-meta font-medium text-accent no-underline after:absolute after:inset-0 after:rounded-[var(--radius-lg)]"
           >
-            <span>{t.projectCaseStudyCta}</span>
+            <span>{t.projectArticleCta}</span>
             <ArrowRight class="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-focus-visible:translate-x-0.5" width="16" height="16" aria-hidden="true" />
           </a>
         </article>

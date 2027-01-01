@@ -61,21 +61,6 @@ export async function getBlogPostPaths() {
   }));
 }
 
-export async function getProjectPaths() {
-  const allPosts = await getPosts();
-  return PROJECTS.map((project, index) => ({
-    params: { slug: project.slug },
-    props: {
-      project,
-      relatedPosts: project.relatedBlogSlugs
-        .map((id) => allPosts.find((p) => p.id === id))
-        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
-      prevProject: index > 0 ? PROJECTS[index - 1] : null,
-      nextProject: index < PROJECTS.length - 1 ? PROJECTS[index + 1] : null,
-    },
-  }));
-}
-
 export async function getBlogTagPaths() {
   const groups = collectTagGroups(await getPosts());
   return groups.map((group) => ({

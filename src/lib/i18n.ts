@@ -43,7 +43,7 @@ export const translations = {
     wbStage2Title: "CI 门禁",
     wbStage3Title: "发布",
     wbStage3Status: "发布已阻断，等待修复",
-    wbDesign: "查看门禁报告",
+    wbDesign: "查看门禁设计",
 
     // About
     aboutHeading: "关于我",
@@ -62,7 +62,7 @@ export const translations = {
     projectStagePrefix: "阶段",
     projectRepoCta: "查看 GitHub 仓库",
     projectUpdatedLabel: "更新于",
-    projectCaseStudyCta: "查看案例详情",
+    projectArticleCta: "阅读相关文章",
     projectBackHome: "返回项目列表",
     projectProblemHeading: "背景与问题",
     projectArchitectureHeading: "架构与阶段拆解",
@@ -281,7 +281,7 @@ export const translations = {
     wbStage2Title: "CI gate",
     wbStage3Title: "Release",
     wbStage3Status: "Blocked pending fix",
-    wbDesign: "Gate report",
+    wbDesign: "Gate design",
 
     // About
     aboutHeading: "About",
@@ -300,7 +300,7 @@ export const translations = {
     projectStagePrefix: "Stage",
     projectRepoCta: "View on GitHub",
     projectUpdatedLabel: "Updated",
-    projectCaseStudyCta: "Case study",
+    projectArticleCta: "Related article",
     projectBackHome: "Back to projects",
     projectProblemHeading: "Context & problem",
     projectArchitectureHeading: "Architecture & stages",

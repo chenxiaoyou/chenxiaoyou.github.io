@@ -20,9 +20,9 @@ const tools = TECH_STACK.flatMap(group => group.items);
 const groupIcons = { frontend: Layout, backend: Server, "ai-quality": Cpu };
 const groups = TECH_STACK.map((group) => ({ ...group, Icon: groupIcons[group.key] }));
 const examples = new Map([
-  ["TypeScript", ["/projects/mewcode/", "/blog/coding-agent-architecture/"]],
-  ["Python", ["/projects/api-auto-test/", "/blog/ci-quality-gate-as-a-product/"]],
-  ["Langfuse & RAG", ["/projects/mewhelp/", "/blog/langfuse-rag-observability/"]],
+  ["TypeScript", ["/#projects", "/blog/coding-agent-architecture/"]],
+  ["Python", ["/#projects", "/blog/ci-quality-gate-as-a-product/"]],
+  ["Langfuse & RAG", ["/#projects", "/blog/langfuse-rag-observability/"]],
 ]);
 ---
 

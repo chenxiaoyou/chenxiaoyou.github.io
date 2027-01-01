@@ -78,8 +78,8 @@ const featuredProjects = PROJECTS.slice(0, 3);
           {featuredProjects.map((project) => (
             <li>
               <a
-                href={`/projects/${project.slug}/`}
-                data-en-href={`/en/projects/${project.slug}/`}
+                href="/#projects"
+                data-en-href="/en/#projects"
                 data-en-text={`${project.nameEn ?? project.name} · ${project.roleEn}`}
                 class="block text-body font-medium text-ink no-underline hover:underline"
               >

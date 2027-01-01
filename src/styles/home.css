@@ -136,6 +136,78 @@
   background-color: color-mix(in srgb, var(--surface) 48%, transparent);
 }
 .home-featured { padding: 0 clamp(16px, 3.5cqi, 46px); }
+#agent-model {
+  display: grid;
+  align-items: center;
+  .model, .detail { min-width: 0; }
+  .layers {
+    position: relative;
+    user-select: none;
+    touch-action: pan-y;
+    perspective: 1000px;
+    cursor: grab;
+  }
+  .layer {
+    position: absolute;
+    z-index: calc(4 - var(--index));
+    top: calc(4% + var(--index) * 23%);
+    width: 100%;
+    height: 23%;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    cursor: inherit;
+    font-weight: 550;
+    font-size: clamp(13px,1.18vw,17px);
+  }
+
+  .layer[aria-pressed=true], .layer:hover { color: var(--accent); }
+  .layer[aria-pressed=true] { z-index: 5; }
+
+  .wafer {
+    position: absolute;
+    inset-inline-end: 2.5%;
+    width: var(--wafer-width, 95%);
+    aspect-ratio: 2.34;
+    color: #175384;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    transform: rotateY(var(--spin, 0deg)) rotateX(var(--tilt, 0deg));
+  }
+  .wafer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("../assets/home/wafer-day.webp") center / 100% 100% no-repeat;
+    filter: drop-shadow(0 7px 6px #12254e25);
+  }
+  .wafer svg { position: relative; width: 19%; height: auto; margin-bottom: 2%; }
+  [data-theme="dark"] & .wafer { color: #d1efff; }
+  [data-theme="dark"] & .wafer::before { background-image: url("../assets/home/wafer-night.webp"); }
+  .layer[aria-pressed=true] .wafer svg { color: #813500; stroke-width: 2.4; }
+  [data-theme="dark"] & .layer[aria-pressed=true] .wafer svg { color: white; }
+  .layer[aria-pressed=true] .wafer::before {
+    filter: brightness(.79) sepia(1) saturate(3.9) hue-rotate(331deg) drop-shadow(0 9px 9px #ff9b3466);
+  }
+  [data-theme="dark"] & .layer[aria-pressed=true] .wafer::before {
+    filter: sepia(1) saturate(4) brightness(1.7) hue-rotate(332deg) drop-shadow(0 9px 9px #ffa73566);
+  }
+  .layer:is(:focus-visible,:hover) .wafer { translate: 0 -5%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .wafer { transition: translate .2s ease-out; }
+  }
+
+  [data-reset] { cursor: pointer; }
+  code { display: block; font-family: var(--font-mono); font-weight: 550; margin-top: 6px; }
+  .layer-detail p { margin-block: 14px; }
+  .layer-detail button { cursor: pointer; min-height: 44px; }
+  .layer-detail .deny { border: 1px solid var(--border-strong); border-radius: 8px; padding-inline: 18px; }
+  [role=status]:not(:empty) { margin-top: 12px; color: var(--accent-hover); }
+  @media (max-width: 760px) {
+    .model { width: min(100%,420px); margin: auto; }
+  }
+}
 #projects #agent-model {
   margin: 0;
   grid-template-columns: 31% 25% 1fr;
@@ -146,7 +218,6 @@
 .project-intro h3 { margin-top: 3cqi; font-size: clamp(1.5rem, 3.45cqi, 2.7rem); font-weight: 750; }
 .project-intro p { margin: .25em 0 1.4em; text-wrap: balance; }
 .project-intro p, .project-intro > a { font-size: clamp(.86rem, 1.56cqi, 1.1rem); }
-#projects .layer::after { display: none; }
 #projects .layers { aspect-ratio: .82; --wafer-width: 95%; }
 #projects [data-reset] { padding: 8px; }
 #projects .model .text-meta { font-size: .75rem; gap: 2px; }
@@ -195,8 +266,7 @@
   .project-intro p { margin-bottom: 0; word-break: keep-all; }
   #projects .model { width: min(100%, 150px); }
   #projects .model .text-meta span { display: none; }
-  #projects .layer::after { display: none; }
-#projects .layers { width: 100%; min-height: 166px; }
+  #projects .layers { width: 100%; min-height: 166px; }
   #projects .layer { height: 25%; top: calc(var(--index)*25%); }
   #projects .detail { grid-column: 1/-1; padding: 16px 0 0; border: 0; border-top: 1px solid var(--border); }
   #projects .request { margin-block: .5em; }

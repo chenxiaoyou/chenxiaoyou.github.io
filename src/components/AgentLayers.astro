@@ -4,16 +4,14 @@ import Shield from "feather-icons/dist/icons/shield.svg";
 import Settings from "feather-icons/dist/icons/settings.svg";
 import Code from "feather-icons/dist/icons/code.svg";
 import Rotate from "feather-icons/dist/icons/rotate-ccw.svg";
-import { localizePath } from "@/lib/routes";
 import type { Lang } from "@/lib/i18n";
 
 interface Props {
   lang: Lang;
   nodes: readonly string[];
   notes: readonly string[];
-  home?: boolean;
 }
-const { lang, nodes, notes, home = false } = Astro.props;
+const { lang, nodes, notes } = Astro.props;
 const zh = lang === "zh";
 const actions = zh ? ["请求写入", "仅允许这次", "压缩上下文", "分派校验"] : ["Request write", "Allow once", "Compact history", "Delegate check"];
 const results = zh ? [
@@ -31,19 +29,15 @@ const icons = [Terminal, Shield, Settings, Code];
 const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegate("verify")'];
 ---
 
-<section id="agent-model" class:list={{ expanded: !home }} aria-labelledby={home ? "mewcode-title" : "model-title"}>
+<section id="agent-model" aria-labelledby="mewcode-title">
   <slot />
-  {!home && <>
-    <h2 id="model-title" class="section-heading">{zh ? "拆开一个 Agent" : "Inside an Agent"}</h2>
-    <p class="text-ink-muted">{zh ? "跟着一次工具调用，看看权限检查在哪一步生效。" : "Trace a tool call to see when approval happens."}</p>
-  </>}
   <div class="model">
     <div class="layers">
       {nodes.map((node, i) => {
         const Icon = icons[i];
         return (
           <button class="layer" style={`--index:${nodes.length - 1 - i}`} type="button" aria-pressed={i === 1} aria-controls={`layer-${i}`} title={node}>
-            <span class={home ? "sr-only" : "layer-name"}>{node}</span>
+            <span class="sr-only">{node}</span>
             <span class="wafer" aria-hidden="true"><Icon /></span>
           </button>
         );
@@ -58,7 +52,6 @@ const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegat
     {nodes.map((node, i) => (
       <div class="layer-detail" id={`layer-${i}`} hidden={i !== 1}>
         <h3>{node}</h3>
-        {!home && i === 1 && <p class="text-sm text-ink-muted">{notes[i]}</p>}
         <div class="request">
           <span class="text-meta text-ink-muted">{zh ? "模拟请求" : "Simulated request"}</span>
           <code>{i === 1 ? <>writeFile(<span>"README.md"</span>)</> : calls[i]}</code>
@@ -71,131 +64,8 @@ const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegat
       </div>
     ))}
     <p class="text-meta font-medium" role="status"></p>
-    {!home && <a class="inline-block text-accent mt-3" href={localizePath("/blog/agent-tool-approval/", lang)}>{zh ? "阅读源码拆解" : "Read the code walkthrough"} ↗</a>}
   </div>
 </section>
-
-<style>
-  #agent-model {
-    display: grid;
-    align-items: center;
-  }
-  #agent-model.expanded {
-    grid-template-columns: 53% 43%;
-    gap: 12px 4%;
-    padding: clamp(16px,3vw,38px);
-    border-radius: 18px;
-    border: 1px solid var(--border-strong);
-  }
-  .model { min-width: 0; --wafer-width: 54%; }
-  .detail { min-width: 0; }
-  #agent-model > :is(h2,p) { grid-column: 1 / -1; }
-
-  :global([data-theme="dark"]) .expanded .layer-detail .btn-primary { background: #ffbe64; color: #2e1506; }
-  @media (min-width: 761px) {
-    #agent-model.expanded .detail { border-left: 1px solid var(--border-strong); padding-left: min(3vw,38px); }
-  }
-
-  .layers {
-    position: relative;
-    aspect-ratio: 1.32;
-    user-select: none;
-    touch-action: pan-y;
-    perspective: 1000px;
-    cursor: grab;
-  }
-  .layer {
-    position: absolute;
-    z-index: calc(4 - var(--index));
-    top: calc(4% + var(--index) * 23%);
-    width: 100%;
-    height: 23%;
-    display: flex;
-    align-items: center;
-    text-align: left;
-    cursor: inherit;
-    font-weight: 550;
-    font-size: clamp(13px,1.18vw,17px);
-  }
-
-  .layer .layer-name { width: 32%; pointer-events: none; overflow-wrap: anywhere; }
-  .layer[aria-pressed=true], .layer:hover { color: var(--accent); }
-  .layer[aria-pressed=true] .layer-name { font-weight: 700; }
-  .layer::after {
-    content: "";
-    width: 12%;
-    position: absolute;
-    left: 32%;
-    border-top: 1px solid;
-    pointer-events: none;
-  }
-  .layer[aria-pressed=true] { z-index: 5; }
-
-  .wafer {
-    position: absolute;
-    inset-inline-end: 2.5%;
-    width: var(--wafer-width, 95%);
-    aspect-ratio: 2.34;
-    color: #175384;
-    display: grid;
-    place-items: center;
-    pointer-events: none;
-    transform: rotateY(var(--spin, 0deg)) rotateX(var(--tilt, 0deg));
-  }
-  .wafer::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: url("../assets/home/wafer-day.webp") center / 100% 100% no-repeat;
-    filter: drop-shadow(0 7px 6px #12254e25);
-  }
-  .wafer :global(svg) { position: relative; width: 19%; height: auto; margin-bottom: 2%; }
-  :global([data-theme="dark"]) .wafer { color: #d1efff; }
-  :global([data-theme="dark"]) .wafer::before { background-image: url("../assets/home/wafer-night.webp"); }
-  .layer[aria-pressed=true] .wafer :global(svg) { color: #813500; stroke-width: 2.4; }
-  :global([data-theme="dark"]) .layer[aria-pressed=true] .wafer :global(svg) { color: white; }
-  .layer[aria-pressed=true] .wafer::before {
-    filter: brightness(.79) sepia(1) saturate(3.9) hue-rotate(331deg) drop-shadow(0 9px 9px #ff9b3466);
-  }
-  :global([data-theme="dark"]) .layer[aria-pressed=true] .wafer::before {
-    filter: sepia(1) saturate(4) brightness(1.7) hue-rotate(332deg) drop-shadow(0 9px 9px #ffa73566);
-  }
-  .layer:is(:focus-visible,:hover) .wafer { translate: 0 -5%; }
-  @media (prefers-reduced-motion: no-preference) {
-    .wafer { transition: translate .2s ease-out; }
-  }
-
-  [data-reset] { padding: 12px; cursor: pointer; }
-  .expanded .layer-detail { margin-top: 12px; }
-  h3 { font-size: 1.25rem; font-weight: 600; }
-
-  .request { margin-block: 16px; }
-  code {
-    display: block;
-    font: 550 clamp(14px,1.5vw,20px) var(--font-mono);
-    margin-top: 6px;
-    padding: .65em;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    overflow-wrap: anywhere;
-    color: #106657;
-  }
-  :global([data-theme="dark"]) code { color: #8fe8db; }
-  code span { color: var(--accent); }
-  .layer-detail p { margin-block: 14px; }
-  .layer-detail button { cursor: pointer; min-height: 44px; }
-  .expanded .layer-detail button { flex: auto; }
-  .layer-detail .deny { border: 1px solid var(--border-strong); border-radius: 8px; padding-inline: 18px; }
-  [role=status]:not(:empty) { margin-top: 12px; color: var(--accent-hover); }
-  @media (max-width: 760px) {
-    #agent-model.expanded { grid-template-columns: minmax(0,1fr); gap: 12px; }
-    .model { width: min(100%,420px); margin: auto; }
-    .layer-name { font-size: 13px; }
-    .layer::after { width: 10%; left: 30%; }
-    .layer-name:lang(en) { font-size: 12px; }
-    .expanded .layer-detail { border-top: 1px solid var(--border); padding-top: 12px; }
-  }
-</style>
 
 <script>
   const model = document.querySelector<HTMLElement>("#agent-model")!;

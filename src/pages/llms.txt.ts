@@ -29,7 +29,6 @@ export const GET: APIRoute = async () => {
     `- [Homepage (EN)](${SITE_META.siteUrl}/en/): English edition of the personal homepage.`,
     `- [Blog (ZH)](${SITE_META.siteUrl}/blog/): Technical articles on full-stack engineering, AI agents, and quality systems.`,
     `- [Blog (EN)](${SITE_META.siteUrl}/en/blog/): Native English editions of the technical articles.`,
-    `- [Site quality report](${SITE_META.siteUrl}/en/quality/): JavaScript budgets and build measurements.`,
     `- [The Coordinates of Life (ZH)](${SITE_META.siteUrl}/coordinates/): Interactive map and four-season painted landmarks across Yangzhou, Nanjing, Beijing, and Suzhou.`,
     `- [The Coordinates of Life (EN)](${SITE_META.siteUrl}/en/coordinates/): English edition of the interactive four-city map.`,
     `- [人生的坐标 · 我们过得很好 (ZH)](${SITE_META.siteUrl}${COORDINATES_FILM.path}): The one-minute film, with chapter and viewing notes in Chinese.`,
@@ -50,10 +49,10 @@ export const GET: APIRoute = async () => {
   lines.push("", "## Selected Projects", "");
 
   for (const p of PROJECTS) {
-    const caseStudyUrl = `${SITE_META.siteUrl}/en/projects/${p.slug}/`;
+    const articleUrl = `${SITE_META.siteUrl}/en${p.articlePath}`;
     const repoPart = p.href ? ` (Repo: ${p.href})` : "";
     const stack = p.stack.map((s) => s.label).join(", ");
-    lines.push(`- [${p.nameEn ?? p.name}](${caseStudyUrl}) (${p.roleEn}): ${p.summaryEn} Stack: ${stack}.${repoPart}`);
+    lines.push(`- [${p.nameEn ?? p.name}](${articleUrl}) (${p.roleEn}): ${p.summaryEn} Stack: ${stack}.${repoPart}`);
   }
 
   lines.push("", "## Tech Stack", "");

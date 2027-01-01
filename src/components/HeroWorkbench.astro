@@ -89,7 +89,7 @@ const stageIcons = [FileText, GitBranch, Send];
   </div>
   <footer>
     <span role="status" class="font-mono-code">{zh ? "订单响应缺少 currency 字段" : "Order response is missing currency"}</span>
-    <a data-wb-report href={localizePath("/projects/api-auto-test/?case=schema#release-gate", lang)}>
+    <a data-wb-report href={localizePath("/blog/ci-quality-gate-as-a-product/#gate-fixture", lang)}>
       {t.wbDesign} <Arrow width="1.1em" height="1.1em" aria-hidden="true" />
     </a>
   </footer>
@@ -111,7 +111,6 @@ const stageIcons = [FileText, GitBranch, Send];
     const fault = root.querySelector<HTMLSelectElement>("[data-wb-fault]")!;
     const fix = root.querySelector<HTMLButtonElement>("[data-wb-fix]")!;
     const run = root.querySelector<HTMLButtonElement>("[data-replay]")!;
-    const report = root.querySelector<HTMLAnchorElement>("[data-wb-report]")!;
     const status = root.querySelector<HTMLElement>('[role="status"]')!;
     const slider = root.querySelector<HTMLInputElement>("#gate-delay")!;
     const reading = root.querySelector<HTMLElement>("[data-ms]")!;
@@ -145,11 +144,6 @@ const stageIcons = [FileText, GitBranch, Send];
       result = checkRelease({ ...fixture, p99 });
       if (result === "schema") impact.textContent = missing;
       if (result === "latency") impact.textContent = root.dataset.latency + " " + (p99 - releaseLimitMs) + " ms";
-      const query = new URLSearchParams({ case: result === "pass" ? "healthy" : result });
-      if (result !== "schema" && p99 !== releaseFixtures.latency.p99 && p99 !== releaseFixtures.healthy.p99) {
-        query.set("p99", String(p99));
-      }
-      report.href = report.pathname + "?" + query + report.hash;
       root.dataset.phase = result === "pass" ? "passed" : "blocked";
       run.disabled = false;
       fix.disabled = result === "pass";

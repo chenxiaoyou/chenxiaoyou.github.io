@@ -27,8 +27,6 @@ export const GET: APIRoute = async () => {
     lines.push(
       `### ${p.nameEn ?? p.name} (${p.roleEn})`,
       "",
-      `- Case study (EN): ${SITE_META.siteUrl}/en/projects/${p.slug}/`,
-      `- Case study (ZH): ${SITE_META.siteUrl}/projects/${p.slug}/`,
       `- Status: ${p.statusEn}`,
       ...(p.href ? [`- Repository: ${p.href}`] : []),
       `- Stack: ${p.stack.map((s) => s.label).join(", ")}`,

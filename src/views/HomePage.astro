@@ -31,26 +31,26 @@ const highlights = [
   {
     icon: Terminal,
     title: FEATURED_PROJECTS.fullstack.name,
-    href: `/projects/${FEATURED_PROJECTS.fullstack.slug}/`,
+    href: "/blog/agent-tool-approval/",
     question: zh ? "Agent 改文件前，何时需要授权？" : "When does an agent need permission to edit a file?",
   },
   {
     icon: Shield,
     title: FEATURED_PROJECTS.quality.name,
-    href: `/projects/${FEATURED_PROJECTS.quality.slug}/`,
+    href: FEATURED_PROJECTS.quality.articlePath,
     question: zh ? "合并前只有 3 分钟，先跑哪些测试？" : "Which tests fit a 3-minute PR budget?",
   },
   {
     icon: Search,
     title: zh ? "RAG 召回" : "RAG retrieval",
-    href: "/projects/mewhelp/#rag",
-    question: zh ? "试用期是 14 天还是 30 天？" : "Does the trial last 14 or 30 days?",
+    href: "/blog/langfuse-rag-observability/",
+    question: zh ? "如何定位召回错误？" : "How do you diagnose a retrieval error?",
   },
   {
     icon: Activity,
-    title: zh ? "本站质量报告" : "Site quality report",
-    href: "/quality/",
-    question: zh ? "首页的 JS 体积在预算内吗？" : "Is the homepage within its JS budget?",
+    title: zh ? "本站性能优化" : "Site performance",
+    href: "/blog/astro-5-static-site-zero-cls/",
+    question: zh ? "如何测量首页的 JS 体积？" : "How do you measure homepage JS size?",
   },
 ];
 const experience = EXPERIENCE.map((item) => {
@@ -124,7 +124,7 @@ const jsonLd = {
       name: lang === "en" && p.nameEn ? p.nameEn : p.name,
       description: lang === "zh" ? p.summaryZh : p.summaryEn,
       ...(p.href ? { codeRepository: p.href, programmingLanguage: p.stack[0]?.label } : {}),
-      url: new URL(localizePath(`/projects/${p.slug}/`, lang), SITE_META.siteUrl).toString(),
+      url: new URL(localizePath(p.articlePath, lang), SITE_META.siteUrl).toString(),
       author: { "@id": `${SITE_META.siteUrl}/#person` },
     })),
   ],
@@ -181,7 +181,7 @@ const jsonLd = {
   </section>
 
   <nav class="home-cases site-container py-6 lg:py-8" aria-labelledby="cases-heading">
-    <h2 id="cases-heading" class="mb-2 section-heading">{zh ? "案例与实验" : "Case studies & experiments"}</h2>
+    <h2 id="cases-heading" class="mb-2 section-heading">{zh ? "技术案例" : "Technical case studies"}</h2>
     <div class:list={["grid sm:grid-cols-2 gap-x-4 border-b border-line", zh ? "md:grid-cols-4" : "lg:grid-cols-4"]}>
       {highlights.map(({ icon: Icon, title, href, question }) => (
         <a class="py-3 space-y-1 border-t border-line no-underline" href={localizePath(href, lang)}>
@@ -215,13 +215,13 @@ const jsonLd = {
       <p class="text-body text-ink-muted">{t.aboutFocusBody}</p>
       <ul class="flex flex-wrap gap-x-5 gap-y-2 text-accent font-medium">
         <li>
-          <a class="inline-flex items-center gap-1 hover:underline" href={localizePath("/projects/mewcode/#agent", lang)}>
-            {zh ? "Agent 执行回放" : "Agent trace replay"}
+          <a class="inline-flex items-center gap-1 hover:underline" href={localizePath("/blog/agent-tool-approval/", lang)}>
+            {zh ? "Agent 工具授权" : "Agent tool approval"}
             <ArrowUpRight width="16" height="16" aria-hidden="true" />
           </a>
         </li>
         <li>
-          <a class="inline-flex items-center gap-1 hover:underline" href={localizePath("/projects/ai-eval-practice/#evaluation", lang)}>
+          <a class="inline-flex items-center gap-1 hover:underline" href={localizePath("/blog/langfuse-rag-observability/#evaluation", lang)}>
             {zh ? "AI 评测对比" : "AI evaluation comparison"}
             <ArrowUpRight width="16" height="16" aria-hidden="true" />
           </a>
