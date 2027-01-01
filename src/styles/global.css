@@ -729,16 +729,6 @@ html:has(.site-nav.is-menu-open) {
   font-size: var(--text-sm);
 }
 
-body:has(.coordinates-page) .lang-banner {
-  position: fixed;
-  left: 50%;
-  bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 55;
-  margin: 0;
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.28);
-}
-
 .lang-banner[hidden] {
   display: none;
 }
