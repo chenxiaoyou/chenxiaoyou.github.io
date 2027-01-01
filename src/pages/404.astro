@@ -1,4 +1,6 @@
 ---
+import SiteNav from "@/components/SiteNav.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { PROJECTS } from "@/lib/site-data";
 import { translations } from "@/lib/i18n";
@@ -78,8 +80,8 @@ const featuredProjects = PROJECTS.slice(0, 3);
           {featuredProjects.map((project) => (
             <li>
               <a
-                href="/#projects"
-                data-en-href="/en/#projects"
+                href={`/#project-${project.slug}`}
+                data-en-href={`/en/#project-${project.slug}`}
                 data-en-text={`${project.nameEn ?? project.name} · ${project.roleEn}`}
                 class="block text-body font-medium text-ink no-underline hover:underline"
               >
@@ -92,6 +94,11 @@ const featuredProjects = PROJECTS.slice(0, 3);
     </div>
   </section>
 
+  <template id="english-404" data-title={`404 · ${en.notFoundHeading} | ${en.siteName}`} data-skip={en.skip}>
+    <SiteNav lang="en" mode="none" />
+    <SiteFooter lang="en" />
+  </template>
+
   <script>
     let useEn = window.location.pathname.startsWith("/en/");
     if (!useEn) {
@@ -100,6 +107,13 @@ const featuredProjects = PROJECTS.slice(0, 3);
       } catch {}
     }
     if (useEn) {
+      // Vercel serves the same static 404 for both languages. Swap before layout controls bind.
+      const template = document.querySelector<HTMLTemplateElement>("#english-404")!;
+      document.title = template.dataset.title!;
+      document.querySelector(".skip-link")!.textContent = template.dataset.skip!;
+      for (const selector of ["#site-nav", "#mobile-nav-backdrop", "footer"]) {
+        document.querySelector(selector)!.replaceWith(template.content.querySelector(selector)!);
+      }
       document.documentElement.lang = "en";
       document.documentElement.dataset.lang = "en";
       document.querySelectorAll<HTMLElement>("[data-en-text]").forEach((el) => {

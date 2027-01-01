@@ -414,15 +414,14 @@ const t = translations[lang];
         drawer.classList.toggle("hidden", !open);
         backdrop?.classList.toggle("hidden", !open);
         nav?.classList.toggle("is-menu-open", open);
-        document.body.style.overflow = open ? "hidden" : "";
         openIcon?.classList.toggle("hidden", open);
         closeIcon?.classList.toggle("hidden", !open);
         if (open) {
           window.requestAnimationFrame(() => {
-            drawer.querySelector<HTMLElement>("a, button")?.focus();
+            drawer.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
           });
         } else if (restoreFocus) {
-          menuBtn.focus();
+          menuBtn.focus({ preventScroll: true });
         }
       };
 

@@ -45,6 +45,26 @@ await withBrowserPreview(async (browser, origin) => {
     }
   }
 
+  for (const prefix of ["", "/en"]) {
+    await page.goto(origin + prefix + "/missing-page/", { waitUntil: "load" });
+    assert.equal(await page.$eval("html", (el) => el.lang), prefix ? "en" : "zh-CN");
+    assert.equal(await page.$eval("#site-nav [data-lang-toggle]", (el) => el.pathname), prefix ? "/" : "/en/");
+    for (const link of [".nav-link", "[data-mobile-nav-link]", ".footer-link"]) {
+      assert.ok(await page.$(`${link}[href="${prefix}/blog/"]`));
+    }
+    await page.click("[data-mobile-menu-toggle]");
+    await page.waitForSelector("#mobile-nav-drawer", { visible: true });
+    await page.keyboard.press("Escape");
+    await load(prefix + "/blog/langfuse-rag-observability/");
+    await follow('[aria-labelledby="related-projects-heading"] a:last-child', prefix + "/#project-ai-eval-practice");
+    await page.waitForFunction(() => {
+      const target = document.querySelector(".more-projects[open] article:target");
+      if (!target) return false;
+      const top = target.getBoundingClientRect().top;
+      return top >= document.querySelector("#site-nav").getBoundingClientRect().bottom && top < innerHeight;
+    });
+  }
+
   for (const width of [320, 390, 720, 768, 1024, 1440]) {
     await page.setViewport({ width, height: 844 });
     for (const color of ["light", "dark"]) {
@@ -102,6 +122,12 @@ await withBrowserPreview(async (browser, origin) => {
   for (const selector of ["#cases-heading", "#about", "#projects", "#stack", "#experience", "#release-demo"]) {
     assert.ok(await page.$eval(selector, (section) => section.checkVisibility()), selector);
   }
+  await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
+  await page.click("[data-mobile-menu-toggle]");
+  await page.waitForSelector("[data-mobile-nav-link]:focus");
+  assert.equal(await page.evaluate(() => scrollY), 900);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => scrollY), 900);
   await page.click("[data-mobile-menu-toggle]");
   await page.click('[data-mobile-nav-link][href="/#stack"]');
   await page.waitForSelector("#stack:target", { visible: true });
@@ -459,6 +485,13 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForSelector(".coordinates-page__head", { visible: true });
   await page.waitForSelector(".coord-map-sequence", { visible: true });
   await page.reload({ waitUntil: "load" });
+  await page.waitForSelector(".season-book", { hidden: true });
+  await page.focus("#coord-tab-nanjing");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.evaluate(() => document.activeElement.pathname), "/coordinates/suzhou/");
+  await page.goBack();
+  await page.goBack();
   await page.waitForSelector(".season-book", { hidden: true });
   await page.$eval("#coord-tab-beijing", (tab) => tab.click());
   await page.waitForSelector('.paper-scene[src*="book-beijing"]:not([hidden])', { visible: true });

@@ -78,6 +78,19 @@ for (const source of ["/assets/fonts/(.*)", "/assets/resume.pdf", "/assets/coord
     `${source} must override the general assets cache policy`);
 }
 for (const prefix of ["", "/en"]) {
+  for (const [source, target] of [
+    ["/projects/mewcode/", "coding-agent-architecture/"],
+    ["/projects/api-auto-test/", "ci-quality-gate-as-a-product/"],
+    ["/projects/mewhelp/", "langfuse-rag-observability/"],
+    ["/projects/ai-eval-practice/", "langfuse-rag-observability/#evaluation"],
+    ["/quality/", "astro-5-static-site-zero-cls/#" + (prefix ? "measure-the-budget-from-the-build" : "用构建产物核对脚本预算")],
+  ]) {
+    const rule = parsedVercel.redirects.find((entry) => entry.source === prefix + source);
+    expect(rule?.permanent && rule.destination === prefix + "/blog/" + target, `Missing localized redirect for ${prefix}${source}`);
+    const [path, anchor] = target.split("#");
+    const article = readRequired(`dist${prefix}/blog/${path}index.html`);
+    if (anchor) expect(article.includes(`id="${anchor}"`), `Missing redirect anchor for ${prefix}${source}`);
+  }
   const redirect = parsedVercel.redirects.find((entry) => entry.source === `${prefix}/coordinates/`);
   expect(redirect?.permanent && redirect.destination === `${prefix}/coordinates/:city/`
     && redirect.has?.some((condition) => condition.type === "query" && condition.key === "city")
@@ -259,7 +272,7 @@ expect(distPost.includes("article-breadcrumb"), "blog post should render visible
 expect(distPost.includes('property="og:type" content="article"'), "blog post should set og:type=article");
 expect(distPost.includes('"@type":"BlogPosting"') && distPost.includes('"@type":"BreadcrumbList"') && distPost.includes('"timeRequired"') && distPost.includes('"wordCount"'), "blog post should emit enriched BlogPosting and BreadcrumbList JSON-LD");
 expect(distPostEn.includes('"inLanguage":"en"') && distPostEn.includes("Bounded State Machine") && !distPostEn.includes("written in Chinese"), "EN blog post should render native English article content");
-expect(dist404.includes("404") && dist404.includes("noindex") && dist404.includes("/blog/coding-agent-architecture/") && dist404.includes("/#projects"), "404.html should render recommendations with noindex");
+expect(dist404.includes("404") && dist404.includes("noindex") && dist404.includes("/blog/coding-agent-architecture/") && dist404.includes("/#project-mewcode"), "404.html should render recommendations with noindex");
 
 // robots.txt, sitemap, llms.txt, llms-full.txt, security.txt, IndexNow key
 expect(distRobots.includes("Sitemap: https://www.chenxiaoyou.com/sitemap-index.xml"), "robots.txt should point to sitemap-index.xml");
@@ -301,8 +314,8 @@ for (const slug of zhSlugs) {
 }
 expect(distPost.includes('class="heading-anchor"') && distPostEn.includes('class="heading-anchor"'), "translated posts should render static section links");
 expect(distPost.includes("data-alternate-sections=") && distPostEn.includes("data-alternate-sections="), "translated posts should carry reciprocal heading mappings");
-expect(distPost.includes('id="related-projects-heading"') && distPost.includes('href="/#projects"'), "blog post should link to its related project");
-expect(distPostEn.includes('id="related-projects-heading"') && distPostEn.includes('href="/en/#projects"'), "English blog post should link to its localized related project");
+expect(distPost.includes('id="related-projects-heading"') && distPost.includes('href="/#project-mewcode"'), "blog post should link to its related project");
+expect(distPostEn.includes('id="related-projects-heading"') && distPostEn.includes('href="/en/#project-mewcode"'), "English blog post should link to its localized related project");
 
 // Preserved /coordinates/ verification
 for (const html of [distCoordinates, distCoordinatesEn]) {

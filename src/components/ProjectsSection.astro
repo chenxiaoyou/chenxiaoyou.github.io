@@ -27,7 +27,7 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
   class="group/projects projects-section site-container space-y-4 pb-6 lg:pb-8"
   aria-labelledby="projects-heading"
 >
-  <div class="home-featured">
+  <div id={`project-${primary.slug}`} class="home-featured">
     <AgentLayers lang={lang} nodes={primary.nodes} notes={primary.nodeNotes}>
       <div class="project-intro">
         <h2 id="projects-heading">{t.projectsHeading}</h2>
@@ -212,6 +212,7 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
       const { nodes } = project;
       return (
         <article
+          id={`project-${project.slug}`}
           class={`precision-card precision-card--interactive p-4 lg:p-5 grid gap-2.5 project-secondary
             sm:group-has-[.projects-all:not(:checked)]/projects:grid-cols-[minmax(0,1fr)_auto]
             md:group-has-[.projects-all:checked]/projects:row-span-5 md:group-has-[.projects-all:checked]/projects:grid-rows-subgrid`}
@@ -335,6 +336,17 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
 </style>
 
 <script>
+  const revealProject = () => {
+    const card = document.querySelector(".more-projects article:target");
+    if (!card) return;
+    const details = card.closest("details")!;
+    details.open = true;
+    if (!card.getClientRects().length) details.querySelector<HTMLInputElement>(".projects-all")!.checked = true;
+    card.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  revealProject();
+  window.addEventListener("hashchange", revealProject);
+
   document.querySelectorAll<HTMLElement>("[data-blueprint]").forEach((box) => {
     const prefix = box.dataset.stagePrefix || "Stage";
     const counter = box.querySelector<HTMLElement>("[data-blueprint-counter]");

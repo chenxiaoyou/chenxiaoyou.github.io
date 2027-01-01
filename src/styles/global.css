@@ -681,6 +681,16 @@ a.precision-card--interactive:active {
   opacity: 1;
 }
 
+html:has(.site-nav.is-menu-open) {
+  overflow: hidden;
+}
+
+#mobile-nav-drawer {
+  max-height: calc(100dvh - var(--nav-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .site-nav.is-menu-open {
   border-bottom-color: var(--border);
   background-color: var(--bg);

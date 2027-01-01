@@ -582,7 +582,7 @@ export function initCoordinatesPage() {
         if (nextIdx !== null) {
           event.preventDefault();
           selectRoute({ city: cities[nextIdx].id });
-          tabs[nextIdx]?.focus();
+          (tabs[nextIdx].checkVisibility() ? tabs : pages)[nextIdx].focus();
         }
       });
     });

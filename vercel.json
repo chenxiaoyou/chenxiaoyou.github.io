@@ -6,6 +6,56 @@
   "trailingSlash": true,
   "redirects": [
     {
+      "source": "/projects/mewcode/",
+      "destination": "/blog/coding-agent-architecture/",
+      "permanent": true
+    },
+    {
+      "source": "/projects/api-auto-test/",
+      "destination": "/blog/ci-quality-gate-as-a-product/",
+      "permanent": true
+    },
+    {
+      "source": "/projects/mewhelp/",
+      "destination": "/blog/langfuse-rag-observability/",
+      "permanent": true
+    },
+    {
+      "source": "/projects/ai-eval-practice/",
+      "destination": "/blog/langfuse-rag-observability/#evaluation",
+      "permanent": true
+    },
+    {
+      "source": "/quality/",
+      "destination": "/blog/astro-5-static-site-zero-cls/#用构建产物核对脚本预算",
+      "permanent": true
+    },
+    {
+      "source": "/en/projects/mewcode/",
+      "destination": "/en/blog/coding-agent-architecture/",
+      "permanent": true
+    },
+    {
+      "source": "/en/projects/api-auto-test/",
+      "destination": "/en/blog/ci-quality-gate-as-a-product/",
+      "permanent": true
+    },
+    {
+      "source": "/en/projects/mewhelp/",
+      "destination": "/en/blog/langfuse-rag-observability/",
+      "permanent": true
+    },
+    {
+      "source": "/en/projects/ai-eval-practice/",
+      "destination": "/en/blog/langfuse-rag-observability/#evaluation",
+      "permanent": true
+    },
+    {
+      "source": "/en/quality/",
+      "destination": "/en/blog/astro-5-static-site-zero-cls/#measure-the-budget-from-the-build",
+      "permanent": true
+    },
+    {
       "source": "/archive",
       "destination": "/",
       "permanent": true
