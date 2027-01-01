@@ -67,8 +67,6 @@ const headerValue = (source, key) => parsedVercel.headers.find((rule) => rule.so
 expect(headerValue("/assets/resume.pdf", "Cache-Control").includes("must-revalidate")
   && headerValue("/assets/resume.pdf", "Content-Disposition"), "resume should be revalidated with a content disposition");
 expect(headerValue("/_astro/(.*)", "Cache-Control").includes("immutable"), "fingerprinted assets should be immutable");
-expect(parsedVercel.redirects.some((rule) => rule.source === "/archive/" && rule.destination === "/" && rule.permanent),
-  "the archive should redirect permanently to home");
 for (const key of ["X-Content-Type-Options", "Referrer-Policy", "Strict-Transport-Security", "Cross-Origin-Opener-Policy"]) {
   expect(headerValue("/(.*)", key), `missing global header ${key}`);
 }
@@ -284,7 +282,6 @@ for (const path of ["/projects/", "/en/projects/", "/quality/", "/en/quality/"])
   }
 }
 expect(distSitemap.includes('hreflang="x-default"'), "sitemap should include hreflang x-default alternates");
-expect(!distSitemap.includes("/archive/"), "sitemap should exclude /archive/");
 expect(distLlms.includes("# Chen Xiaoyou") && distLlms.includes("/llms-full.txt"), "llms.txt should link llms-full.txt");
 expect(distLlmsFull.includes("Bounded State Machine") && distLlmsFull.includes("Agent Loop 的本质是有界状态机"), "llms-full.txt should include full bilingual article markdown");
 expect(distSecurityTxt.includes("Contact: mailto:chenxiaoyou19@gmail.com") && distSecurityTxt.includes("Expires:"), "security.txt should contain RFC 9116 Contact and Expires");
@@ -361,10 +358,15 @@ const coordinateDescriptions = new Set();
 const sitemapEntries = distSitemap.match(/<url>[\s\S]*?<\/url>/g) ?? [];
 const sitemapEntryFor = (path) => sitemapEntries.find((entry) => entry.includes(`<loc>https://www.chenxiaoyou.com${path}</loc>`)) ?? "";
 const lastmodFor = (path) => sitemapEntryFor(path).match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
-for (const path of ["/uses/", "/en/uses/", "/lab/", "/en/lab/"]) {
-  const redirect = readRequired(`dist${path}index.html`);
-  expect(redirect.includes('content="noindex"') && redirect.includes('src="/legacy-redirect.js"'), `${path} should serve a noindex redirect`);
-  expect(!sitemapEntryFor(path) && !distLlms.includes(path) && !distLlmsFull.includes(path), `${path} should be absent from site indexes`);
+expect(!existsSync(join(distDir, "legacy-redirect.js")), "retired redirect script should be absent");
+for (const prefix of ["", "/en"]) {
+  for (const route of ["lab", "uses", "archive"]) {
+    const path = `${prefix}/${route}/`;
+    expect(!existsSync(join(distDir, path)), `${path} should have no built page`);
+    expect(!parsedVercel.redirects.some((rule) => rule.source === path || rule.source === path.slice(0, -1)),
+      `${path} should have no redirect`);
+    expect(!sitemapEntryFor(path) && !distLlms.includes(path) && !distLlmsFull.includes(path), `${path} should be absent from site indexes`);
+  }
 }
 const articleLastmods = zhSlugs.map((slug) => {
   const date = lastmodFor(`/blog/${slug}/`);

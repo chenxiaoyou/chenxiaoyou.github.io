@@ -14,7 +14,6 @@ export type ProjectCategory = "fullstack" | "quality";
 
 export type ProjectItem = {
   slug: string;
-  experiment?: "agent" | "release-gate" | "rag" | "evaluation";
   category: ProjectCategory;
   name: string;
   nameEn?: string;
@@ -61,7 +60,6 @@ export function localizeProject(project: ProjectItem, lang: Lang) {
 export const PROJECTS: readonly ProjectItem[] = [
   {
     slug: "mewcode",
-    experiment: "agent",
     category: "fullstack",
     name: "mewcode",
     roleZh: "Coding Agent 源码拆解与运行时",
@@ -117,7 +115,6 @@ export const PROJECTS: readonly ProjectItem[] = [
   },
   {
     slug: "api-auto-test",
-    experiment: "release-gate",
     category: "quality",
     name: "api_auto_test",
     roleZh: "分层接口自动化回归框架",
@@ -173,7 +170,6 @@ export const PROJECTS: readonly ProjectItem[] = [
   },
   {
     slug: "mewhelp",
-    experiment: "rag",
     category: "fullstack",
     name: "mewhelp",
     roleZh: "可观测 RAG 知识库助手",
@@ -229,7 +225,6 @@ export const PROJECTS: readonly ProjectItem[] = [
   },
   {
     slug: "ai-eval-practice",
-    experiment: "evaluation",
     category: "quality",
     name: "AI 评测实践",
     nameEn: "AI Eval Practice",

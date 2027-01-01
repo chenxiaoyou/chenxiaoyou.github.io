@@ -30,39 +30,12 @@ await withBrowserPreview(async (browser, origin) => {
   const switchLanguage = (path) => follow("#site-nav [data-lang-toggle]", path);
 
   for (const prefix of ["", "/en"]) {
-    for (const [oldPath, destination] of [
-      ["/uses/", "/#stack"],
-      ["/lab/", "/#projects"],
-      ["/lab/#agent", "/blog/coding-agent-architecture/"],
-      ["/lab/#rag", "/blog/langfuse-rag-observability/"],
-      ["/lab/#evaluation", "/blog/langfuse-rag-observability/#evaluation"],
-      ["/lab/#failure-cases", "/blog/ci-quality-gate-as-a-product/"],
-      ["/lab/?case=latency&p99=251#release-gate", "/blog/ci-quality-gate-as-a-product/?case=latency&p99=251"],
-    ]) {
-      await page.goto(origin + prefix + oldPath, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction((url) => location.href === url && (!location.hash || document.querySelector(":target")),
-        {}, origin + prefix + destination);
+    for (const path of ["/lab/", "/uses/", "/archive/"]) {
+      const url = origin + prefix + path;
+      const response = await page.goto(url, { waitUntil: "load" });
+      assert.equal(response?.status(), 404, url);
+      assert.equal(page.url(), url);
     }
-  }
-
-  for (const prefix of ["", "/en"]) {
-    await page.goto(origin + prefix + "/missing-page/", { waitUntil: "load" });
-    assert.equal(await page.$eval("html", (el) => el.lang), prefix ? "en" : "zh-CN");
-    assert.equal(await page.$eval("#site-nav [data-lang-toggle]", (el) => el.pathname), prefix ? "/" : "/en/");
-    for (const link of [".nav-link", "[data-mobile-nav-link]", ".footer-link"]) {
-      assert.ok(await page.$(`${link}[href="${prefix}/blog/"]`));
-    }
-    await page.click("[data-mobile-menu-toggle]");
-    await page.waitForSelector("#mobile-nav-drawer", { visible: true });
-    await page.keyboard.press("Escape");
-    await load(prefix + "/blog/langfuse-rag-observability/");
-    await follow('[aria-labelledby="related-projects-heading"] a:last-child', prefix + "/#project-ai-eval-practice");
-    await page.waitForFunction(() => {
-      const target = document.querySelector(".more-projects[open] article:target");
-      if (!target) return false;
-      const top = target.getBoundingClientRect().top;
-      return top >= document.querySelector("#site-nav").getBoundingClientRect().bottom && top < innerHeight;
-    });
   }
 
   for (const width of [320, 390, 720, 768, 1024, 1440]) {

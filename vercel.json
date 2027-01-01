@@ -56,16 +56,6 @@
       "permanent": true
     },
     {
-      "source": "/archive",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/archive/",
-      "destination": "/",
-      "permanent": true
-    },
-    {
       "source": "/coordinates/",
       "has": [{ "type": "query", "key": "city", "value": "(?<city>yangzhou|nanjing|beijing|suzhou)" }],
       "missing": [{ "type": "query", "key": "landmark" }],
@@ -110,7 +100,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'inline-speculation-rules' 'sha256-6n3+NRu+iBmnkATME5WtwsxwDp5QyvaFSztQC61IVvA=' 'sha256-JuF2IxX0DKC7H8PTS/zBtQV5Re3TWED9Cq/CwUmOtZA=' 'sha256-pW3/lsO3yX7IXb3BooZn4tj7Ya0CXZ97B3zbH336pRA=' 'sha256-YIOWp+8ZDuWrZkzX54KZubQ/LaqNElU7Qr7+/i63AWI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;"
+          "value": "default-src 'self'; script-src 'self' 'inline-speculation-rules' 'sha256-AJzXgUYemfMZ1BQtSLmXe+dWalIdHOjLed4fmi2NXnk=' 'sha256-6n3+NRu+iBmnkATME5WtwsxwDp5QyvaFSztQC61IVvA=' 'sha256-JuF2IxX0DKC7H8PTS/zBtQV5Re3TWED9Cq/CwUmOtZA=' 'sha256-pW3/lsO3yX7IXb3BooZn4tj7Ya0CXZ97B3zbH336pRA=' 'sha256-YIOWp+8ZDuWrZkzX54KZubQ/LaqNElU7Qr7+/i63AWI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;"
         }
       ]
     },
