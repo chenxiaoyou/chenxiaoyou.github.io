@@ -102,8 +102,5 @@ html[data-theme="dark"] {
   mask-image: linear-gradient(transparent, black 18% 82%, transparent);
 }
 .night-window .site-container { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
-.night-window:has(~ .lang-banner.is-visible) .site-container {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-}
 .night-window .footer-link { font-weight: 500; padding-block: 6px; }
 .night-window .footer-link:hover { text-decoration: underline; text-underline-offset: .25em; }

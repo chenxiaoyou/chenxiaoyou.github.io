@@ -332,8 +332,8 @@
 .about-more summary { color: var(--accent); font-size: .92rem; }
 .about-more p { max-width: 62ch; line-height: 1.85; }
 .about-more h3 { margin: 16px 0 4px; }
-.book-link, .journey img { margin-right: calc(0px - var(--gutter)); }
-.book-link img, .journey img {
+.book-link, .journey summary img { margin-right: calc(0px - var(--gutter)); }
+.book-link img, .journey summary img {
   width: 100%;
   height: auto;
   mask-image: linear-gradient(to right, transparent, black 15% 96%, transparent),
@@ -383,7 +383,7 @@
   background-color: var(--border-strong);
 }
 .journey-stops > span:first-child::before { background-color: var(--accent); }
-.journey img { max-width: none; width: calc(100% + var(--gutter)); }
+.journey summary img { max-width: none; width: calc(100% + var(--gutter)); }
 .illustrated-home .exp-timeline article h3 { font-size: 1.125rem; }
 .illustrated-home #experience .exp-logo-badge { border-radius: 50%; }
 
@@ -419,7 +419,7 @@
   .illustrated-home #about, .journey summary { grid-template-columns: 1fr; }
   .book-link { margin-inline: calc(0px - var(--gutter)); margin-top: 12px; }
   .about-copy .about-intro { max-width: none; }
-  .journey img { width: 100%; margin: 12px 0 0; }
+  .journey summary img { width: 100%; margin: 12px 0 0; }
   .stack-preview { grid-template-columns: repeat(3, 1fr); font-size: .88rem; }
   .gate-demo summary { flex-wrap: wrap; }
   .gate-flow { width: 100%; order: 1; justify-content: center; font-size: clamp(.72rem, 3.45vw, .85rem); }

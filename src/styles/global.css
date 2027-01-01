@@ -691,6 +691,12 @@ html:has(.site-nav.is-menu-open) {
   overscroll-behavior: contain;
 }
 
+#mobile-nav-drawer .btn-surface {
+  flex: 1 0 auto;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
 .site-nav.is-menu-open {
   border-bottom-color: var(--border);
   background-color: var(--bg);
@@ -705,14 +711,13 @@ html:has(.site-nav.is-menu-open) {
   backdrop-filter: blur(2px);
 }
 
-/* Floating Language Suggestion Banner (zero CLS, SEO-safe, safe-area aware) */
 .lang-banner {
-  position: fixed;
-  left: 50%;
-  bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
-  transform: translate(-50%, 10px);
-  z-index: 55;
-  display: inline-flex;
+  /* Keep the banner above the homepage painting that extends under the nav. */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: fit-content;
+  margin: 0.5rem auto;
   align-items: center;
   gap: 0.65rem;
   max-width: calc(100vw - 2rem);
@@ -722,18 +727,10 @@ html:has(.site-nav.is-menu-open) {
   background-color: var(--surface);
   color: var(--ink-muted);
   font-size: var(--text-sm);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.28);
-  visibility: hidden;
-  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .lang-banner[hidden] {
   display: none;
-}
-
-.lang-banner.is-visible {
-  visibility: visible;
-  transform: translate(-50%, 0);
 }
 
 .lang-banner__cta {
@@ -774,20 +771,6 @@ html:has(.site-nav.is-menu-open) {
   .lang-banner__dismiss {
     min-width: 2.5rem;
     min-height: 2.5rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .lang-banner {
-    left: 1rem;
-    right: 1rem;
-    max-width: none;
-    justify-content: space-between;
-    transform: translateY(10px);
-  }
-
-  .lang-banner.is-visible {
-    transform: translateY(0);
   }
 }
 

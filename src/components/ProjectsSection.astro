@@ -344,7 +344,12 @@ const secondaryProjects = PROJECTS.filter((project) => project !== FEATURED_PROJ
     if (!card.getClientRects().length) details.querySelector<HTMLInputElement>(".projects-all")!.checked = true;
     card.scrollIntoView({ block: "start", behavior: "instant" });
   };
-  revealProject();
+  // Let native fragment navigation open the disclosure and lay out its cards first.
+  if (location.hash.startsWith("#project-")) {
+    window.addEventListener("load", () => {
+      requestAnimationFrame(() => requestAnimationFrame(revealProject));
+    }, { once: true });
+  }
   window.addEventListener("hashchange", revealProject);
 
   document.querySelectorAll<HTMLElement>("[data-blueprint]").forEach((box) => {

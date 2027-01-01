@@ -52,6 +52,15 @@ await withBrowserPreview(async (browser, origin) => {
         if (width === 1440) {
           assert.equal(await page.$eval("#site-nav .nav-link__icon", (icon) => getComputedStyle(icon).opacity), "0.72");
         }
+        await page.click(".journey summary");
+        assert.ok(await page.$$eval(".exp-logo-badge img", (logos) =>
+          logos.length > 0 && logos.every((logo) => {
+            const image = logo.getBoundingClientRect();
+            const badge = logo.closest(".exp-logo-badge").getBoundingClientRect();
+            return image.width > 0 && image.left >= badge.left && image.right <= badge.right &&
+              image.top >= badge.top && image.bottom <= badge.bottom;
+          })
+        ), `Experience logos must fit their badges on ${path} at ${width}px`);
         const scene = width < 720 ? "phone-" : width >= 1060 ? "wide-" : "";
         const paintings = await page.evaluate(() => performance.getEntriesByType("resource")
           .map(({ name }) => new URL(name).pathname.split("/").pop())
@@ -499,6 +508,61 @@ await withBrowserPreview(async (browser, origin) => {
   page.off("request", failArtwork);
   await page.setRequestInterception(false);
   await page.setCacheEnabled(true);
+
+  // First visit in the other language, with no stored language preference.
+  const visitContext = await browser.createBrowserContext();
+  const visitor = await visitContext.newPage();
+  await visitor.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "languages", { value: ["zh-CN"] });
+  });
+  await visitor.setViewport({ width: 1440, height: 844 });
+  await visitor.goto(origin + experience);
+  await visitor.waitForSelector("#lang-banner", { visible: true });
+  assert.ok(await visitor.$eval("#coord-copy-link", (button) => {
+    // Recreate the overlap with the former language bar at the bottom of the viewport.
+    const centerY = button.getBoundingClientRect().top + button.offsetHeight / 2;
+    window.scrollBy({ top: centerY - (innerHeight - 54), behavior: "instant" });
+    const rect = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+  }), "Language suggestion must leave the copy button clickable");
+  await visitor.click("[data-lang-banner-dismiss]");
+
+  for (const prefix of ["", "/en"]) {
+    await visitor.setViewport({ width: 320, height: 740 });
+    await visitor.goto(origin + prefix + "/");
+    await visitor.click("[data-mobile-menu-toggle]");
+    await visitor.evaluate(() => document.fonts.ready);
+    assert.ok(await visitor.$$eval("#mobile-nav-drawer .btn-surface", (buttons) =>
+      buttons.length === 3 && buttons.every((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        return range.getClientRects().length === 1 && button.scrollWidth <= button.clientWidth;
+      })
+    ), `Single-line menu actions on ${prefix}/`);
+    await visitor.keyboard.press("Escape");
+
+    await visitor.goto(origin + prefix + "/coordinates/beijing/avic-plaza/");
+    await visitor.click("#coord-feature-btn");
+    await visitor.waitForSelector("#coord-lightbox[open]");
+    for (const [width, height] of [[320, 740], [375, 812], [667, 375], [844, 390]]) {
+      await visitor.setViewport({ width, height });
+      assert.ok(await visitor.evaluate(() => {
+        const close = document.querySelector("#coord-lb-close").getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector("#coord-lb-counter"));
+        return close.top >= 0 && close.bottom <= innerHeight && close.right <= innerWidth &&
+          range.getClientRects().length === 1;
+      }), `Visible close button and single-line counter at ${width}×${height} on ${visitor.url()}`);
+    }
+    await visitor.$eval(".lightbox__inner", (inner) => { inner.scrollTop = inner.scrollHeight; });
+    assert.ok(await visitor.$eval("#coord-lb-close", (button) => {
+      const box = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    }), "Keep close reachable after scrolling the caption");
+    await visitor.click("#coord-lb-close");
+    await visitor.waitForSelector("#coord-lightbox:not([open])");
+  }
+  await visitContext.close();
 
   await load(experience);
   assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /AVIC Plaza/);

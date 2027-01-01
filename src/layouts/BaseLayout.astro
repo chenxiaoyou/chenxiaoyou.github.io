@@ -208,14 +208,6 @@ const t = translations[lang];
       <slot name="nav-action" />
     </SiteNav>
 
-    <main id="top" tabindex="-1">
-      <slot />
-    </main>
-
-    <SiteFooter lang={lang} illustrated={illustrated} />
-
-    <div id="site-toast" class="site-toast" role="status" aria-live="polite" aria-atomic="true"></div>
-
     {includeAlternates ? (
       <aside
         id="lang-banner"
@@ -245,6 +237,14 @@ const t = translations[lang];
         </button>
       </aside>
     ) : null}
+
+    <main id="top" tabindex="-1">
+      <slot />
+    </main>
+
+    <SiteFooter lang={lang} illustrated={illustrated} />
+
+    <div id="site-toast" class="site-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Lightweight global runtime (zero i18n dictionary, zero React) -->
     <script>
@@ -364,7 +364,7 @@ const t = translations[lang];
         });
       });
 
-      // SEO-safe floating language suggestion banner (never auto-redirects)
+      // Suggest the browser language above the page content.
       const langBanner = document.getElementById("lang-banner");
       if (langBanner) {
         try {
@@ -379,16 +379,10 @@ const t = translations[lang];
             window.scrollY < window.innerHeight * 0.5 &&
             ((pageLang === "zh" && browserLang.startsWith("en")) ||
               (pageLang === "en" && browserLang.startsWith("zh")));
-          if (shouldSuggest) {
-            langBanner.hidden = false;
-            window.requestAnimationFrame(() => {
-              langBanner.classList.add("is-visible");
-            });
-          }
+          if (shouldSuggest) langBanner.hidden = false;
         } catch {}
 
         langBanner.querySelector("[data-lang-banner-dismiss]")?.addEventListener("click", () => {
-          langBanner.classList.remove("is-visible");
           langBanner.hidden = true;
           try {
             localStorage.setItem("lang-banner-dismissed", "1");

@@ -285,10 +285,16 @@
   gap: 14px;
   width: 100%;
   max-width: 1120px;
+  max-height: 100%;
+  overflow-y: auto;
   color: #eef2f0;
 }
 
 .lightbox__bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: #12191c;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -321,6 +327,7 @@
 }
 
 .lightbox__counter {
+  white-space: nowrap;
   font-size: var(--text-sm);
   color: #98a8a3;
 }
