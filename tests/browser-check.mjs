@@ -288,11 +288,18 @@ await withBrowserPreview(async (browser, origin) => {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await setMotion("reduce");
   await page.evaluate(() => document.fonts.ready);
-  const cityRouteBounds = await page.$eval(".book-route", (nav) => ({
-    bottom: nav.getBoundingClientRect().bottom,
-    viewportHeight: innerHeight,
-    path: location.pathname,
-  }));
+  const cityRouteBounds = await page.$eval(".book-route", (nav) => {
+    const rect = (selector) => {
+      const { top, bottom, height } = document.querySelector(selector).getBoundingClientRect();
+      return { top, bottom, height };
+    };
+    const { top, bottom, height } = nav.getBoundingClientRect();
+    return {
+      top, bottom, height, viewportHeight: innerHeight, scrollY,
+      book: rect(".season-book"), copy: rect(".book-copy"), scene: rect(".book-scene"),
+      path: location.pathname,
+    };
+  });
   assert.ok(cityRouteBounds.bottom <= cityRouteBounds.viewportHeight,
     `The city controls should fit on a laptop screen: ${JSON.stringify(cityRouteBounds)}`);
   assert.ok(await page.$$eval(".coord-index__chapter", (links) =>
