@@ -109,9 +109,10 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForSelector("#layer-1", { visible: true });
   await follow(".hero-blog", "/blog/");
   await load("/");
-  for (const selector of ["#cases-heading", "#about", "#projects", "#stack", "#experience", "#release-demo"]) {
+  for (const selector of ["#blog", "#about", "#projects", "#stack", "#experience", "#release-demo"]) {
     assert.ok(await page.$eval(selector, (section) => section.checkVisibility()), selector);
   }
+  assert.ok(await page.evaluate(() => document.querySelector("#blog").compareDocumentPosition(document.querySelector("#projects")) & Node.DOCUMENT_POSITION_FOLLOWING));
   await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
   await page.click("[data-mobile-menu-toggle]");
   await page.waitForSelector("[data-mobile-nav-link]:focus");
@@ -474,6 +475,9 @@ await withBrowserPreview(async (browser, origin) => {
 
   await page.click("#coord-map-toggle");
   await page.waitForSelector("#coord-map", { visible: true });
+  assert.ok(await page.$eval("#coord-map-toggle", (button) =>
+    document.activeElement?.matches(".map-pin.is-active")
+  ), "Opening the map should move focus to the active city pin");
   await page.click('.coord-index a[href="/coordinates/nanjing/qinhuai-river/"]');
   await page.waitForFunction(() => document.getElementById("coord-lm-name").textContent.includes("秦淮河"));
   assert.equal(await page.$eval("#coord-map-toggle", (button) => button.ariaExpanded), "false");
@@ -537,15 +541,8 @@ await withBrowserPreview(async (browser, origin) => {
   });
   await visitor.setViewport({ width: 1440, height: 844 });
   await visitor.goto(origin + experience);
-  await visitor.waitForSelector("#lang-banner", { visible: true });
-  assert.ok(await visitor.$eval("#coord-copy-link", (button) => {
-    // Recreate the overlap with the former language bar at the bottom of the viewport.
-    const centerY = button.getBoundingClientRect().top + button.offsetHeight / 2;
-    window.scrollBy({ top: centerY - (innerHeight - 54), behavior: "instant" });
-    const rect = button.getBoundingClientRect();
-    return button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-  }), "Language suggestion must leave the copy button clickable");
-  await visitor.click("[data-lang-banner-dismiss]");
+  assert.equal(await visitor.$("#lang-banner"), null, "Language suggestion should not overlay the page");
+  assert.ok(await visitor.$eval("#coord-copy-link", (button) => !button.disabled), "Artwork actions should remain available without a language overlay");
 
   for (const prefix of ["", "/en"]) {
     await visitor.setViewport({ width: 320, height: 740 });
@@ -583,6 +580,68 @@ await withBrowserPreview(async (browser, origin) => {
     await visitor.waitForSelector("#coord-lightbox:not([open])");
   }
   await visitContext.close();
+
+  const noJsContext = await browser.createBrowserContext();
+  const noJsPage = await noJsContext.newPage();
+  await noJsPage.setJavaScriptEnabled(false);
+  await noJsPage.setViewport({ width: 390, height: 844 });
+  await noJsPage.goto(origin + "/en/blog/");
+  assert.ok(await noJsPage.$("noscript nav a[href='/en/blog/']"), "No-script mobile navigation should expose the blog link");
+  assert.equal(await noJsPage.$eval("[data-mobile-menu-toggle]", (button) => getComputedStyle(button).display), "none");
+  assert.equal(await noJsPage.$eval("#blog-search", (input) => input.disabled), true);
+  await noJsPage.goto(origin + "/");
+  assert.equal(await noJsPage.$$eval("#agent-model button", (buttons) => buttons.every((button) => button.disabled)), true);
+  assert.equal(await noJsPage.$eval("[data-theme-toggle]", (button) => getComputedStyle(button).display), "none");
+  const missingPage = await noJsPage.goto(origin + "/en/no-js-missing-page/");
+  assert.equal(missingPage?.status(), 404);
+  assert.match(await noJsPage.$eval("h1", (heading) => heading.textContent), /Page not found/);
+  assert.ok(await noJsPage.$("noscript a[href='/en/']"), "No-script 404 should offer a direct English home link");
+  await noJsContext.close();
+
+  await setMotion("no-preference");
+  await page.setViewport({ width: 1280, height: 800 });
+  await load("/coordinates/");
+  await page.waitForSelector(".season-book .coord-atmosphere-toggle:not(:disabled)", { visible: true });
+  await page.click(".season-book .coord-atmosphere-toggle");
+  assert.equal(await page.$eval(".season-book .coord-atmosphere-toggle", (button) => button.getAttribute("aria-pressed")), "true");
+  await page.click(".season-book .coord-atmosphere-toggle");
+  assert.equal(await page.$eval(".season-book .coord-atmosphere-toggle", (button) => button.getAttribute("aria-pressed")), "false");
+
+  const failedFilterContext = await browser.createBrowserContext();
+  const failedFilterPage = await failedFilterContext.newPage();
+  await failedFilterPage.setRequestInterception(true);
+  failedFilterPage.on("request", (request) => {
+    if (request.url().includes("BlogIndexPage.astro_astro_type_script")) void request.abort();
+    else void request.continue();
+  });
+  await failedFilterPage.goto(origin + "/blog/?category=Quality");
+  await failedFilterPage.waitForSelector("#blog-filter-unavailable:not([hidden])");
+  assert.equal(await failedFilterPage.$eval("#blog-search", (input) => input.disabled), true);
+  assert.equal(await failedFilterPage.$$eval("[name=blog-category]", (inputs) => inputs.every((input) => input.disabled)), true);
+  assert.equal(await failedFilterPage.$$eval("[data-post-category]", (cards) => cards.filter((card) => !card.classList.contains("hidden")).length), 6);
+  await failedFilterContext.close();
+
+  const failedArtworkContext = await browser.createBrowserContext();
+  const failedArtworkPage = await failedArtworkContext.newPage();
+  await failedArtworkPage.setViewport({ width: 390, height: 844 });
+  await failedArtworkPage.goto(origin + "/coordinates/beijing/avic-plaza/");
+  let blockArtwork = true;
+  await failedArtworkPage.setRequestInterception(true);
+  failedArtworkPage.on("request", (request) => {
+    if (blockArtwork && request.url().includes("/bj-gugong.")) void request.abort();
+    else void request.continue();
+  });
+  await failedArtworkPage.click("#coord-feature-btn");
+  await failedArtworkPage.waitForSelector("#coord-lightbox[open]");
+  await failedArtworkPage.click("#coord-lb-next");
+  await failedArtworkPage.waitForSelector(".lightbox__error", { visible: true });
+  assert.equal(await failedArtworkPage.$eval("#coord-lb-zoom", (button) => button.disabled), true);
+  blockArtwork = false;
+  await failedArtworkPage.click(".lightbox__frame > button");
+  await failedArtworkPage.waitForFunction(() => document.querySelector("#coord-lb-picture img")?.naturalWidth > 0);
+  assert.equal(await failedArtworkPage.$(".lightbox__error"), null);
+  assert.equal(await failedArtworkPage.$eval("#coord-lb-zoom", (button) => button.disabled), false);
+  await failedArtworkContext.close();
 
   await load(experience);
   assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /AVIC Plaza/);
@@ -644,7 +703,15 @@ await withBrowserPreview(async (browser, origin) => {
   assert.ok(await page.$$eval("[data-post-category]:not(.hidden)", (posts) => posts.length > 1));
 
   await page.setViewport({ width: 320, height: 720 });
+  await load("/blog/agent-tool-approval/");
+  assert.ok(await page.$eval(".article-lead", (lead) => lead.getBoundingClientRect().top < innerHeight), "Article summary should enter the first mobile viewport");
+  assert.ok(await page.$eval(".story-columns", (columns) =>
+    columns.querySelector(".article-lead").compareDocumentPosition(columns.querySelector(".article-toc")) & Node.DOCUMENT_POSITION_FOLLOWING
+  ), "Article content should precede the series navigation in mobile reading order");
+  assert.ok(await page.$eval(".code-block", (block) => block.hasAttribute("data-scrollable") && getComputedStyle(block.querySelector(".code-block__scroll-hint")).display !== "none"));
   await load("/en/blog/?category=Quality&q=gate");
+  assert.equal(await page.$eval("#blog-count", (el) => el.textContent.trim()), "1 post");
+  await load("/en/blog/?q=tool%E3%80%80approval");
   assert.equal(await page.$eval("#blog-count", (el) => el.textContent.trim()), "1 post");
   assert.ok(await page.$$eval('[name="blog-category"]', (tabs) =>
     tabs.length === 4 && tabs.every((tab) => tab.parentElement.offsetTop === tabs[0].parentElement.offsetTop)

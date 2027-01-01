@@ -365,6 +365,7 @@
 }
 
 .lightbox__frame {
+  position: relative;
   width: 100%;
   max-height: 70vh;
   aspect-ratio: 16 / 9;
@@ -382,6 +383,9 @@
 }
 
 .lightbox__frame--zoomed { overflow: auto; }
+.lightbox__error { position: absolute; inset: auto 12px 12px; margin: 0; padding: 10px 12px; color: #fff; background: #111e; }
+.lightbox__frame > button { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); min-height: 44px; padding-inline: 16px; color: #fff; background: #263338; border: 1px solid #8a9a9c; border-radius: 8px; }
+.lightbox__frame > button:focus-visible { outline: 2px solid #4ade9f; outline-offset: 3px; }
 .lightbox__frame--zoomed .lightbox__img { width: 175%; height: auto; max-width: none; }
 .lightbox__tools { display: flex; gap: 12px; color: #f7e8c8; font-size: var(--text-sm); }
 .lightbox__tools button { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }

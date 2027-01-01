@@ -86,6 +86,8 @@ const coordPayload: CoordPayload = {
     filmMeta: t.coordFilmMeta,
     posterAlt: t.coordFilmStillAlt,
     routeText,
+    imageFailed: t.coordImageFailed,
+    imageRetry: t.coordImageRetry,
   },
 };
 
@@ -175,6 +177,7 @@ const currentPath = coordinatePath(initial, lang);
               {lang === "zh" ? "十二幅原画" : "12 paintings"}
               <ArrowDown width="16" height="16" aria-hidden="true" />
             </a>
+            <button type="button" class="coord-atmosphere-toggle" data-pause={t.coordMotionPause} data-resume={t.coordMotionResume} disabled>{t.coordMotionPause}</button>
           </div>
         </div>
         <div class="book-scene">
@@ -199,14 +202,14 @@ const currentPath = coordinatePath(initial, lang);
           </button>
         </div>
         <nav class="book-route" aria-label={lang === "zh" ? "翻阅四季" : "Turn the pages"}>
-          <button type="button" data-turn="-1" aria-label={lang === "zh" ? "上一城" : "Previous city"}><ChevronLeft aria-hidden="true" width="22" height="22" /></button>
+          <button type="button" data-turn="-1" aria-label={lang === "zh" ? "上一城" : "Previous city"} disabled><ChevronLeft aria-hidden="true" width="22" height="22" /></button>
           {cities.map((city, i) => (
             <a class="coord-map-sequence__btn" href={coordinatePath({ city: city.id }, lang)} data-coordinate-route data-astro-prefetch="false"
               aria-current={i === initialCityIndex ? "location" : undefined}>
               {city.shortLabel}<span>{city.season}</span>
             </a>
           ))}
-          <button type="button" data-turn="1" aria-label={lang === "zh" ? "下一城" : "Next city"}><ChevronRight aria-hidden="true" width="22" height="22" /></button>
+          <button type="button" data-turn="1" aria-label={lang === "zh" ? "下一城" : "Next city"} disabled><ChevronRight aria-hidden="true" width="22" height="22" /></button>
         </nav>
         <p class="book-hint">{lang === "zh" ? "左右拖动翻页" : "Swipe to turn the page"}</p>
       </section>
@@ -239,10 +242,11 @@ const currentPath = coordinatePath(initial, lang);
               </a>
             ))}
           </nav>
-          <button id="coord-map-toggle" type="button" aria-controls="coord-map" aria-expanded="false">
+          <button id="coord-map-toggle" type="button" aria-controls="coord-map" aria-expanded="false" disabled>
             <MapIcon width="19" height="19" stroke-width="1.6" aria-hidden="true" />
             <span>{t.coordMap}</span><span>{t.coordArt}</span>
           </button>
+          <button type="button" class="coord-atmosphere-toggle" data-pause={t.coordMotionPause} data-resume={t.coordMotionResume} disabled>{t.coordMotionPause}</button>
         </div>
 
         <div
@@ -273,8 +277,10 @@ const currentPath = coordinatePath(initial, lang);
               type="button"
               id="coord-feature-btn"
               class="landmark-feature__frame landmark-feature__frame-btn"
-              aria-label={t.coordExpandAria}
-              title={t.coordExpandAria}
+              data-expand-label={t.coordArtworkExpandAria}
+              aria-label={`${t.coordArtworkExpandAria} · ${initialLandmark.name}`}
+              title={`${t.coordArtworkExpandAria} · ${initialLandmark.name}`}
+              disabled
             >
               <picture id="coord-feature-prev" hidden>
                 <source media={galleryPhone} type="image/avif" />
@@ -353,6 +359,7 @@ const currentPath = coordinatePath(initial, lang);
               id="coord-play-btn"
               class="coord-map-play"
               aria-pressed="false"
+              disabled
             >
               <svg id="coord-play-icon" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M4.2 2.8 13 8l-8.8 5.2Z" fill="currentColor" />
@@ -625,7 +632,7 @@ const currentPath = coordinatePath(initial, lang);
                 <span>{t.coordFilmReturn} <CornerUpLeft width="15" height="15" aria-hidden="true" /></span>
               </a>
             </div>
-            <button class="coord-film__expand" id="coord-poster-btn" type="button" aria-label={t.coordExpandAria}>
+            <button class="coord-film__expand" id="coord-poster-btn" type="button" aria-label={t.coordPosterExpandAria} disabled>
               <MaximizeIcon width="19" height="19" aria-hidden="true" />
             </button>
           </div>
@@ -638,7 +645,7 @@ const currentPath = coordinatePath(initial, lang);
           </button>
         </div>
         <div class="coord-film__controls">
-          <button id="coord-film-play" class="coord-film__play" type="button" aria-controls="coord-film-video" aria-pressed="false"
+          <button id="coord-film-play" class="coord-film__play" type="button" aria-controls="coord-film-video" aria-pressed="false" disabled
             data-play={t.coordFilmPlay} data-pause={t.coordFilmPause} data-resume={t.coordFilmResume} data-replay={t.coordFilmReplay}>
             <span class="coord-film__play-icon">
               <PlayIcon width="19" height="19" fill="currentColor" aria-hidden="true" />
@@ -655,7 +662,7 @@ const currentPath = coordinatePath(initial, lang);
             <ol class="coord-film__chapters" aria-label={t.coordFilmChapters}>
               {cities.map((city, idx) => (
                 <li style={`--chapter-position:${chapters[idx].time / COORDINATES_FILM.duration * 100}%`}>
-                  <button type="button" data-film-time={chapters[idx].time}>
+                  <button type="button" data-film-time={chapters[idx].time} disabled>
                     <span>{city.shortLabel}</span><span class="coord-film__chapter-time tabular">{chapters[idx].label}</span>
                   </button>
                 </li>
@@ -674,7 +681,7 @@ const currentPath = coordinatePath(initial, lang);
             <summary>{t.coordFilmGuide}</summary>
             <ul>
               {filmCues.map((cue) => (
-                <li><button type="button" data-film-time={cue.time} class="tabular">{cue.label}</button><span>{t[cue.key]}</span></li>
+                <li><button type="button" data-film-time={cue.time} class="tabular" disabled>{cue.label}</button><span>{t[cue.key]}</span></li>
               ))}
             </ul>
           </details>

@@ -272,6 +272,10 @@ html[data-blog-pending] footer {
 .mdx-prose .code-block__copy:disabled {
   cursor: default;
 }
+.mdx-prose .code-block__scroll-hint { display: none; color: var(--ink-subtle); font-size: .72rem; white-space: nowrap; }
+@media (max-width: 40rem) {
+  .mdx-prose .code-block[data-scrollable] .code-block__scroll-hint { display: inline; }
+}
 
 .mdx-prose .code-block pre {
   margin: 0;
@@ -802,6 +806,8 @@ a.blog-tag:is(:hover, :focus-visible, [aria-current="page"]) {
   padding-block: 12px;
   gap: 4px 2em;
 }
+.reading-index .blog-topics > summary { width: fit-content; cursor: pointer; color: var(--ink-muted); font-size: var(--text-meta); }
+.reading-index .blog-topics > nav { padding-block: 8px 2px; }
 .reading-index header .blog-tag {
   background: none;
   border: 0;

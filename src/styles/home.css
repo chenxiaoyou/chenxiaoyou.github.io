@@ -4,7 +4,7 @@
   min-height: 44px;
   align-content: center;
 }
-.illustrated-home summary:hover, .illustrated-home .home-cases a:hover { color: var(--accent); }
+.illustrated-home summary:hover { color: var(--accent); }
 
 #release-demo .pipeline { margin-inline: calc(50% - 50cqi); }
 .gate-demo > p { margin-top: 8px; }
@@ -163,6 +163,7 @@
 
   .layer[aria-pressed=true], .layer:hover { color: var(--accent); }
   .layer[aria-pressed=true] { z-index: 5; }
+  .layer-name { position: absolute; inset-inline-start: 4%; z-index: 1; max-width: 48%; text-wrap: balance; line-height: 1.25; }
 
   .wafer {
     position: absolute;
@@ -298,19 +299,13 @@
 .post-copy { flex: 1; }
 .post-copy time { display: block; margin-top: .7em; color: var(--ink-muted); font-size: .88rem; font-weight: 400; }
 .blog-row svg { flex-shrink: 0; }
-.illustrated-home .home-cases h2 { font-size: clamp(1.2rem, 2.1vw, 1.5rem); }
-@media (min-width: 768px) {
-  .illustrated-home .home-cases { padding-block: 14px; }
-  .home-cases:lang(zh) .case-arrow { width: 14px; }
-  .home-cases:lang(zh) a { font-size: clamp(.875rem, 1.55vw, 1rem); }
-  .home-cases:lang(zh) p { font-size: clamp(.8rem, 1.4vw, .93rem); }
-}
 .illustrated-home #about {
   display: grid;
-  grid-template-columns: 34% 66%;
+  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
   align-items: center;
   padding-block: 6px;
 }
+.illustrated-home #about > *, .book-link { min-width: 0; }
 .about-copy .about-intro {
   max-width: 12em;
   margin-block: 1em;
@@ -332,7 +327,8 @@
 .about-more summary { color: var(--accent); font-size: .92rem; }
 .about-more p { max-width: 62ch; line-height: 1.85; }
 .about-more h3 { margin: 16px 0 4px; }
-.book-link, .journey summary img { margin-right: calc(0px - var(--gutter)); }
+.book-link { width: 100%; overflow: hidden; }
+.journey summary img { margin-right: 0; }
 .book-link img, .journey summary img {
   width: 100%;
   height: auto;
@@ -383,7 +379,7 @@
   background-color: var(--border-strong);
 }
 .journey-stops > span:first-child::before { background-color: var(--accent); }
-.journey summary img { max-width: none; width: calc(100% + var(--gutter)); }
+.journey summary img { max-width: 100%; width: 100%; }
 .illustrated-home .exp-timeline article h3 { font-size: 1.125rem; }
 .illustrated-home #experience .exp-logo-badge { border-radius: 50%; }
 

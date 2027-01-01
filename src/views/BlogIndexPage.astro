@@ -69,7 +69,11 @@ const jsonLd = {
       if (!["category", "tag", "q"].some((key) => params.get(key)?.trim())) return;
       const root = document.documentElement;
       root.dataset.blogPending = "";
-      window.setTimeout(() => { delete root.dataset.blogPending; }, 1500);
+      window.setTimeout(() => {
+        delete root.dataset.blogPending;
+        const notice = document.getElementById("blog-filter-unavailable");
+        if (notice) notice.hidden = false;
+      }, 1500);
     })();
   </script>
   <section class="site-container reading-index">
@@ -78,6 +82,9 @@ const jsonLd = {
         <h1>{t.blogHeading}</h1>
         <p>{t.blogLead}</p>
       </div>
+      <p id="blog-filter-unavailable" class="text-meta text-ink-muted" role="status" hidden>
+        {lang === "zh" ? "筛选暂不可用，以下显示全部文章。" : "Filters are unavailable. Showing all articles."}
+      </p>
 
       <!-- Category Segmented Control + Search -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
@@ -88,7 +95,7 @@ const jsonLd = {
         >
           {categories.map((cat, idx) => (
             <label class="segmented-control__item">
-              <input type="radio" name="blog-category" value={cat} checked={idx === 0} class="sr-only" />
+            <input type="radio" name="blog-category" value={cat} checked={idx === 0} class="sr-only" disabled />
               {cat === "All" ? t.blogCategoryAll : cat}
             </label>
           ))}
@@ -104,6 +111,7 @@ const jsonLd = {
               placeholder={t.blogSearchPlaceholder}
               aria-label={t.blogSearchAria}
               autocomplete="off"
+              disabled
             />
           </div>
           <span
@@ -119,11 +127,14 @@ const jsonLd = {
       </div>
 
       {topics.length > 0 && (
-        <nav class="flex flex-wrap items-center gap-2 text-meta" aria-label={lang === "zh" ? "技术主题" : "Technical topics"}>
-          {topics.map(({ slug, tag }) => (
-            <a class="blog-tag" href={localizePath(`/blog/tag/${slug}/`, lang)}>{tag}</a>
-          ))}
-        </nav>
+        <details class="blog-topics">
+          <summary>{lang === "zh" ? "浏览常用主题" : "Browse common topics"}</summary>
+          <nav class="flex flex-wrap items-center gap-2 text-meta" aria-label={lang === "zh" ? "常用技术主题" : "Common technical topics"}>
+            {topics.map(({ slug, tag }) => (
+              <a class="blog-tag" href={localizePath(`/blog/tag/${slug}/`, lang)}>{tag}</a>
+            ))}
+          </nav>
+        </details>
       )}
 
       <div
@@ -161,6 +172,7 @@ const jsonLd = {
     const activeTagClear = document.getElementById("blog-active-tag-clear");
     const emptyEl = document.getElementById("blog-empty");
     const countEl = document.getElementById("blog-count");
+    const filterUnavailable = document.getElementById("blog-filter-unavailable");
     const countSuffix = countEl?.dataset.countSuffix || "posts";
     const tagPrefix = activeTagPill?.dataset.prefix || "Tag";
 
@@ -179,7 +191,7 @@ const jsonLd = {
         }
       }
 
-      const q = searchQuery.trim().toLowerCase();
+      const terms = searchQuery.trim().toLowerCase().split(/[\s\u3000]+/u).filter(Boolean);
       const targetTag = activeTag.toLowerCase();
       let visible = 0;
 
@@ -189,7 +201,8 @@ const jsonLd = {
           .split("|")
           .map((item) => item.trim().toLowerCase());
         const matchTag = !targetTag || postTags.includes(targetTag);
-        const matchSearch = !q || (card.dataset.postSearch || "").includes(q);
+        const searchable = card.dataset.postSearch || "";
+        const matchSearch = terms.every((term) => searchable.includes(term));
         const match = matchCategory && matchTag && matchSearch;
         card.classList.toggle("hidden", !match);
         if (match) visible += 1;
@@ -212,7 +225,7 @@ const jsonLd = {
         } else {
           url.searchParams.set("tag", activeTag);
         }
-        if (q) url.searchParams.set("q", searchQuery.trim());
+        if (terms.length) url.searchParams.set("q", searchQuery.trim());
         else url.searchParams.delete("q");
         if (url.href !== window.location.href) {
           window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
@@ -252,6 +265,9 @@ const jsonLd = {
       applyFilters(false);
     };
     restoreFilters();
+    filterButtons.forEach((button) => { button.disabled = false; });
+    if (searchInput) searchInput.disabled = false;
+    if (filterUnavailable) filterUnavailable.hidden = true;
     delete document.documentElement.dataset.blogPending;
     window.addEventListener("popstate", restoreFilters);
   </script>

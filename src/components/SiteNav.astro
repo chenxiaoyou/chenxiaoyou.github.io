@@ -103,6 +103,7 @@ const navLinks: Array<{
         class="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-line bg-surface text-ink cursor-pointer transition-colors duration-150 util-btn"
         aria-label={t.themeToggleAria}
         title={t.themeToggleSystemTitle}
+        disabled
       >
         <!-- Sun icon (visible in dark mode) -->
         <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -134,6 +135,7 @@ const navLinks: Array<{
         aria-expanded="false"
         aria-controls="mobile-nav-drawer"
         aria-label={t.navMenuOpen}
+        disabled
       >
         <svg class="menu-icon-open" width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M3 5.5h12M3 9h12M3 12.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -155,6 +157,7 @@ const navLinks: Array<{
         <a
           href={item.href}
           data-mobile-nav-link
+          aria-current={item.active ? "page" : undefined}
           class:list={[
             "flex items-center justify-between min-h-[44px] px-3 rounded-[8px] text-body font-medium no-underline transition-colors duration-150",
             item.active ? "text-ink bg-surface-2" : "text-ink-muted",
@@ -191,11 +194,23 @@ const navLinks: Array<{
           data-copied-toast={t.emailCopiedToast}
           class="btn-surface flex-1 min-h-[44px]"
         >
-          Email
+          {t.emailCopyTooltip}
         </a>
       </div>
     </div>
   </div>
+  <noscript>
+    <style>[data-mobile-menu-toggle], [data-theme-toggle] { display: none !important; }</style>
+    <nav class="site-container lg:hidden border-b border-line py-2" aria-label={t.navPrimaryAria}>
+      <div class="flex flex-col gap-1">
+        {navLinks.map((item) => (
+          <a href={item.href} aria-current={item.active ? "page" : undefined} class="min-h-[44px] inline-flex items-center px-3 text-body font-medium text-ink no-underline">
+            <NavIcon icon={item.icon} size={15} /><span class="ml-2.5">{item.label}</span>
+          </a>
+        ))}
+      </div>
+    </nav>
+  </noscript>
   <div class="nav-progress" aria-hidden="true"></div>
 </header>
 <div id="mobile-nav-backdrop" class="mobile-nav-backdrop hidden lg:hidden" aria-hidden="true"></div>

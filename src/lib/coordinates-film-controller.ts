@@ -58,10 +58,11 @@ export function initCoordinatesFilm(
     else if (filmVideo.ended) filmVideo.currentTime = 0;
     syncAtmosphere();
     void filmVideo.play().catch((reason: DOMException) => { if (error && reason.name !== "AbortError") error.hidden = false; });
-    if (opening) filmVideo.scrollIntoView({ block: "nearest" });
+    if (opening) requestAnimationFrame(() => filmVideo.scrollIntoView({ block: "center" }));
   };
 
   close?.addEventListener("click", () => {
+    if (error) error.hidden = true;
     filmVideo.pause();
     filmVideo.hidden = true;
     filmVideo.classList.remove("awaiting-frame");
@@ -79,7 +80,10 @@ export function initCoordinatesFilm(
   filmVideo.addEventListener("seeked", showFrame);
   filmVideo.addEventListener("play", () => { pauseTour(); syncAtmosphere(); });
   for (const event of ["play", "pause", "timeupdate", "seeked", "ended"]) filmVideo.addEventListener(event, syncFilm);
-  filmVideo.addEventListener("error", () => { if (error) error.hidden = false; });
+  filmVideo.addEventListener("error", () => { if (error && !filmVideo.hidden) error.hidden = false; });
+  if (play) play.disabled = false;
+  if (seek) seek.disabled = false;
+  root.querySelectorAll<HTMLButtonElement>("[data-film-time]").forEach((button) => { button.disabled = false; });
   syncFilm();
   return {
     play(time?: string) {

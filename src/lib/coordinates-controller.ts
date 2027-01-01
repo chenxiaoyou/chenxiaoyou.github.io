@@ -36,6 +36,7 @@ export function initCoordinatesPage() {
   const compact = window.matchMedia("(max-width: 960px)");
   const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
   const canvas = root.querySelector<HTMLCanvasElement>(".season-canvas");
+  let atmosphereUserPaused = false;
   let atmosphere: SeasonAtmosphereHandle | null = null;
   let loadingAtmosphere = false;
 
@@ -59,6 +60,7 @@ export function initCoordinatesPage() {
   const counter = document.getElementById("coord-counter");
   const season = document.getElementById("coord-season");
   const mapToggle = document.getElementById("coord-map-toggle");
+  const atmosphereToggles = Array.from(root.querySelectorAll<HTMLButtonElement>(".coord-atmosphere-toggle"));
   const map = root.querySelector<SVGSVGElement>(".coord-map-svg");
 
   const playBtn = document.getElementById("coord-play-btn") as HTMLButtonElement | null;
@@ -94,10 +96,16 @@ export function initCoordinatesPage() {
   let lightbox: ReturnType<typeof import("@/lib/coordinates-lightbox").initCoordinatesLightbox> | undefined;
 
   let syncMapMotion: (() => void) | undefined;
-  const atmospherePaused = () => document.hidden || motionMq.matches || dialog.open || tourState === "paused" ||
+  const atmospherePaused = () => atmosphereUserPaused || document.hidden || motionMq.matches || dialog.open || tourState === "paused" ||
     (tourState !== "playing" && (filmVideo?.hidden === false || compact.matches));
   const syncAtmosphere = () => {
     syncMapMotion?.();
+    atmosphereToggles.forEach((button) => {
+      button.hidden = compact.matches || motionMq.matches;
+      button.disabled = button.hidden;
+      button.textContent = atmosphereUserPaused ? button.dataset.resume ?? "" : button.dataset.pause ?? "";
+      button.setAttribute("aria-pressed", String(atmosphereUserPaused));
+    });
     const paused = atmospherePaused();
     atmosphere?.setPaused(paused);
     if (paused || !canvas || atmosphere || loadingAtmosphere) return;
@@ -108,6 +116,10 @@ export function initCoordinatesPage() {
   };
   compact.addEventListener("change", syncAtmosphere);
   motionMq.addEventListener("change", syncAtmosphere);
+  atmosphereToggles.forEach((button) => button.addEventListener("click", () => {
+    atmosphereUserPaused = !atmosphereUserPaused;
+    syncAtmosphere();
+  }));
   if (document.readyState === "complete") syncAtmosphere();
   else window.addEventListener("load", syncAtmosphere, { once: true });
 
@@ -235,6 +247,7 @@ export function initCoordinatesPage() {
     scene.addEventListener("pointercancel", () => { start = undefined; });
     book.querySelectorAll<HTMLButtonElement>("[data-turn]").forEach((btn) => {
       btn.onclick = () => turn(Number(btn.dataset.turn));
+      btn.disabled = false;
     });
     for (const play of book.querySelectorAll<HTMLElement>(".book-play,.book-boats")) {
       play.onclick = (e) => {
@@ -298,6 +311,11 @@ export function initCoordinatesPage() {
       if (seq !== featureSeq) return;
     }
     const target = selection.landmark;
+    if (featureBtn) {
+      const name = `${featureBtn.dataset.expandLabel ?? ""} · ${target.name}`;
+      featureBtn.setAttribute("aria-label", name);
+      featureBtn.setAttribute("title", name);
+    }
     renderLandmarkList();
     if (lmName) lmName.textContent = target.name;
     if (lmDesc) lmDesc.textContent = target.caption;
@@ -305,6 +323,7 @@ export function initCoordinatesPage() {
     const current = activePic.querySelector("img");
     if (current?.getAttribute("src") === target.image && current.naturalWidth) {
       standbyPic.hidden = true;
+      if (copyLink) copyLink.disabled = false;
       return;
     }
 
@@ -323,6 +342,7 @@ export function initCoordinatesPage() {
     incomingImg.className = "landmark-feature__img landmark-feature__img--preparing";
     await decodePainting(incomingPic, incomingImg, target, decoded);
     if (seq !== featureSeq) return;
+    if (!incomingImg.naturalWidth) return;
     outgoingPic.hidden = !incomingImg.naturalWidth;
     outgoingImg.className = "landmark-feature__img landmark-feature__img--under";
     outgoingImg.setAttribute("aria-hidden", "true");
@@ -331,6 +351,7 @@ export function initCoordinatesPage() {
     incomingImg.className = "landmark-feature__img landmark-feature__img--current";
     activePic = incomingPic;
     standbyPic = outgoingPic;
+    if (copyLink) copyLink.disabled = false;
     preloader?.painted(incomingImg, start);
   };
 
@@ -345,6 +366,7 @@ export function initCoordinatesPage() {
     const previous = selection;
     selection = coordinateSelection(tour, route);
     const turn = syncCityHeader(previous.cityIndex);
+    if (copyLink) copyLink.disabled = true;
     void syncLandmarkFeature(hash ? undefined : turn);
     syncMapState();
     const path = coordinatePath(route, payload.meta.lang);
@@ -547,9 +569,17 @@ export function initCoordinatesPage() {
   mapToggle?.addEventListener("click", () => {
     const open = root.classList.toggle("map-open");
     mapToggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const activePin = mapPins.find((pin) => pin.classList.contains("is-active")) ?? mapPins[0];
+      activePin?.focus({ preventScroll: true });
+    }
   });
+  if (mapToggle instanceof HTMLButtonElement) mapToggle.disabled = false;
   featureBtn?.addEventListener("click", () => { void openLightbox(false); });
   posterBtn?.addEventListener("click", () => { void openLightbox(true); });
+  if (featureBtn instanceof HTMLButtonElement) featureBtn.disabled = false;
+  if (posterBtn instanceof HTMLButtonElement) posterBtn.disabled = false;
+  if (playBtn) playBtn.disabled = false;
 
   root.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -626,6 +656,8 @@ export function initCoordinatesPage() {
       const offset = Number(event.target.value);
       void load().then((player) => player?.seek(offset));
     });
+    root.querySelector<HTMLButtonElement>("#coord-film-play")!.disabled = false;
+    film.querySelectorAll<HTMLButtonElement>("[data-film-time]").forEach((button) => { button.disabled = false; });
   }
 
   const url = new URL(location.href);

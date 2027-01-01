@@ -70,6 +70,8 @@ export type CoordPayload = {
     filmMeta: string;
     posterAlt: string;
     routeText: string;
+    imageFailed: string;
+    imageRetry: string;
   };
 };
 

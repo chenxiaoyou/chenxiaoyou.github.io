@@ -174,7 +174,7 @@ const jsonLd = {
           const target = new URL(link.href);
           target.search = location.search;
           target.hash = location.hash;
-          if (current > 0) target.searchParams.set("t", String(video.paused ? Math.round(current * 100) / 100 : Math.floor(current)));
+          if (current > 0) target.searchParams.set("t", String(Math.ceil(current * 100) / 100));
           else target.searchParams.delete("t");
           const href = `${target.pathname}${target.search}${target.hash}`;
           if (link.getAttribute("href") !== href) link.href = href;

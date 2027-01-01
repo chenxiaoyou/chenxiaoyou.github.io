@@ -24,6 +24,7 @@ export function initCoordinatesLightbox(
   const lbQuote = document.getElementById("coord-lb-quote");
 
   let revision = 0;
+  let postcardRevision = 0;
   let decoded: string | undefined;
   let lightboxPoster = false;
   let touchStart: { x: number; y: number } | null = null;
@@ -48,20 +49,29 @@ export function initCoordinatesLightbox(
   zoomButton?.addEventListener("click", () => setZoom(!zoomed));
   postcard?.addEventListener("click", async () => {
     const { city, landmark } = selection();
+    const requestRevision = ++postcardRevision;
+    const requestCity = city.id;
+    const requestLandmark = landmark.id;
     postcard.disabled = true;
     if (postcardStatus) postcardStatus.textContent = "";
     try {
       const { downloadPostcard } = await import("@/lib/coordinates-postcard");
       await downloadPostcard(city, landmark);
-      if (postcardStatus) postcardStatus.textContent = postcard.dataset.done ?? "";
+      const current = selection();
+      if (requestRevision === postcardRevision && current.city.id === requestCity && current.landmark.id === requestLandmark && postcardStatus) {
+        postcardStatus.textContent = postcard.dataset.done ?? "";
+      }
     } catch {
-      if (postcardStatus) postcardStatus.textContent = postcard.dataset.failed ?? "";
+      if (requestRevision === postcardRevision && postcardStatus) postcardStatus.textContent = postcard.dataset.failed ?? "";
     } finally {
-      postcard.disabled = false;
+      if (requestRevision === postcardRevision) postcard.disabled = false;
     }
   });
 
   const syncLightboxContent = () => {
+    postcardRevision += 1;
+    if (postcard) postcard.disabled = false;
+    if (postcardStatus) postcardStatus.textContent = "";
     const { city, landmark, counter } = selection();
     setZoom(false);
     if (tools) tools.hidden = lightboxPoster;
@@ -78,6 +88,7 @@ export function initCoordinatesLightbox(
 
     if (lbPic && frame) {
       decoded = undefined;
+      if (zoomButton instanceof HTMLButtonElement) zoomButton.disabled = true;
       const start = performance.now();
       const id = ++revision;
       const art = lightboxPoster
@@ -103,8 +114,20 @@ export function initCoordinatesLightbox(
         if (frame.firstElementChild) img.style.animation = "none";
         if (!lightboxPoster) decoded = img.currentSrc;
         frame.replaceChildren(full);
+        if (zoomButton instanceof HTMLButtonElement) zoomButton.disabled = false;
         if (!lightboxPoster) measurePainting("lightbox", img, start);
-      }).catch(() => {});
+      }).catch(() => {
+        if (id !== revision || !lightbox.open) return;
+        const message = document.createElement("p");
+        message.className = "lightbox__error";
+        message.setAttribute("role", "status");
+        message.textContent = labels.imageFailed;
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = labels.imageRetry;
+        retry.addEventListener("click", syncLightboxContent, { once: true });
+        frame.append(message, retry);
+      });
     }
     if (lbTitle) lbTitle.textContent = lightboxPoster ? labels.filmTitle : landmark.name;
     if (lbDesc) lbDesc.textContent = lightboxPoster ? labels.filmMeta : landmark.caption;

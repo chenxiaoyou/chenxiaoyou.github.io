@@ -16,8 +16,8 @@ const featuredProjects = PROJECTS.slice(0, 3);
 
 <BaseLayout
   lang="zh"
-  title={`404 · ${zh.notFoundHeading} | ${zh.siteName}`}
-  description={zh.notFoundLead}
+  title={`404 · ${zh.notFoundHeading} / ${en.notFoundHeading} | ${zh.siteName}`}
+  description={`${zh.notFoundLead} ${en.notFoundLead}`}
   canonicalBasePath="/404/"
   includeAlternates={false}
   noindex={true}
@@ -31,10 +31,10 @@ const featuredProjects = PROJECTS.slice(0, 3);
 
       <div class="relative z-10 space-y-2">
         <h1 class="section-heading" data-en-text={en.notFoundHeading}>
-          {zh.notFoundHeading}
+          {zh.notFoundHeading}<span aria-hidden="true"> / {en.notFoundHeading}</span>
         </h1>
         <p class="text-body max-w-md mx-auto text-ink-muted" data-en-text={en.notFoundLead}>
-          {zh.notFoundLead}
+          {zh.notFoundLead}<span aria-hidden="true"> / {en.notFoundLead}</span>
         </p>
       </div>
 
@@ -48,6 +48,7 @@ const featuredProjects = PROJECTS.slice(0, 3);
         <a href="/coordinates/" class="btn-surface" data-en-text={en.navCoordinates} data-en-href="/en/coordinates/">
           {zh.navCoordinates}
         </a>
+        <noscript><a href="/en/" class="btn-surface">English home</a></noscript>
       </div>
     </div>
 
@@ -94,7 +95,7 @@ const featuredProjects = PROJECTS.slice(0, 3);
     </div>
   </section>
 
-  <template id="english-404" data-title={`404 · ${en.notFoundHeading} | ${en.siteName}`} data-skip={en.skip}>
+  <template id="english-404" data-title={`404 · ${en.notFoundHeading} | ${en.siteName}`} data-description={en.notFoundLead} data-skip={en.skip}>
     <SiteNav lang="en" mode="none" />
     <SiteFooter lang="en" />
   </template>
@@ -110,6 +111,7 @@ const featuredProjects = PROJECTS.slice(0, 3);
       // Vercel serves the same static 404 for both languages. Swap before layout controls bind.
       const template = document.querySelector<HTMLTemplateElement>("#english-404")!;
       document.title = template.dataset.title!;
+      document.querySelector('meta[name="description"]')?.setAttribute("content", template.dataset.description!);
       document.querySelector(".skip-link")!.textContent = template.dataset.skip!;
       for (const selector of ["#site-nav", "#mobile-nav-backdrop", "footer"]) {
         document.querySelector(selector)!.replaceWith(template.content.querySelector(selector)!);

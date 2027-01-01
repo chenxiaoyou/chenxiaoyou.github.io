@@ -83,10 +83,6 @@ export default defineConfig({
           item.lastmod = tagLastMod.get(decodeURIComponent(tagMatch[1]));
         } else if (path === "/blog/" && latestBlogLastMod) {
           item.lastmod = latestBlogLastMod;
-        } else if (path === "/coordinates/film/") {
-          item.lastmod = "2026-12-20";
-        } else if (/^\/coordinates\/(?:[^/]+\/){0,2}$/.test(path)) {
-          item.lastmod = "2026-12-20T01:36:00+08:00";
         }
         if (Array.isArray(item.links)) {
           const zhLink = item.links.find((l) => l.lang === "zh-CN");

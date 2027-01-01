@@ -212,36 +212,6 @@ const jsonLd = {
 
       <!-- Content + Desktop Sticky TOC -->
       <div class:list={{ "story-columns": hasSidebar }}>
-        {hasSidebar && (
-          <aside class:list={["article-toc", seriesPosts.length < 2 && "hidden lg:block"]} aria-label={t.blogTocHeading}>
-            {tocHeadings.length > 0 && (
-              <div class="hidden lg:block">
-                <div class="article-toc__title">{t.blogTocHeading}</div>
-                <ul class="article-toc__list">
-                  {tocHeadings.map((h) => (
-                    <li class={h.depth === 3 ? "pl-3" : ""}>
-                      <a href={`#${h.slug}`} class="article-toc__link" data-toc-link={h.slug}>
-                        {h.text}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {seriesPosts.length > 1 && (
-              <nav class="article-series space-y-2" aria-label={lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}>
-                <strong>{lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}</strong>
-                <ol class="grid sm:grid-cols-2 lg:grid-cols-1 gap-2 text-meta">
-                  {seriesPosts.map((entry) => (
-                    <li><a href={localizePath(`/blog/${entry.id}/`, lang)} aria-current={entry.id === post.id ? "page" : undefined}>
-                      <span><BlogTitle text={lang === "zh" ? entry.data.title : entry.data.titleEn} /></span>
-                    </a></li>
-                  ))}
-                </ol>
-              </nav>
-            )}
-          </aside>
-        )}
         <div class="story-content min-w-0 space-y-6">
           <p class="text-body article-lead text-ink-muted text-balance">
             <TechnicalText text={descText} />
@@ -264,6 +234,7 @@ const jsonLd = {
                 class="text-ink-muted hover:text-ink bg-transparent border-0 p-0 cursor-pointer transition-colors duration-150"
                 data-copy-article-url={canonicalUrl}
                 data-copied-toast={t.blogLinkCopied}
+                disabled
               >
                 <Link width="14" height="14" aria-hidden="true" /> {t.blogCopyUrl}
               </button>
@@ -272,6 +243,7 @@ const jsonLd = {
                 class="text-ink-muted hover:text-ink bg-transparent border-0 p-0 cursor-pointer transition-colors duration-150"
                 data-copy-article-cite={`[${titleText}](${canonicalUrl}) — ${t.heroName} (${formatDate(post.data.pubDate)})`}
                 data-copied-toast={t.blogCiteCopied}
+                disabled
               >
                 <Copy width="14" height="14" aria-hidden="true" /> {t.blogCopyCite}
               </button>
@@ -362,7 +334,7 @@ const jsonLd = {
                 class="precision-card precision-card--interactive p-3 no-underline flex flex-col gap-1"
               >
                 <span class="text-meta font-mono-code text-ink-subtle">
-                  ← {t.blogPrevPost}
+                  ← {post.data.series ? (lang === "zh" ? "上一篇（按发布时间）" : "Previous by date") : t.blogPrevPost}
                 </span>
                 <span class="text-body font-medium text-ink">
                   <BlogTitle text={lang === "zh" ? prevPost.data.title : prevPost.data.titleEn} />
@@ -389,8 +361,36 @@ const jsonLd = {
             )}
           </nav>
         </div>
-
-
+        {hasSidebar && (
+          <aside class:list={["article-toc", seriesPosts.length < 2 && "hidden lg:block"]} aria-label={t.blogTocHeading}>
+            {tocHeadings.length > 0 && (
+              <div class="hidden lg:block">
+                <div class="article-toc__title">{t.blogTocHeading}</div>
+                <ul class="article-toc__list">
+                  {tocHeadings.map((h) => (
+                    <li class={h.depth === 3 ? "pl-3" : ""}>
+                      <a href={`#${h.slug}`} class="article-toc__link" data-toc-link={h.slug}>
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {seriesPosts.length > 1 && (
+              <nav class="article-series space-y-2" aria-label={lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}>
+                <strong>{lang === "zh" ? "从零实现 Coding Agent" : "Build a Coding Agent"}</strong>
+                <ol class="grid sm:grid-cols-2 lg:grid-cols-1 gap-2 text-meta">
+                  {seriesPosts.map((entry) => (
+                    <li><a href={localizePath(`/blog/${entry.id}/`, lang)} aria-current={entry.id === post.id ? "page" : undefined}>
+                      <span><BlogTitle text={lang === "zh" ? entry.data.title : entry.data.titleEn} /></span>
+                    </a></li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+          </aside>
+        )}
       </div>
     </div>
   </article>
@@ -423,6 +423,14 @@ const jsonLd = {
         }, 1600);
       });
     });
+    const updateCodeScrollHints = () => {
+      document.querySelectorAll<HTMLElement>(".mdx-prose .code-block").forEach((block) => {
+        const pre = block.querySelector("pre");
+        block.toggleAttribute("data-scrollable", Boolean(pre && pre.scrollWidth > pre.clientWidth + 1));
+      });
+    };
+    updateCodeScrollHints();
+    window.addEventListener("resize", updateCodeScrollHints, { passive: true });
 
     // 2. Heading anchor links (#)
     const prose = document.querySelector<HTMLElement>(".mdx-prose");
@@ -461,24 +469,6 @@ const jsonLd = {
       syncLanguageLinks();
       window.addEventListener("hashchange", syncLanguageLinks);
       window.addEventListener("popstate", syncLanguageLinks);
-    }
-
-    // Keep the reading area clear once a visitor starts reading the article.
-    const langBanner = document.getElementById("lang-banner");
-    if (langBanner) {
-      const hideSuggestion = () => {
-        langBanner.classList.remove("is-visible");
-        langBanner.hidden = true;
-        window.removeEventListener("scroll", hideWhenReading);
-        window.removeEventListener("hashchange", hideSuggestion);
-      };
-      const hideWhenReading = () => {
-        if (window.scrollY > window.innerHeight * 0.5 && !langBanner.contains(document.activeElement)) {
-          hideSuggestion();
-        }
-      };
-      window.addEventListener("scroll", hideWhenReading, { passive: true });
-      window.addEventListener("hashchange", hideSuggestion);
     }
 
     // 3. Track the active heading in both desktop and mobile TOCs.
@@ -552,6 +542,7 @@ const jsonLd = {
           const text = btn.dataset.copyArticleUrl || btn.dataset.copyArticleCite;
           if (text) copyWithToast(text, btn.dataset.copiedToast || linkCopiedText);
         });
+        btn.disabled = false;
       });
   </script>
 </BaseLayout>

@@ -36,8 +36,8 @@ const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegat
       {nodes.map((node, i) => {
         const Icon = icons[i];
         return (
-          <button class="layer" style={`--index:${nodes.length - 1 - i}`} type="button" aria-pressed={i === 1} aria-controls={`layer-${i}`} title={node}>
-            <span class="sr-only">{node}</span>
+          <button class="layer" style={`--index:${nodes.length - 1 - i}`} type="button" aria-pressed={i === 1} aria-controls={`layer-${i}`} title={node} disabled>
+            <span class="layer-name">{node}</span>
             <span class="wafer" aria-hidden="true"><Icon /></span>
           </button>
         );
@@ -45,7 +45,7 @@ const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegat
     </div>
     <div class="flex items-center justify-center gap-4 text-meta text-ink-muted">
       <span>{zh ? "拖动旋转 · 点击拆解" : "Drag to rotate · Select a layer"}</span>
-      <button type="button" data-reset aria-label={zh ? "重置模型" : "Reset model"}><Rotate width="17" height="17" /></button>
+      <button type="button" data-reset aria-label={zh ? "重置模型" : "Reset model"} disabled><Rotate width="17" height="17" /></button>
     </div>
   </div>
   <div class="detail">
@@ -58,8 +58,8 @@ const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegat
         </div>
         <p>{i === 1 ? zh ? "允许写入这个文件吗？" : "Allow writing to this file?" : notes[i]}</p>
         <div class="flex gap-2">
-          <button class="btn-primary" data-result={results[i]}>{actions[i]}</button>
-          {i === 1 && <button class="deny" data-result={zh ? "写入被拦截。Agent 收到拒绝结果，文件保持原样。" : "Write blocked. The agent receives a refusal and the file is unchanged."}>{zh ? "拒绝" : "Deny"}</button>}
+          <button class="btn-primary" data-result={results[i]} disabled>{actions[i]}</button>
+          {i === 1 && <button class="deny" data-result={zh ? "写入被拦截。Agent 收到拒绝结果，文件保持原样。" : "Write blocked. The agent receives a refusal and the file is unchanged."} disabled>{zh ? "拒绝" : "Deny"}</button>}
         </div>
       </div>
     ))}
@@ -120,4 +120,5 @@ const calls = ["plan()", 'writeFile("README.md")', "compact_context()", 'delegat
   model.querySelectorAll<HTMLButtonElement>("[data-result]").forEach((button) => {
     button.addEventListener("click", () => { status.textContent = button.dataset.result!; });
   });
+  model.querySelectorAll<HTMLButtonElement>("button").forEach((button) => { button.disabled = false; });
 </script>

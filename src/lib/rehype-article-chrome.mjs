@@ -50,12 +50,14 @@ export function rehypeArticleChrome() {
             disabled: true,
           });
           const toolbar = element("div", "code-block__toolbar", [meta, copy]);
+          toolbar.children.push(element("span", "code-block__scroll-hint", [text(isEn ? "Scroll code horizontally" : "代码可横向滚动")], { ariaHidden: "true" }));
           return element("div", "code-block", [toolbar, node]);
         }
 
         if (node.children) decorate(node);
         if ((node.tagName === "h2" || node.tagName === "h3") && props.id) {
           props.tabIndex = -1;
+          props.ariaLabel = headings.get(props.id) || props.id;
           // Keep the anchor empty so Astro's heading text and TOC stay unchanged.
           const label = `${isEn ? "Copy section link" : "复制章节链接"} ${headings.get(props.id) || props.id}`;
           node.children.push(element("a", "heading-anchor", [], {

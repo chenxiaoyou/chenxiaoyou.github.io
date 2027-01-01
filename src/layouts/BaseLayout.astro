@@ -208,36 +208,6 @@ const t = translations[lang];
       <slot name="nav-action" />
     </SiteNav>
 
-    {includeAlternates ? (
-      <aside
-        id="lang-banner"
-        class="lang-banner"
-        hidden
-        data-page-lang={lang}
-        data-target-lang={lang === "zh" ? "en" : "zh"}
-        aria-label={t.langBannerCta}
-      >
-        <span>{t.langBannerPrompt}</span>
-        <a
-          href={localizePath(canonicalBasePath, lang === "zh" ? "en" : "zh")}
-          data-lang-toggle
-          data-target-lang={lang === "zh" ? "en" : "zh"}
-          hreflang={lang === "zh" ? "en" : "zh-CN"}
-          class="lang-banner__cta"
-        >
-          {t.langBannerCta} →
-        </a>
-        <button
-          type="button"
-          class="lang-banner__dismiss"
-          data-lang-banner-dismiss
-          aria-label={t.langBannerDismiss}
-        >
-          ×
-        </button>
-      </aside>
-    ) : null}
-
     <main id="top" tabindex="-1">
       <slot />
     </main>
@@ -338,6 +308,7 @@ const t = translations[lang];
             showToast(btn.dataset.themeSystemToast || "");
           }
         });
+        btn.disabled = false;
       });
 
       const languageLinks = document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]");
@@ -363,32 +334,6 @@ const t = translations[lang];
           }
         });
       });
-
-      // Suggest the browser language above the page content.
-      const langBanner = document.getElementById("lang-banner");
-      if (langBanner) {
-        try {
-          const savedLang = localStorage.getItem("site-language");
-          const dismissed = localStorage.getItem("lang-banner-dismissed");
-          const pageLang = langBanner.dataset.pageLang;
-          const browserLang = (navigator.languages?.[0] || navigator.language || "").toLowerCase();
-          const shouldSuggest =
-            !savedLang &&
-            !dismissed &&
-            !window.location.hash &&
-            window.scrollY < window.innerHeight * 0.5 &&
-            ((pageLang === "zh" && browserLang.startsWith("en")) ||
-              (pageLang === "en" && browserLang.startsWith("zh")));
-          if (shouldSuggest) langBanner.hidden = false;
-        } catch {}
-
-        langBanner.querySelector("[data-lang-banner-dismiss]")?.addEventListener("click", () => {
-          langBanner.hidden = true;
-          try {
-            localStorage.setItem("lang-banner-dismissed", "1");
-          } catch {}
-        });
-      }
 
       // Mobile navigation drawer with focus management, backdrop, scroll lock & Esc restore
       const menuBtn = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
@@ -421,6 +366,7 @@ const t = translations[lang];
       menuBtn?.addEventListener("click", () => {
         setMenuOpen(!isMenuOpen(), false);
       });
+      if (menuBtn) menuBtn.disabled = false;
 
       backdrop?.addEventListener("click", () => {
         setMenuOpen(false, true);
