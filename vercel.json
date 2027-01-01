@@ -27,7 +27,7 @@
     },
     {
       "source": "/quality/",
-      "destination": "/blog/astro-5-static-site-zero-cls/#用构建产物核对脚本预算",
+      "destination": "/blog/astro-5-static-site-zero-cls/",
       "permanent": true
     },
     {
