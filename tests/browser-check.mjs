@@ -19,10 +19,18 @@ await withBrowserPreview(async (browser, origin) => {
     const response = await page.goto(origin + path, { waitUntil: "load" });
     assert.ok(response?.ok() || response?.status() === 304, path);
   };
-  const assertNoHorizontalOverflow = async () =>
-    assert.ok(await page.evaluate(() =>
-      Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) <= window.innerWidth
-    ), page.url());
+  const assertNoHorizontalOverflow = async () => {
+    const layout = await page.evaluate(() => {
+      const offenders = [...document.body.querySelectorAll("*")].flatMap((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1) return [];
+        return [{ tag: el.tagName, id: el.id, className: typeof el.className === "string" ? el.className : "",
+          left: rect.left, right: rect.right, width: rect.width, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }];
+      }).sort((a, b) => b.right - a.right).slice(0, 8);
+      return { viewportWidth: innerWidth, documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), offenders };
+    });
+    assert.ok(layout.documentWidth <= layout.viewportWidth, `${page.url()} ${JSON.stringify(layout)}`);
+  };
   const follow = async (selector, path) => {
     await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click(selector)]);
     assert.equal(await page.evaluate(() => location.href), origin + path);
