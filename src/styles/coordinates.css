@@ -319,6 +319,8 @@
 }
 @media (min-width: 871px) and (max-height: 800px) {
   .season-book { padding-top: 8px; }
+  .book-copy h1 { margin-bottom: 4px; }
+  .book-copy p { margin-top: 4px; }
 }
 @media (min-width: 641px) {
   /* The artwork includes a narrow paper margin beyond the book cover. */
