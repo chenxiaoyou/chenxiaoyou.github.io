@@ -39,8 +39,11 @@ const paintings = import.meta.glob<ImageMetadata>("../assets/reading/*.webp", { 
       >
         {["day", "night"].map((theme) => {
           const art = paintings[`../assets/reading/${cover}-${theme}.webp`];
-          return <img class={`painting-${theme}`} src={art.src} data-deferred-src={art.src} alt="" loading="lazy"
-            width={art.width} height={art.height} decoding="async" />;
+          return <Fragment>
+            <img class={`painting-${theme}`} data-deferred-src={art.src} alt="" loading="lazy"
+              width={art.width} height={art.height} decoding="async" />
+            <noscript><style>img[data-deferred-src] { display: none; }</style><img class={`painting-${theme}`} src={art.src} alt="" width={art.width} height={art.height} /></noscript>
+          </Fragment>;
         })}
         <div class="min-w-0 space-y-2">
           <h2

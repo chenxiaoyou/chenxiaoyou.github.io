@@ -610,7 +610,7 @@ await withBrowserPreview(async (browser, origin) => {
   assert.ok(await noJsPage.$("noscript nav a[href='/en/blog/']"), "No-script mobile navigation should expose the blog link");
   assert.equal(await noJsPage.$eval("[data-mobile-menu-toggle]", (button) => getComputedStyle(button).display), "none");
   assert.equal(await noJsPage.$("#blog-search"), null, "The small blog archive should not expose search UI");
-  assert.equal(await noJsPage.$$eval(".post-row img", (images) => images.every((image) => image.hasAttribute("src"))), true,
+  assert.equal(await noJsPage.$$eval(".post-row noscript img", (images) => images.every((image) => image.hasAttribute("src"))), true,
     "No-script article covers should keep usable image sources");
   await noJsPage.goto(origin + "/");
   assert.equal(await noJsPage.$$eval("#agent-model button", (buttons) => buttons.every((button) => button.disabled)), true);

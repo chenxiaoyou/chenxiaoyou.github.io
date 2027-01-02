@@ -12,8 +12,11 @@ const images = import.meta.glob<ImageMetadata>(
 
 {["day", "night"].map((theme) => {
   const image = images[`../assets/home/${scene}-${theme}.webp`];
-  return <img class={`painting-${theme}`} src={image.src} data-deferred-src={image.src} width={image.width} height={image.height}
-    loading="lazy" decoding="async" fetchpriority="low" alt="" />;
+  return <Fragment>
+    <img class={`painting-${theme}`} data-deferred-src={image.src} width={image.width} height={image.height}
+      loading="lazy" decoding="async" fetchpriority="low" alt="" />
+    <noscript><style>img[data-deferred-src] { display: none; }</style><img class={`painting-${theme}`} src={image.src} width={image.width} height={image.height} alt="" /></noscript>
+  </Fragment>;
 })}
 
 <script>
