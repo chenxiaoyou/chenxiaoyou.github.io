@@ -647,7 +647,8 @@ const currentPath = coordinatePath(initial, lang);
         </div>
         <div class="coord-film__controls">
           <button id="coord-film-play" class="coord-film__play" type="button" aria-controls="coord-film-video" aria-pressed="false" disabled
-            data-play={t.coordFilmPlay} data-pause={t.coordFilmPause} data-resume={t.coordFilmResume} data-replay={t.coordFilmReplay}>
+            data-play={t.coordFilmPlay} data-pause={t.coordFilmPause} data-resume={t.coordFilmResume} data-replay={t.coordFilmReplay}
+            data-loading={lang === "zh" ? "正在载入短片…" : "Loading film…"}>
             <span class="coord-film__play-icon">
               <PlayIcon width="19" height="19" fill="currentColor" aria-hidden="true" />
               <PauseIcon width="19" height="19" fill="currentColor" aria-hidden="true" data-hidden />

@@ -75,7 +75,7 @@ html:not([data-theme]) .illustrated-site .painting-night { display: none; }
   .illustrated-site .site-nav > .site-container { gap: 6px; padding-inline: 12px; }
   .illustrated-site .site-nav .text-wordmark { font-size: 1rem; }
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .illustrated-site .site-nav > .site-container { padding-inline: min(5.6vw, 60px); }
   .illustrated-site [data-nav-list] { display: flex; }
   .illustrated-site [data-mobile-menu-toggle],
@@ -87,7 +87,7 @@ html:not([data-theme]) .illustrated-site .painting-night { display: none; }
   }
 }
 
-@media (min-width: 768px) and (max-width: 980px) {
+@media (min-width: 1024px) and (max-width: 1200px) {
   .illustrated-site .site-nav .nav-link { padding-inline: .48em; font-size: .875rem; }
   .illustrated-site .site-nav .brand-badge { width: 23px; height: 23px; }
   .illustrated-site .site-nav :is(.icon-action, .util-btn) svg { width: 17px; height: 17px; }

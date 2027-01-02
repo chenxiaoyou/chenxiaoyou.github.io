@@ -1,4 +1,4 @@
-import { prepareFilm } from "@/lib/coordinates-film-playback";
+import { prepareFilm, requestFilmPlayback } from "@/lib/coordinates-film-playback";
 import { COORDINATES_FILM } from "@/lib/coordinates-film";
 
 export function initCoordinatesFilm(
@@ -25,6 +25,7 @@ export function initCoordinatesFilm(
 
   const syncFilm = () => {
     const playing = !filmVideo.paused;
+    const pending = play?.getAttribute("aria-busy") === "true";
     const seconds = filmVideo.currentTime;
     const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
     const remainder = String(Math.floor(seconds % 60)).padStart(2, "0");
@@ -35,7 +36,7 @@ export function initCoordinatesFilm(
       seek.setAttribute("aria-valuetext", `${minutes}:${remainder} / ${COORDINATES_FILM.durationLabel}`);
     }
     play?.setAttribute("aria-pressed", String(playing));
-    if (label && play) label.textContent = (playing ? play.dataset.pause : filmVideo.ended ? play.dataset.replay : seconds > 0 ? play.dataset.resume : play.dataset.play) ?? "";
+    if (label && play) label.textContent = pending ? play.dataset.loading ?? "" : (playing ? play.dataset.pause : filmVideo.ended ? play.dataset.replay : seconds > 0 ? play.dataset.resume : play.dataset.play) ?? "";
     icons?.[0]?.toggleAttribute("data-hidden", playing);
     icons?.[1]?.toggleAttribute("data-hidden", !playing);
     const active = chapters.findLastIndex((chapter) => Number(chapter.dataset.filmTime) <= seconds);
@@ -53,11 +54,27 @@ export function initCoordinatesFilm(
     }
     if (close) close.hidden = false;
     if (error) error.hidden = true;
-    if (filmVideo.error) filmVideo.load();
-    if (offset !== undefined) filmVideo.currentTime = offset;
-    else if (filmVideo.ended) filmVideo.currentTime = 0;
+    if (offset === undefined && filmVideo.ended) filmVideo.currentTime = 0;
     syncAtmosphere();
-    void filmVideo.play().catch((reason: DOMException) => { if (error && reason.name !== "AbortError") error.hidden = false; });
+    requestFilmPlayback(filmVideo, {
+      offset,
+      onPending: () => {
+        if (error) error.hidden = true;
+        if (play) {
+          play.disabled = true;
+          play.setAttribute("aria-busy", "true");
+        }
+        syncFilm();
+      },
+      onError: () => {
+        if (error) error.hidden = false;
+        if (play) {
+          play.disabled = false;
+          play.removeAttribute("aria-busy");
+        }
+        syncFilm();
+      },
+    });
     if (opening) requestAnimationFrame(() => filmVideo.scrollIntoView({ block: "center" }));
   };
 
@@ -76,11 +93,25 @@ export function initCoordinatesFilm(
     if (cover) cover.hidden = true;
     filmVideo.classList.remove("awaiting-frame");
   };
-  filmVideo.addEventListener("playing", showFrame);
+  filmVideo.addEventListener("playing", () => {
+    showFrame();
+    if (play) {
+      play.disabled = false;
+      play.removeAttribute("aria-busy");
+    }
+    syncFilm();
+  });
   filmVideo.addEventListener("seeked", showFrame);
   filmVideo.addEventListener("play", () => { pauseTour(); syncAtmosphere(); });
   for (const event of ["play", "pause", "timeupdate", "seeked", "ended"]) filmVideo.addEventListener(event, syncFilm);
-  filmVideo.addEventListener("error", () => { if (error && !filmVideo.hidden) error.hidden = false; });
+  filmVideo.addEventListener("error", () => {
+    if (error && !filmVideo.hidden) error.hidden = false;
+    if (play && !filmVideo.hidden) {
+      play.disabled = false;
+      play.removeAttribute("aria-busy");
+    }
+    syncFilm();
+  });
   if (play) play.disabled = false;
   if (seek) seek.disabled = false;
   root.querySelectorAll<HTMLButtonElement>("[data-film-time]").forEach((button) => { button.disabled = false; });

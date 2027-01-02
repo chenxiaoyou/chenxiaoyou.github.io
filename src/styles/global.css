@@ -653,6 +653,7 @@ a.precision-card--interactive:active {
     background-color var(--dur-med) var(--ease-out),
     border-color var(--dur-med) var(--ease-out);
 }
+.site-nav :is(.util-btn, .icon-action, [data-lang-toggle]) { min-width: 44px; min-height: 44px; }
 
 .site-nav.is-scrolled {
   border-bottom-color: var(--border);

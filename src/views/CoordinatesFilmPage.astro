@@ -153,7 +153,7 @@ const jsonLd = {
 
   <script>
     import { COORDINATES_FILM } from "@/lib/coordinates-film";
-    import { prepareFilm } from "@/lib/coordinates-film-playback";
+    import { prepareFilm, requestFilmPlayback } from "@/lib/coordinates-film-playback";
 
     const video = document.querySelector<HTMLVideoElement>("#film-watch-video");
     if (video) {
@@ -205,21 +205,15 @@ const jsonLd = {
       };
       const play = () => {
         if (error) error.hidden = true;
-        if (start) {
-          start.disabled = true;
-          start.setAttribute("aria-busy", "true");
-          const label = start.querySelector("span");
-          if (label) label.textContent = start.dataset.loading ?? "";
-        }
-        const retryAt = video.currentTime;
-        if (video.error) {
-          video.load();
-          if (retryAt > 0) {
-            video.addEventListener("loadedmetadata", () => { video.currentTime = retryAt; }, { once: true });
-          }
-        }
-        void video.play().catch((reason: DOMException) => {
-          if (reason.name !== "AbortError") {
+        requestFilmPlayback(video, {
+          onPending: () => {
+            if (!start) return;
+            start.disabled = true;
+            start.setAttribute("aria-busy", "true");
+            const label = start.querySelector("span");
+            if (label) label.textContent = start.dataset.loading ?? "";
+          },
+          onError: () => {
             if (error) error.hidden = false;
             if (start) {
               start.disabled = false;
@@ -227,7 +221,7 @@ const jsonLd = {
               const label = start.querySelector("span");
               if (label) label.textContent = start.dataset.play ?? "";
             }
-          }
+          },
         });
       };
       if (start) {

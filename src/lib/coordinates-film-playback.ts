@@ -2,6 +2,25 @@ import { allowed, createReporter, resourceCache } from "@/lib/coordinates-media-
 
 type Connection = { saveData?: boolean; effectiveType?: string; downlink?: number };
 
+export function requestFilmPlayback(
+  video: HTMLVideoElement,
+  options: { offset?: number; onPending?: () => void; onError?: () => void } = {},
+) {
+  const resumeAt = options.offset ?? video.currentTime;
+  options.onPending?.();
+  if (video.error) {
+    video.load();
+    if (resumeAt > 0) {
+      video.addEventListener("loadedmetadata", () => { video.currentTime = resumeAt; }, { once: true });
+    }
+  } else if (options.offset !== undefined) {
+    video.currentTime = options.offset;
+  }
+  void video.play().catch((reason: DOMException) => {
+    if (reason.name !== "AbortError") options.onError?.();
+  });
+}
+
 export function prepareFilm(video: HTMLVideoElement, triggers: NodeListOf<HTMLElement>) {
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
   const bandwidth = connection?.downlink ?? Infinity;

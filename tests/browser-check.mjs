@@ -236,7 +236,7 @@ await withBrowserPreview(async (browser, origin) => {
       });
     }), path);
   }
-  await page.setViewport({ width: 768, height: 850 });
+  await page.setViewport({ width: 1024, height: 850 });
   await load("/en/");
   await load("/#experience");
   await page.waitForSelector('[data-nav-section="experience"][aria-current="location"]');
@@ -605,9 +605,21 @@ await withBrowserPreview(async (browser, origin) => {
   const noJsContext = await browser.createBrowserContext();
   const noJsPage = await noJsContext.newPage();
   await noJsPage.setJavaScriptEnabled(false);
+  for (const width of [320, 390, 767, 768, 1023, 1024]) {
+    await noJsPage.setViewport({ width, height: 844 });
+    await noJsPage.goto(origin + "/en/blog/");
+    assert.ok(await noJsPage.$("noscript nav a[href='/en/blog/']"), `No-script navigation should expose the blog link at ${width}px`);
+    const fallbackVisible = await noJsPage.$eval("noscript nav", (nav) => getComputedStyle(nav).display !== "none");
+    assert.equal(fallbackVisible, width < 1024, `Exactly one primary navigation strategy should show at ${width}px`);
+    const desktopVisible = await noJsPage.$eval("#site-nav [data-nav-list]", (nav) => getComputedStyle(nav).display !== "none");
+    assert.equal(desktopVisible, width >= 1024, `The desktop navigation should use the same 1024px breakpoint at ${width}px`);
+    assert.equal(await noJsPage.$eval(".site-nav", (header) => getComputedStyle(header).position), "static",
+      `No-script navigation should stay in document flow at ${width}px`);
+    assert.ok(await noJsPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `No-script navigation should not overflow at ${width}px`);
+  }
   await noJsPage.setViewport({ width: 390, height: 844 });
   await noJsPage.goto(origin + "/en/blog/");
-  assert.ok(await noJsPage.$("noscript nav a[href='/en/blog/']"), "No-script mobile navigation should expose the blog link");
   assert.equal(await noJsPage.$eval("[data-mobile-menu-toggle]", (button) => getComputedStyle(button).display), "none");
   assert.equal(await noJsPage.$("#blog-search"), null, "The small blog archive should not expose search UI");
   assert.equal(await noJsPage.$$eval(".post-row noscript img", (images) => images.every((image) => image.hasAttribute("src"))), true,

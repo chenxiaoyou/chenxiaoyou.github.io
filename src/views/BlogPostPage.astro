@@ -31,11 +31,19 @@ const t = translations[lang];
 const relatedProjects = PROJECTS.filter((project) => project.relatedBlogSlugs.includes(post.id));
 const alternateHeadings = (await render(lang === "en" ? post : post.enEntry)).headings
   .filter((h) => h.depth === 2 || h.depth === 3);
-// The translations share the same section order. Only map matching heading structures.
-const alternateSections = tocHeadings.length === alternateHeadings.length &&
-  tocHeadings.every((h, index) => h.depth === alternateHeadings[index].depth)
-  ? tocHeadings.map((h, index) => [h.slug, alternateHeadings[index].slug])
-  : [];
+const headingPairs: [string, string][] = Object.entries(post.data.headingTranslations)
+  .map(([zh, en]): [string, string] => lang === "en" ? [en, zh] : [zh, en]);
+const headingMap = new Map<string, string>(headingPairs);
+const alternateBySlug = new Map<string, typeof alternateHeadings[number]>(alternateHeadings.map((heading) => [heading.slug, heading]));
+const alternateSections = tocHeadings.map((heading) => {
+  const alternateSlug = headingMap.get(heading.slug);
+  const alternate = alternateSlug ? alternateBySlug.get(alternateSlug) : undefined;
+  return alternate && alternate.depth === heading.depth ? [heading.slug, alternate.slug] : null;
+});
+if (alternateSections.some((section) => !section) || alternateSections.length !== alternateHeadings.length) {
+  throw new Error(`Missing or stale bilingual heading map for ${post.id}`);
+}
+const validAlternateSections = alternateSections as [string, string][];
 
 const { wordCount, readTime } = articleMetrics(activeEntry.body);
 
@@ -219,7 +227,7 @@ const jsonLd = {
           <div
             class="mdx-prose"
             data-link-copied={t.blogLinkCopied}
-            data-alternate-sections={alternateSections.length > 0 ? JSON.stringify(alternateSections) : undefined}
+            data-alternate-sections={JSON.stringify(validAlternateSections)}
           >
             <Content />
           </div>
