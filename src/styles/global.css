@@ -806,6 +806,7 @@ html:has(.site-nav.is-menu-open) {
 ::view-transition-new(root) {
   animation-duration: 180ms;
   animation-timing-function: var(--ease-out);
+  pointer-events: none;
 }
 
 ::view-transition-group(*) {

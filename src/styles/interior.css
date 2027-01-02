@@ -30,17 +30,15 @@
   inset: 0 calc(-1 * var(--gutter));
   z-index: -1;
   pointer-events: none;
-  background: var(--art) right center / 76% auto no-repeat;
+  background: var(--day) right center / 76% auto no-repeat;
   mask-image: linear-gradient(to right, transparent 42%, black 53% 97%, transparent),
     linear-gradient(transparent, black 9% 87%, transparent);
   mask-composite: intersect;
 }
-.library { --art: url("../assets/reading/library-day.webp"); min-height: min(27vw,324px); }
-.reading { --art: url("../assets/reading/reading-day.webp"); min-height: min(34vw,408px); }
-.coding { --art: url("../assets/reading/coding-day.webp"); }
-[data-theme="dark"] .library { --art: url("../assets/reading/library-night.webp"); }
-[data-theme="dark"] .reading { --art: url("../assets/reading/reading-night.webp"); }
-[data-theme="dark"] .coding { --art: url("../assets/reading/coding-night.webp"); }
+.library { --day: url("../assets/reading/library-day.webp"); --night: url("../assets/reading/library-night.webp"); min-height: min(27vw,324px); }
+.reading { --day: url("../assets/reading/reading-day.webp"); --night: url("../assets/reading/reading-night.webp"); min-height: min(34vw,408px); }
+.coding { --day: url("../assets/reading/coding-day.webp"); --night: url("../assets/reading/coding-night.webp"); }
+[data-theme="dark"] .chapter-banner::before { background-image: var(--night); }
 .chapter-banner h1 {
   font-size: clamp(1.9rem, 5.3vw, 4rem);
   line-height: 1.15;

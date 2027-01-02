@@ -55,6 +55,7 @@ export function initCoordinatesPage() {
   const currentPic = document.getElementById("coord-feature-current") as HTMLPictureElement | null;
   const lmName = document.getElementById("coord-lm-name");
   const lmDesc = document.getElementById("coord-lm-desc");
+  const imageRetry = document.getElementById("coord-image-retry");
   const chapter = root.querySelector<HTMLAnchorElement>("#coord-art-chapter");
   const rows = root.querySelectorAll<HTMLLIElement>(".landmark-row");
   const counter = document.getElementById("coord-counter");
@@ -311,14 +312,13 @@ export function initCoordinatesPage() {
       if (seq !== featureSeq) return;
     }
     const target = selection.landmark;
+    if (imageRetry) imageRetry.hidden = true;
     if (featureBtn) {
       const name = `${featureBtn.dataset.expandLabel ?? ""} · ${target.name}`;
       featureBtn.setAttribute("aria-label", name);
       featureBtn.setAttribute("title", name);
     }
     renderLandmarkList();
-    if (lmName) lmName.textContent = target.name;
-    if (lmDesc) lmDesc.textContent = target.caption;
     if (!activePic || !standbyPic) return;
     const current = activePic.querySelector("img");
     if (current?.getAttribute("src") === target.image && current.naturalWidth) {
@@ -342,7 +342,13 @@ export function initCoordinatesPage() {
     incomingImg.className = "landmark-feature__img landmark-feature__img--preparing";
     await decodePainting(incomingPic, incomingImg, target, decoded);
     if (seq !== featureSeq) return;
-    if (!incomingImg.naturalWidth) return;
+    if (!incomingImg.naturalWidth) {
+      activePic.hidden = true;
+      if (lmName) lmName.textContent = target.name;
+      if (lmDesc) lmDesc.textContent = payload.labels.imageFailed;
+      if (imageRetry) imageRetry.hidden = false;
+      return;
+    }
     outgoingPic.hidden = !incomingImg.naturalWidth;
     outgoingImg.className = "landmark-feature__img landmark-feature__img--under";
     outgoingImg.setAttribute("aria-hidden", "true");
@@ -351,6 +357,9 @@ export function initCoordinatesPage() {
     incomingImg.className = "landmark-feature__img landmark-feature__img--current";
     activePic = incomingPic;
     standbyPic = outgoingPic;
+    if (lmName) lmName.textContent = target.name;
+    if (lmDesc) lmDesc.textContent = target.caption;
+    if (imageRetry) imageRetry.hidden = true;
     if (copyLink) copyLink.disabled = false;
     preloader?.painted(incomingImg, start);
   };
@@ -571,11 +580,12 @@ export function initCoordinatesPage() {
     mapToggle.setAttribute("aria-expanded", String(open));
     if (open) {
       const activePin = mapPins.find((pin) => pin.classList.contains("is-active")) ?? mapPins[0];
-      activePin?.focus({ preventScroll: true });
+      activePin?.focus();
     }
   });
   if (mapToggle instanceof HTMLButtonElement) mapToggle.disabled = false;
   featureBtn?.addEventListener("click", () => { void openLightbox(false); });
+  imageRetry?.addEventListener("click", () => { void syncLandmarkFeature(); });
   posterBtn?.addEventListener("click", () => { void openLightbox(true); });
   if (featureBtn instanceof HTMLButtonElement) featureBtn.disabled = false;
   if (posterBtn instanceof HTMLButtonElement) posterBtn.disabled = false;

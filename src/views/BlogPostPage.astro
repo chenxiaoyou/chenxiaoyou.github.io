@@ -11,18 +11,19 @@ import { PROJECTS, SITE_META } from "@/lib/site-data";
 import { translations, type Lang } from "@/lib/i18n";
 import { localizePath } from "@/lib/routes";
 import { articleMetrics, formatDate, type BlogPost } from "@/lib/blog";
-import { slugifyTag } from "@/lib/tags";
+import { publicTagGroups, slugifyTag, type TagGroup } from "@/lib/tags";
 
 export interface Props {
   lang: Lang;
   post: BlogPost;
   seriesPosts?: BlogPost[];
   relatedPosts?: BlogPost[];
+  tagGroups?: TagGroup[];
   prevPost: BlogPost | null;
   nextPost: BlogPost | null;
 }
 
-const { lang, post, relatedPosts = [], seriesPosts = [], prevPost, nextPost } = Astro.props;
+const { lang, post, relatedPosts = [], tagGroups = [], seriesPosts = [], prevPost, nextPost } = Astro.props;
 const activeEntry = lang === "en" ? post.enEntry : post;
 const { Content, headings } = await render(activeEntry);
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
@@ -176,14 +177,12 @@ const jsonLd = {
 
         {post.data.tags.length > 0 ? (
           <div class="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label={t.blogTagsAria}>
-            {post.data.tags.map((tag) => (
-              <a
-                href={localizePath(`/blog/tag/${slugifyTag(tag)}/`, lang)}
-                class="blog-tag"
-              >
-                #{tag}
-              </a>
-            ))}
+            {post.data.tags.map((tag) => {
+              const group = tagGroups.find((item) => item.slug === slugifyTag(tag));
+              return group && publicTagGroups([group]).length ? (
+                <a href={localizePath(`/blog/tag/${group.slug}/`, lang)} class="blog-tag">#{tag}</a>
+              ) : <span class="blog-tag" aria-current="page">#{tag}</span>;
+            })}
           </div>
         ) : null}
       </header>

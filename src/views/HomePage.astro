@@ -1,6 +1,6 @@
 ---
 import HomePainting from "@/components/HomePainting.astro";
-import Download from "feather-icons/dist/icons/download.svg";
+import FileText from "feather-icons/dist/icons/file-text.svg";
 import homeCss from "@/styles/home.css?inline";
 import BlogTitle from "@/components/BlogTitle.astro";
 import ArrowRight from "feather-icons/dist/icons/arrow-right.svg";
@@ -156,7 +156,7 @@ const jsonLd = {
       <p class="about-intro">{t.aboutLead}</p>
       <div class="about-actions">
         <a href={localizePath("/coordinates/", lang)}>{t.navCoordinates} <ArrowUpRight width="16" height="16" aria-hidden="true" /></a>
-        <a href={SITE_META.resumePdf} download><Download width="16" height="16" aria-hidden="true" />{t.heroResumeCta}</a>
+        <a href={SITE_META.resumePdf} target="_blank" rel="noopener noreferrer"><FileText width="16" height="16" aria-hidden="true" />{t.heroResumeCta}</a>
       </div>
     </div>
     <a class="book-link" href={localizePath("/coordinates/", lang)} aria-label={t.coordHeading}>

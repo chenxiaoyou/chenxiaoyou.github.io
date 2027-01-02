@@ -32,6 +32,7 @@ const stageIcons = [FileText, GitBranch, Send];
   data-blocked={t.wbStage3Status}
   data-fixed={zh ? "修复已应用，可以重新验证" : "Fix applied. Rerun the gate to verify it."}
   data-passed={zh ? "契约与延迟校验通过，已发布" : "Contract and latency checks passed. Released."}
+  data-dirty={zh ? "参数已变更，请重新运行门禁。" : "Inputs changed. Rerun the gate to verify."}
   aria-labelledby="wb-heading"
 >
   <details class="gate-demo">
@@ -160,19 +161,21 @@ const stageIcons = [FileText, GitBranch, Send];
       button.disabled = false;
       button.addEventListener("click", () => show(button.dataset.wbStage!));
     });
-    const reset = () => {
+    const markDirty = () => {
       window.clearTimeout(timer);
-      fixed = false;
-      finish();
+      root.dataset.phase = "dirty";
+      fix.disabled = false;
+      run.disabled = false;
+      status.textContent = root.dataset.dirty ?? "";
     };
     fault.addEventListener("change", () => {
+      fixed = false;
       updateReading(fault.value === "schema" ? releaseFixtures.schema.p99 : releaseFixtures.latency.p99);
-      reset();
+      markDirty();
     });
     slider.addEventListener("input", () => {
-      fault.value = "latency";
       updateReading(slider.valueAsNumber);
-      reset();
+      markDirty();
     });
     fix.addEventListener("click", () => {
       updateReading(releaseFixtures.healthy.p99);

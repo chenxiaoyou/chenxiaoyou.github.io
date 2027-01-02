@@ -148,15 +148,9 @@ export function prepareBook(
     const start = adjacent(0);
     // Leave the first interaction free of competing transfers.
     await new Promise((resolve) => window.setTimeout(resolve, 450));
-    // Both arrows wrap around the four-city book.
-    for (const offset of [1, -1, 2]) {
-      if (id !== queue || busy() || onDemand() || slow() || adjacent(0) !== start) return;
-      const image = images[adjacent(offset)];
-      if (image.loading !== "lazy") continue;
-      await decode(image).catch(() => {});
-      // Give a swipe or a scroll into the gallery time to supersede the queue.
-      if (offset === 1) await new Promise((resolve) => window.setTimeout(resolve, 400));
-    }
+    if (id !== queue || busy() || onDemand() || slow() || adjacent(0) !== start) return;
+    const next = images[adjacent(1)];
+    if (next.loading === "lazy") await decode(next).catch(() => {});
   };
   const hint = (index: number) => {
     const image = images[index];

@@ -58,6 +58,7 @@ html[data-theme="dark"] {
 .illustrated-site .precision-card { background-color: var(--surface); }
 [data-theme="dark"] .painting-day,
 [data-theme="light"] .painting-night { display: none; }
+html:not([data-theme]) .illustrated-site .painting-night { display: none; }
 .illustrated-site .site-nav .brand-badge { width: 30px; height: 30px; }
 .illustrated-site .site-nav .util-btn,
 .illustrated-site .site-nav .icon-action {

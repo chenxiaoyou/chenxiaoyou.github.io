@@ -180,12 +180,14 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: url("../assets/home/wafer-day.webp") center / 100% 100% no-repeat;
+    --day: url("../assets/home/wafer-day.webp");
+    --night: url("../assets/home/wafer-night.webp");
+    background: var(--day) center / 100% 100% no-repeat;
     filter: drop-shadow(0 7px 6px #12254e25);
   }
   .wafer svg { position: relative; width: 19%; height: auto; margin-bottom: 2%; }
   [data-theme="dark"] & .wafer { color: #d1efff; }
-  [data-theme="dark"] & .wafer::before { background-image: url("../assets/home/wafer-night.webp"); }
+  [data-theme="dark"] & .wafer::before { background-image: var(--night); }
   .layer[aria-pressed=true] .wafer svg { color: #813500; stroke-width: 2.4; }
   [data-theme="dark"] & .layer[aria-pressed=true] .wafer svg { color: white; }
   .layer[aria-pressed=true] .wafer::before {

@@ -91,6 +91,19 @@ await withBrowserPreview(async (browser, origin) => {
   const waitForPainting = (scene) => page.waitForFunction((name) =>
     getComputedStyle(document.querySelector(".home-hero")).backgroundImage.includes(name), {}, scene);
   await waitForPainting("hero-phone-night");
+  await page.waitForFunction(() => performance.getEntriesByType("resource")
+    .some((entry) => entry.name.includes("hero-phone-day.") && entry.encodedBodySize > 0));
+  assert.equal(await page.$eval(".book-link .painting-night", (image) => image.hasAttribute("src")), false,
+    "Preparing the alternate theme should skip offscreen illustrations");
+  await page.emulateMediaFeatures([
+    { name: "prefers-color-scheme", value: "light" },
+    { name: "prefers-reduced-motion", value: "reduce" },
+  ]);
+  await waitForPainting("hero-phone-day");
+  await page.waitForFunction(() => [...document.querySelectorAll("#blog img.painting-day")]
+    .some((image) => image.checkVisibility() && image.naturalWidth > 0));
+  await setMotion("reduce");
+  await waitForPainting("hero-phone-night");
   const deskPainting = () => page.$$eval(".book-link img", (images) =>
     images.filter((image) => image.checkVisibility()).map((image) => image.className));
   assert.deepEqual(await deskPainting(), ["painting-night"]);
@@ -154,7 +167,10 @@ await withBrowserPreview(async (browser, origin) => {
   await assertNoHorizontalOverflow();
   await page.waitForSelector("[data-wb-fault]:enabled");
   await page.select("[data-wb-fault]", "latency");
-  assert.match(await page.$eval("[data-workbench] [role=status]", (status) => status.textContent), /276 ms/);
+  assert.equal(await page.$eval("[data-workbench]", (root) => root.dataset.phase), "dirty");
+  await page.click("[data-replay]");
+  await page.waitForFunction(() => document.querySelector("[data-workbench]").dataset.phase === "blocked");
+  assert.match(await page.$eval("[data-workbench] [role=status]", (status) => status.textContent), /p99 .* ms/);
   await follow("[data-wb-report]", "/en/blog/ci-quality-gate-as-a-product/#gate-fixture");
   await load("/en/#release-demo");
   await page.select("[data-wb-fault]", "latency");
@@ -175,9 +191,12 @@ await withBrowserPreview(async (browser, origin) => {
     input.dispatchEvent(new Event("input"));
   });
   const gateState = () => page.$eval("[data-workbench]", (root) => root.dataset.phase);
-  assert.equal(await gateState(), "passed");
+  assert.equal(await gateState(), "dirty");
   await page.keyboard.press("ArrowRight");
-  assert.equal(await gateState(), "blocked");
+  assert.equal(await gateState(), "dirty");
+  await page.click("[data-replay]");
+  await page.waitForFunction(() => document.querySelector("[data-workbench]").dataset.phase === "blocked");
+  assert.match(await page.$eval("[data-workbench] [role=status]", (status) => status.textContent), /currency/);
   await follow("[data-wb-report]", "/blog/ci-quality-gate-as-a-product/#gate-fixture");
 
   for (const [path, height] of [
@@ -188,7 +207,6 @@ await withBrowserPreview(async (browser, origin) => {
   ]) {
     await page.setViewport({ width: 320, height });
     await load(path);
-    if (path.endsWith("#stack")) await page.$eval(".book-link .painting-night", (book) => book.decode());
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => {
       const target = document.querySelector(":target")?.getBoundingClientRect();
@@ -256,8 +274,7 @@ await withBrowserPreview(async (browser, origin) => {
 
   await page.setViewport({ width: 1280, height: 760 });
   await load("/en/#blog");
-  await page.waitForSelector('#site-nav [aria-current="location"][href="/en/blog/"]');
-  await follow('#site-nav [aria-current="location"]', "/en/blog/");
+  await follow('#site-nav a[href="/en/blog/"]', "/en/blog/");
   await page.setViewport({ width: 1366, height: 768 });
   await load("/coordinates/nanjing/");
   await page.waitForSelector(".coord-map-sequence", { hidden: true });
@@ -359,16 +376,16 @@ await withBrowserPreview(async (browser, origin) => {
   ), [await page.$eval(".paper-scene:not([hidden])", (image) => image.currentSrc)], "Reuse the responsive preload on high-density phones");
   await page.waitForFunction(() => {
     const book = document.querySelector(".season-book");
-    const visible = [...document.querySelectorAll(".paper-scene")].filter((image) => !image.hidden);
-    return book.getBoundingClientRect().height > 0 && visible.every((image) => image.complete && image.naturalWidth);
+    const visible = document.querySelector(".paper-scene:not([hidden])");
+    return book.getBoundingClientRect().height > 0 && visible.complete && visible.naturalWidth;
   });
   await page.$eval(".book-scene", (book) => book.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForFunction(() => performance.getEntriesByType("resource")
-    .filter((entry) => entry.name.includes("/1200/book-")).length === 4);
+    .filter((entry) => /\/book-(yangzhou|nanjing)\.avif$/.test(entry.name)).length >= 2);
   assert.deepEqual(await page.evaluate(() => performance.getEntriesByType("resource")
-    .filter((entry) => entry.name.includes("/1200/book-"))
+    .filter((entry) => /\/book-(yangzhou|nanjing)\.avif$/.test(entry.name))
     .map((entry) => entry.name.split("/book-")[1])
-  ), ["yangzhou.avif", "nanjing.avif", "suzhou.avif", "beijing.avif"], "Prepare both neighbors before the opposite page");
+  ), ["yangzhou.avif", "nanjing.avif"], "Prepare only the next page while reading");
   const galleryPreviews = await page.evaluateHandle(() => () => performance.getEntriesByType("resource")
     .filter((entry) => /\/(nj-maple|suzhou)\.avif$/.test(entry.name)).length);
   assert.equal(await page.evaluate((count) => count(), galleryPreviews), 0, "Hold adjacent paintings while reading the book");
@@ -382,12 +399,12 @@ await withBrowserPreview(async (browser, origin) => {
   await galleryPreviews.dispose();
   await page.setViewport({ width: 430, height: 932, deviceScaleFactor: 3 });
   await load("/coordinates/");
-  await page.waitForFunction(() => [...document.querySelectorAll(".paper-scene")].every(
-    (image) => image.complete && image.naturalWidth
-  ));
-  assert.ok(await page.$$eval(".paper-scene", (images) => images.every(
-    (image) => image.currentSrc.includes("/1280/")
-  )), "Large phones should use the 1280px book pages");
+  await page.waitForFunction(() => {
+    const image = document.querySelector(".paper-scene:not([hidden])");
+    return image.complete && image.naturalWidth;
+  });
+  assert.ok(await page.$eval(".paper-scene:not([hidden])", (image) => image.currentSrc.includes("/1280/")),
+    "Large phones should use the 1280px opening page");
   assert.ok(await page.$eval("#coord-feature-current img", (img) => img.currentSrc.includes("/1080/")));
   const filmRequests = [];
   const recordFilm = (request) => {
@@ -478,6 +495,10 @@ await withBrowserPreview(async (browser, origin) => {
   assert.ok(await page.$eval("#coord-map-toggle", (button) =>
     document.activeElement?.matches(".map-pin.is-active")
   ), "Opening the map should move focus to the active city pin");
+  assert.ok(await page.$eval(".map-pin.is-active", (pin) => {
+    const rect = pin.getBoundingClientRect();
+    return rect.top >= document.querySelector("#site-nav").getBoundingClientRect().bottom && rect.bottom <= innerHeight;
+  }), "The active map pin should be visible after focus moves to it");
   await page.click('.coord-index a[href="/coordinates/nanjing/qinhuai-river/"]');
   await page.waitForFunction(() => document.getElementById("coord-lm-name").textContent.includes("秦淮河"));
   assert.equal(await page.$eval("#coord-map-toggle", (button) => button.ariaExpanded), "false");
@@ -588,7 +609,9 @@ await withBrowserPreview(async (browser, origin) => {
   await noJsPage.goto(origin + "/en/blog/");
   assert.ok(await noJsPage.$("noscript nav a[href='/en/blog/']"), "No-script mobile navigation should expose the blog link");
   assert.equal(await noJsPage.$eval("[data-mobile-menu-toggle]", (button) => getComputedStyle(button).display), "none");
-  assert.equal(await noJsPage.$eval("#blog-search", (input) => input.disabled), true);
+  assert.equal(await noJsPage.$("#blog-search"), null, "The small blog archive should not expose search UI");
+  assert.equal(await noJsPage.$$eval(".post-row img", (images) => images.every((image) => image.hasAttribute("src"))), true,
+    "No-script article covers should keep usable image sources");
   await noJsPage.goto(origin + "/");
   assert.equal(await noJsPage.$$eval("#agent-model button", (buttons) => buttons.every((button) => button.disabled)), true);
   assert.equal(await noJsPage.$eval("[data-theme-toggle]", (button) => getComputedStyle(button).display), "none");
@@ -615,8 +638,8 @@ await withBrowserPreview(async (browser, origin) => {
     else void request.continue();
   });
   await failedFilterPage.goto(origin + "/blog/?category=Quality");
-  await failedFilterPage.waitForSelector("#blog-filter-unavailable:not([hidden])");
-  assert.equal(await failedFilterPage.$eval("#blog-search", (input) => input.disabled), true);
+  assert.equal(await failedFilterPage.$("#blog-filter-unavailable"), null);
+  assert.equal(await failedFilterPage.$("#blog-search"), null);
   assert.equal(await failedFilterPage.$$eval("[name=blog-category]", (inputs) => inputs.every((input) => input.disabled)), true);
   assert.equal(await failedFilterPage.$$eval("[data-post-category]", (cards) => cards.filter((card) => !card.classList.contains("hidden")).length), 6);
   await failedFilterContext.close();
@@ -642,6 +665,28 @@ await withBrowserPreview(async (browser, origin) => {
   assert.equal(await failedArtworkPage.$(".lightbox__error"), null);
   assert.equal(await failedArtworkPage.$eval("#coord-lb-zoom", (button) => button.disabled), false);
   await failedArtworkContext.close();
+
+  const failedFeatureContext = await browser.createBrowserContext();
+  const failedFeaturePage = await failedFeatureContext.newPage();
+  await failedFeaturePage.setViewport({ width: 390, height: 844 });
+  let blockFeature = true;
+  await failedFeaturePage.setRequestInterception(true);
+  failedFeaturePage.on("request", (request) => {
+    if (blockFeature && request.url().includes("yz-wenchang")) void request.abort();
+    else void request.continue();
+  });
+  await failedFeaturePage.goto(origin + "/coordinates/");
+  await failedFeaturePage.click('.coord-index a[href="/coordinates/yangzhou/wenchang-pavilion/"]');
+  await failedFeaturePage.waitForSelector("#coord-image-retry", { visible: true });
+  assert.match(await failedFeaturePage.$eval("#coord-lm-desc", (desc) => desc.textContent), /加载失败|failed/i);
+  blockFeature = false;
+  await failedFeaturePage.click("#coord-image-retry");
+  await failedFeaturePage.waitForFunction(() => {
+    const image = document.querySelector(".landmark-feature__img--current");
+    return image?.naturalWidth > 0 && image.alt.includes("文昌阁");
+  });
+  assert.equal(await failedFeaturePage.$eval("#coord-image-retry", (button) => button.hidden), true);
+  await failedFeatureContext.close();
 
   await load(experience);
   assert.match(await page.$eval("#coord-lm-name", (title) => title.textContent), /AVIC Plaza/);
@@ -699,7 +744,7 @@ await withBrowserPreview(async (browser, origin) => {
   await page.waitForSelector("#blog-reset", { visible: true });
   await page.click("#blog-reset");
   assert.equal(new URL(page.url()).search, "");
-  assert.equal(await page.$eval("#blog-search", (input) => input.value), "");
+  assert.equal(await page.$("#blog-search"), null);
   assert.ok(await page.$$eval("[data-post-category]:not(.hidden)", (posts) => posts.length > 1));
 
   await page.setViewport({ width: 320, height: 720 });
@@ -712,7 +757,7 @@ await withBrowserPreview(async (browser, origin) => {
   await load("/en/blog/?category=Quality&q=gate");
   assert.equal(await page.$eval("#blog-count", (el) => el.textContent.trim()), "1 post");
   await load("/en/blog/?q=tool%E3%80%80approval");
-  assert.equal(await page.$eval("#blog-count", (el) => el.textContent.trim()), "1 post");
+  assert.equal(await page.$eval("#blog-count", (el) => el.textContent.trim()), "6 posts");
   assert.ok(await page.$$eval('[name="blog-category"]', (tabs) =>
     tabs.length === 4 && tabs.every((tab) => tab.parentElement.offsetTop === tabs[0].parentElement.offsetTop)
   ));
@@ -773,6 +818,26 @@ await withBrowserPreview(async (browser, origin) => {
   ]);
   assert.equal(page.url(), origin + "/coordinates/film/");
   await assertNoHorizontalOverflow();
+
+  const failedFilmContext = await browser.createBrowserContext();
+  const failedFilmPage = await failedFilmContext.newPage();
+  await failedFilmPage.setViewport({ width: 390, height: 844 });
+  let blockFilm = true;
+  await failedFilmPage.setRequestInterception(true);
+  failedFilmPage.on("request", (request) => {
+    if (blockFilm && request.url().endsWith(".mp4")) void request.abort();
+    else void request.continue();
+  });
+  await failedFilmPage.goto(origin + "/en/coordinates/film/?t=24");
+  await failedFilmPage.click("#film-watch-start");
+  await failedFilmPage.waitForSelector("#film-watch-error", { visible: true });
+  blockFilm = false;
+  await failedFilmPage.click("#film-watch-start");
+  await failedFilmPage.waitForFunction(() => {
+    const video = document.querySelector("#film-watch-video");
+    return !video.paused && video.currentTime >= 24 && document.querySelector("#film-watch-error").hidden;
+  });
+  await failedFilmContext.close();
 
   console.log("Browser flows passed: interactive gate, Agent layers, book, release, landmark, zoom, postcard export, blog filters, article navigation, clipboard recovery, film sharing.");
 });

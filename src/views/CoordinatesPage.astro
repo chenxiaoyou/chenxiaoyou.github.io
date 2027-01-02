@@ -346,6 +346,7 @@ const currentPath = coordinatePath(initial, lang);
                 </button>
               </div>
               <p class="landmark-feature__desc" id="coord-lm-desc">{initialLandmark.caption}</p>
+              <button type="button" id="coord-image-retry" class="text-meta text-accent underline underline-offset-2" hidden>{t.coordImageRetry}</button>
               <a id="coord-art-chapter" class="inline-block text-meta text-accent mt-1" data-astro-prefetch="false"
                 href={`${localizePath(COORDINATES_FILM.path, lang)}?t=${initialCity.filmTime}`}>
                 {lang === "zh" ? "观看本城章节" : "Watch this city's chapter"} <ArrowRight width="14" height="14" aria-hidden="true" />

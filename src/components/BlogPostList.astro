@@ -30,22 +30,16 @@ const paintings = import.meta.glob<ImageMetadata>("../assets/reading/*.webp", { 
   {posts.map((post) => {
     const postTitle = lang === "zh" ? post.data.title : post.data.titleEn;
     const cover = covers[post.id] ?? "laptop";
-    const searchIndex = filterable ? [
-      post.data.title, post.data.titleEn,
-      post.data.description, post.data.descriptionEn,
-      post.data.category, ...post.data.tags,
-    ].join(" ").toLowerCase() : undefined;
     return (
       <a
         href={localizePath(`/blog/${post.id}/`, lang)}
         data-post-category={filterable ? post.data.category : undefined}
         data-post-tags={filterable ? post.data.tags.join("|") : undefined}
-        data-post-search={searchIndex}
         class="post-row no-underline group"
       >
         {["day", "night"].map((theme) => {
           const art = paintings[`../assets/reading/${cover}-${theme}.webp`];
-          return <img class={`painting-${theme}`} src={art.src} alt="" loading="lazy"
+          return <img class={`painting-${theme}`} src={art.src} data-deferred-src={art.src} alt="" loading="lazy"
             width={art.width} height={art.height} decoding="async" />;
         })}
         <div class="min-w-0 space-y-2">
@@ -73,3 +67,7 @@ const paintings = import.meta.glob<ImageMetadata>("../assets/reading/*.webp", { 
     );
   })}
 </div>
+
+<script>
+  import "@/lib/illustrations";
+</script>

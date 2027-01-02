@@ -1,6 +1,5 @@
 ---
 import BlogPostList from "@/components/BlogPostList.astro";
-import Search from "feather-icons/dist/icons/search.svg";
 import "@/styles/blog.css";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SITE_META } from "@/lib/site-data";
@@ -63,30 +62,13 @@ const jsonLd = {
   jsonLd={jsonLd}
   navMode="blog"
 >
-  <script is:inline slot="head">
-    (() => {
-      const params = new URLSearchParams(location.search);
-      if (!["category", "tag", "q"].some((key) => params.get(key)?.trim())) return;
-      const root = document.documentElement;
-      root.dataset.blogPending = "";
-      window.setTimeout(() => {
-        delete root.dataset.blogPending;
-        const notice = document.getElementById("blog-filter-unavailable");
-        if (notice) notice.hidden = false;
-      }, 1500);
-    })();
-  </script>
   <section class="site-container reading-index">
     <header class="pb-4 border-b border-line flex flex-col gap-3">
       <div class="chapter-banner library">
         <h1>{t.blogHeading}</h1>
         <p>{t.blogLead}</p>
       </div>
-      <p id="blog-filter-unavailable" class="text-meta text-ink-muted" role="status" hidden>
-        {lang === "zh" ? "筛选暂不可用，以下显示全部文章。" : "Filters are unavailable. Showing all articles."}
-      </p>
-
-      <!-- Category Segmented Control + Search -->
+      <!-- Category filter -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div
           class="segmented-control self-start max-w-full"
@@ -102,18 +84,6 @@ const jsonLd = {
         </div>
 
         <div class="flex items-center gap-3 md:w-[20rem]">
-          <div class="relative flex-1 min-w-0">
-            <Search width="16" height="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" aria-hidden="true" />
-            <input
-              type="search"
-              id="blog-search"
-              class="blog-search-input"
-              placeholder={t.blogSearchPlaceholder}
-              aria-label={t.blogSearchAria}
-              autocomplete="off"
-              disabled
-            />
-          </div>
           <span
             class="font-mono-code text-meta text-ink-subtle tabular shrink-0 text-right"
             id="blog-count"
@@ -166,13 +136,11 @@ const jsonLd = {
   <script>
     const filterButtons = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="blog-category"]'));
     const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-post-category]"));
-    const searchInput = document.getElementById("blog-search") as HTMLInputElement | null;
     const activeTagPill = document.getElementById("blog-active-tag");
     const activeTagLabel = document.getElementById("blog-active-tag-label");
     const activeTagClear = document.getElementById("blog-active-tag-clear");
     const emptyEl = document.getElementById("blog-empty");
     const countEl = document.getElementById("blog-count");
-    const filterUnavailable = document.getElementById("blog-filter-unavailable");
     const countSuffix = countEl?.dataset.countSuffix || "posts";
     const tagPrefix = activeTagPill?.dataset.prefix || "Tag";
 
@@ -180,7 +148,6 @@ const jsonLd = {
 
     const applyFilters = (syncUrl = true) => {
       const activeCategory = filterButtons.find((button) => button.checked)?.value ?? "All";
-      const searchQuery = searchInput?.value ?? "";
 
       if (activeTagPill && activeTagLabel) {
         if (activeTag) {
@@ -191,7 +158,6 @@ const jsonLd = {
         }
       }
 
-      const terms = searchQuery.trim().toLowerCase().split(/[\s\u3000]+/u).filter(Boolean);
       const targetTag = activeTag.toLowerCase();
       let visible = 0;
 
@@ -201,9 +167,7 @@ const jsonLd = {
           .split("|")
           .map((item) => item.trim().toLowerCase());
         const matchTag = !targetTag || postTags.includes(targetTag);
-        const searchable = card.dataset.postSearch || "";
-        const matchSearch = terms.every((term) => searchable.includes(term));
-        const match = matchCategory && matchTag && matchSearch;
+        const match = matchCategory && matchTag;
         card.classList.toggle("hidden", !match);
         if (match) visible += 1;
       });
@@ -225,50 +189,44 @@ const jsonLd = {
         } else {
           url.searchParams.set("tag", activeTag);
         }
-        if (terms.length) url.searchParams.set("q", searchQuery.trim());
-        else url.searchParams.delete("q");
         if (url.href !== window.location.href) {
           window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
         }
-        document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]").forEach((link) => {
-          link.search = location.search;
-        });
       }
+      document.querySelectorAll<HTMLAnchorElement>("[data-lang-toggle]").forEach((link) => {
+        link.search = window.location.search;
+      });
     };
 
     filterButtons[0]?.closest('[role="radiogroup"]')?.addEventListener("change", () => applyFilters());
-    searchInput?.addEventListener("input", () => applyFilters());
 
     activeTagClear?.addEventListener("click", () => {
       activeTag = "";
       applyFilters(true);
-      searchInput?.focus();
     });
 
     document.getElementById("blog-reset")?.addEventListener("click", () => {
       if (filterButtons[0]) filterButtons[0].checked = true;
       activeTag = "";
-      if (searchInput) {
-        searchInput.value = "";
-        searchInput.focus();
-      }
       applyFilters();
     });
 
     const restoreFilters = () => {
       const params = new URLSearchParams(window.location.search);
+      if (params.has("q")) {
+        params.delete("q");
+        const url = new URL(window.location.href);
+        url.search = params.toString();
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      }
       const category = params.get("category") || "All";
       const selected = filterButtons.find((button) => button.value === category) ?? filterButtons[0];
       if (selected) selected.checked = true;
       activeTag = params.get("tag") || "";
-      if (searchInput) searchInput.value = params.get("q") || "";
       applyFilters(false);
     };
     restoreFilters();
     filterButtons.forEach((button) => { button.disabled = false; });
-    if (searchInput) searchInput.disabled = false;
-    if (filterUnavailable) filterUnavailable.hidden = true;
-    delete document.documentElement.dataset.blogPending;
     window.addEventListener("popstate", restoreFilters);
   </script>
 </BaseLayout>

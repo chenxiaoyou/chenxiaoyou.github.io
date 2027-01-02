@@ -32,7 +32,7 @@ export const translations = {
     // Hero
     heroName: "辰小右",
     heroLead: "在字节跳动做质量工程，也研究 Coding Agent。",
-    heroResumeCta: "下载简历",
+    heroResumeCta: "查看简历 PDF",
     emailCopyTooltip: "复制邮箱",
     emailCopiedToast: "已复制邮箱: chenxiaoyou19@gmail.com",
 
@@ -95,8 +95,6 @@ export const translations = {
     blogCountSingular: "篇",
     blogCategoryAll: "全部",
     blogFilterAria: "博客分类筛选",
-    blogSearchPlaceholder: "搜索标题、摘要或标签…",
-    blogSearchAria: "搜索技术文章",
     blogTagFilterPrefix: "标签",
     blogClearTagAria: "清除标签筛选",
     blogTagsAria: "文章标签",
@@ -276,7 +274,7 @@ export const translations = {
     // Hero
     heroName: "Chen Xiaoyou",
     heroLead: "I work on quality engineering at ByteDance and study coding agents.",
-    heroResumeCta: "Resume PDF",
+    heroResumeCta: "View resume PDF",
     emailCopyTooltip: "Copy email",
     emailCopiedToast: "Copied: chenxiaoyou19@gmail.com",
 
@@ -339,8 +337,6 @@ export const translations = {
     blogCountSingular: "post",
     blogCategoryAll: "All",
     blogFilterAria: "Blog category filter",
-    blogSearchPlaceholder: "Search articles or tags…",
-    blogSearchAria: "Search technical posts",
     blogTagFilterPrefix: "Tag",
     blogClearTagAria: "Clear tag filter",
     blogTagsAria: "Article tags",

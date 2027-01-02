@@ -87,7 +87,8 @@ const jsonLd = {
           <track kind="captions" src={`${film.dir}/captions-zh.vtt`} srclang="zh" label="简体中文" />
           <track kind="captions" src={`${film.dir}/captions-en.vtt`} srclang="en" label="English" />
         </video>
-        <button type="button" id="film-watch-start" class="film-watch__start" aria-controls="film-watch-video" hidden>
+        <button type="button" id="film-watch-start" class="film-watch__start" aria-controls="film-watch-video"
+          data-play={t.coordFilmPlay} data-loading={lang === "zh" ? "正在载入短片…" : "Loading film…"} hidden>
           <PlayIcon width="20" height="20" fill="currentColor" aria-hidden="true" />
           <span>{t.coordFilmPlay}</span>
         </button>
@@ -194,12 +195,39 @@ const jsonLd = {
 
       const revealControls = () => {
         video.controls = true;
-        if (start) start.hidden = true;
+        if (start) {
+          start.disabled = false;
+          start.hidden = true;
+          start.removeAttribute("aria-busy");
+          const label = start.querySelector("span");
+          if (label) label.textContent = start.dataset.play ?? "";
+        }
       };
       const play = () => {
         if (error) error.hidden = true;
+        if (start) {
+          start.disabled = true;
+          start.setAttribute("aria-busy", "true");
+          const label = start.querySelector("span");
+          if (label) label.textContent = start.dataset.loading ?? "";
+        }
+        const retryAt = video.currentTime;
+        if (video.error) {
+          video.load();
+          if (retryAt > 0) {
+            video.addEventListener("loadedmetadata", () => { video.currentTime = retryAt; }, { once: true });
+          }
+        }
         void video.play().catch((reason: DOMException) => {
-          if (error && reason.name !== "AbortError") error.hidden = false;
+          if (reason.name !== "AbortError") {
+            if (error) error.hidden = false;
+            if (start) {
+              start.disabled = false;
+              start.removeAttribute("aria-busy");
+              const label = start.querySelector("span");
+              if (label) label.textContent = start.dataset.play ?? "";
+            }
+          }
         });
       };
       if (start) {
@@ -242,7 +270,16 @@ const jsonLd = {
           }
         });
       }
-      video.addEventListener("error", () => { if (error) error.hidden = false; });
+      video.addEventListener("error", () => {
+        if (error) error.hidden = false;
+        if (start) {
+          start.hidden = false;
+          start.disabled = false;
+          start.removeAttribute("aria-busy");
+          const label = start.querySelector("span");
+          if (label) label.textContent = start.dataset.play ?? "";
+        }
+      });
     }
   </script>
 </BaseLayout>

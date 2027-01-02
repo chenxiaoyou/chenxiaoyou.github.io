@@ -41,11 +41,13 @@ function relatedScore(post: CollectionEntry<"blog">, candidate: CollectionEntry<
 
 export async function getBlogPostPaths() {
   const posts = await getPosts();
+  const tagGroups = collectTagGroups(posts);
 
   return posts.map((post, index) => ({
     params: { slug: post.id },
     props: {
       post,
+      tagGroups,
       relatedPosts: posts.filter((candidate) => candidate.id !== post.id)
         .map((candidate) => ({ candidate, score: relatedScore(post, candidate) }))
         .filter(({ score }) => score > 0)
